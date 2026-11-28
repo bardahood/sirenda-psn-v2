@@ -96,6 +96,12 @@ class UsulanPsn extends Model
         return $this->hasMany(UsulanRekomendasi::class, 'usulan_id')->orderByDesc('id');
     }
 
+    /** Baris Lembar Monitoring Penilaian (tim perencanaan). */
+    public function monitoring(): HasOne
+    {
+        return $this->hasOne(UsulanMonitoring::class, 'usulan_id');
+    }
+
     /** Rekomendasi resmi FINAL terbaru. */
     public function rekomendasiFinal(): HasOne
     {

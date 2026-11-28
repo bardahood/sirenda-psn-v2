@@ -51,7 +51,9 @@ class HeaderKeamanan
             "default-src 'self'",
             "script-src 'self' 'unsafe-eval'",
             "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: blob:".$tile,
+            "img-src 'self' data: blob:".$tile.' '.implode(' ', config('psn_dashboard.info.img_src', [])),
+            // Video sematan menu Info PSN: hanya host penyedia di daftar putih.
+            'frame-src '.(implode(' ', config('psn_dashboard.info.frame_src', [])) ?: "'none'"),
             "font-src 'self'",
             "connect-src 'self'",
             "object-src 'none'",

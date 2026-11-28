@@ -9,10 +9,13 @@ use App\Models\Penilaian;
 use App\Models\PenilaianSkor;
 use App\Models\PeriodeCutoff;
 use App\Models\Pleno;
+use App\Models\UsulanMonitoring;
 use App\Models\UsulanPsn;
 use App\Services\AlurUsulan;
+use App\Services\LembarMonitoringService;
 use App\Services\PsiHasilService;
 use App\Services\ScoringService;
+use App\Support\ProsesBerat;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -39,6 +42,9 @@ class PerencanaanController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
             'sumber' => ['nullable', Rule::in(['PSI', 'MANUAL'])],
             'tahap' => ['nullable', Rule::in(array_keys(AlurUsulan::TAHAP))],
+            'kelompok' => ['nullable', Rule::in(array_keys(config('psn_dashboard.lembar_monitoring.label_kelompok')))],
+            'kloter' => ['nullable', 'string', 'max:30'],
+            'pleno' => ['nullable', Rule::in(array_keys(UsulanMonitoring::STATUS_PLENO))],
         ]);
 
         // Penilaian terakhir per usulan untuk pengurutan berdasarkan nilai akhir.
@@ -49,8 +55,11 @@ class PerencanaanController extends Controller
             ->leftJoinSub($terakhir, 'pt', 'pt.usulan_id', '=', 'usulan_psn.id')
             ->leftJoin('penilaian as p', 'p.id', '=', 'pt.id')
             ->leftJoin('usulan_psi as ps', fn ($j) => $j->on('ps.usulan_id', '=', 'usulan_psn.id')->whereNull('ps.deleted_at'))
+            ->leftJoin('usulan_monitoring as um', fn ($j) => $j->on('um.usulan_id', '=', 'usulan_psn.id')->whereNull('um.deleted_at'))
             ->select('usulan_psn.*', 'p.id as penilaian_id', 'p.status as penilaian_status', 'p.nilai_akhir', 'p.rekomendasi', 'p.gate_lulus',
-                'ps.psi_id', 'ps.status_psi', 'ps.perlu_tinjau_ulang', 'ps.diterima_at')
+                'ps.psi_id', 'ps.status_psi', 'ps.perlu_tinjau_ulang', 'ps.diterima_at',
+                'um.kelompok as mon_kelompok', 'um.kloter as mon_kloter', 'um.status_pleno as mon_pleno', 'um.pic_penilai as mon_pic',
+                'um.nilai_mca_persen as mon_mca', 'um.kriteria_utama as mon_ku', 'um.status_mca as mon_status_mca')
             ->selectRaw(AlurUsulan::sql().' AS tahap')
             ->when($f['instansi'] ?? null, fn ($q, $v) => $q->where('usulan_psn.pengusul_instansi_id', $v))
             ->when($f['klaster'] ?? null, fn ($q, $v) => $q->where('usulan_psn.klaster_id', $v))
@@ -58,12 +67,17 @@ class PerencanaanController extends Controller
             ->when($f['rekomendasi'] ?? null, fn ($q, $v) => $q->where('p.rekomendasi', $v))
             ->when($f['q'] ?? null, fn ($q, $v) => $q->where('usulan_psn.nama', 'like', "%{$v}%"))
             ->when($f['status'] ?? null, fn ($q, $v) => $v === 'BELUM_DINILAI' ? $q->whereNull('p.id') : $q->where('p.status', $v))
-            ->when($f['sumber'] ?? null, fn ($q, $v) => $v === 'PSI' ? $q->whereNotNull('ps.id') : $q->whereNull('ps.id'));
+            ->when($f['sumber'] ?? null, fn ($q, $v) => $v === 'PSI' ? $q->whereNotNull('ps.id') : $q->whereNull('ps.id'))
+            ->when($f['kelompok'] ?? null, fn ($q, $v) => $q->where('um.kelompok', $v))
+            ->when($f['kloter'] ?? null, fn ($q, $v) => $q->where('um.kloter', $v))
+            ->when($f['pleno'] ?? null, fn ($q, $v) => $q->where('um.status_pleno', $v));
 
         // Rekap per tahap alur dihitung sebelum filter tahap, agar kartu alur tetap menunjukkan seluruh sebaran.
         $rekap = $this->alur->rekap($dasar);
         $usulan = $dasar->when($f['tahap'] ?? null, fn ($q, $v) => $q->whereRaw(AlurUsulan::sql().' = ?', [$v]))
-            ->orderByRaw('p.nilai_akhir IS NULL')->orderByDesc('p.nilai_akhir')->orderBy('usulan_psn.nama')
+            ->orderByRaw('p.nilai_akhir IS NULL')->orderByDesc('p.nilai_akhir')
+            // Usulan dari Lembar Monitoring: urutan lembar (usulan baru lalu pending, nomor urut).
+            ->orderByRaw('um.id IS NULL')->orderByRaw("um.kelompok = 'PENDING'")->orderBy('um.no_urut')->orderBy('usulan_psn.nama')
             ->paginate(25)->withQueryString();
 
         return view('perencanaan.index', [
@@ -75,8 +89,44 @@ class PerencanaanController extends Controller
                 'instansi' => DB::table('ref_instansi')->whereIn('id', UsulanPsn::query()->whereNotNull('pengusul_instansi_id')->select('pengusul_instansi_id'))->orderBy('nama')->pluck('nama', 'id'),
                 'klaster' => DB::table('ref_klaster')->orderBy('urutan')->pluck('nama', 'id'),
                 'tahun' => UsulanPsn::query()->distinct()->orderByDesc('tahun_rkp')->pluck('tahun_rkp'),
+                'kloter' => DB::table('usulan_monitoring')->whereNull('deleted_at')->whereNotNull('kloter')->distinct()->orderBy('kloter')->pluck('kloter'),
             ],
+            'monitoring' => $this->ringkasMonitoring(),
         ]);
+    }
+
+    /** Ringkasan Lembar Monitoring untuk kartu di daftar usulan. */
+    protected function ringkasMonitoring(): array
+    {
+        $m = DB::table('usulan_monitoring')->whereNull('deleted_at');
+
+        return [
+            'total' => (clone $m)->count(),
+            'kelompok' => (clone $m)->groupBy('kelompok')->pluck(DB::raw('COUNT(*)'), 'kelompok')->all(),
+            'pleno' => (clone $m)->whereNotNull('status_pleno')->groupBy('status_pleno')->pluck(DB::raw('COUNT(*)'), 'status_pleno')->all(),
+            'mca_selesai' => (clone $m)->where('status_mca', 'SELESAI')->count(),
+            'ku_gagal' => (clone $m)->where('kriteria_utama', 'GAGAL')->count(),
+            'kunjungan' => (clone $m)->where('kunjungan_lapangan', true)->count(),
+            'terakhir' => (clone $m)->max('updated_at'),
+        ];
+    }
+
+    /** Unggah Lembar Monitoring Penilaian (Excel) -> usulan_psn + usulan_monitoring. */
+    public function imporMonitoring(Request $r, LembarMonitoringService $layanan)
+    {
+        Gate::authorize('kelola', UsulanPsn::class);
+        $r->validate(['berkas' => ['required', 'file', 'mimes:xlsx', 'max:20480'], 'uji' => ['nullable', 'boolean']], [], ['berkas' => 'berkas lembar monitoring']);
+        ProsesBerat::siapkan();
+        try {
+            $h = $layanan->terapkan($layanan->baca($r->file('berkas')->getRealPath()), $r->user(), true, $r->boolean('uji'));
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['berkas' => $e->getMessage()]);
+        }
+        $pesan = ($r->boolean('uji') ? 'UJI (tidak disimpan): ' : 'Lembar monitoring diimpor: ')
+            ."{$h['baris']} baris · {$h['dibuat']} usulan baru · ".($h['diperbarui'] + $h['digabung']).' diperbarui/digabung · '
+            ."{$h['dihapus_contoh']} contoh & {$h['dihapus_legacy']} usulan lama dibuang.";
+
+        return redirect()->route('perencanaan.index')->with('status', $pesan)->with('peringatan_impor', $h['peringatan']);
     }
 
     public function create()
@@ -104,18 +154,19 @@ class PerencanaanController extends Controller
     }
 
     public const TAB = ['surat' => 'Surat Pengusulan', 'umum' => 'Data Umum', 'rincian' => 'Rincian Usulan', 'kesiapan' => 'Kesiapan Proyek',
-        'dokumen' => 'PDF & Lampiran', 'penilaian' => 'Penilaian', 'pleno' => 'Pleno', 'rekomendasi' => 'Rekomendasi & Kirim', 'riwayat' => 'Riwayat'];
+        'dokumen' => 'PDF & Lampiran', 'monitoring' => 'Lembar Monitoring', 'penilaian' => 'Penilaian', 'pleno' => 'Pleno', 'rekomendasi' => 'Rekomendasi & Kirim', 'riwayat' => 'Riwayat'];
 
     public function show(Request $r, UsulanPsn $usulan)
     {
         Gate::authorize('view', $usulan);
         $usulan->load(['klaster', 'unitKerja', 'pengusulInstansi', 'lokasi.provinsi', 'lokasi.kabupaten', 'psi.surat', 'jalurKritis', 'dokumen',
-            'plenoUsulan.pleno', 'plenoUsulan.penilaian', 'rekomendasiResmi.penetap', 'rekomendasiFinal',
+            'plenoUsulan.pleno', 'plenoUsulan.penilaian', 'rekomendasiResmi.penetap', 'rekomendasiFinal', 'monitoring.klasterPkpn',
             'penilaian' => fn ($q) => $q->latest('id')->with('penilai')]);
 
         $dariPsi = $usulan->psi !== null;
         $tabTersedia = $dariPsi ? self::TAB : array_diff_key(self::TAB, array_flip(['surat', 'rincian', 'kesiapan', 'dokumen']));
-        $tab = array_key_exists($r->query('tab'), $tabTersedia) ? $r->query('tab') : ($dariPsi ? 'umum' : 'penilaian');
+        $usulan->monitoring || $tabTersedia = array_diff_key($tabTersedia, ['monitoring' => 1]);
+        $tab = array_key_exists($r->query('tab'), $tabTersedia) ? $r->query('tab') : ($dariPsi ? 'umum' : ($usulan->monitoring ? 'monitoring' : 'penilaian'));
 
         $penilaian = $r->query('penilaian')
             ? $usulan->penilaian->firstWhere('id', (int) $r->query('penilaian')) ?? abort(404)

@@ -12,6 +12,19 @@
                     <span x-text="proses ? 'Mengambil…' : 'Ambil usulan dari PSI'">Ambil usulan dari PSI</span></button>
             </form>
         @endcan
+        @can('kelola', App\Models\UsulanPsn::class)
+            <div class="relative" x-data="{ buka: false }" @keydown.escape="buka = false">
+                <button type="button" class="tombol-garis py-1.5" @click="buka = !buka" :aria-expanded="buka">Impor Lembar Monitoring</button>
+                <form x-show="buka" x-cloak @click.outside="buka = false" method="POST" action="{{ route('perencanaan.impor-monitoring') }}" enctype="multipart/form-data"
+                      class="absolute right-0 z-30 mt-1 w-80 space-y-2 rounded-xl border border-slate-200 bg-white p-4 text-isi shadow-lg" x-data="{ proses: false }" @submit="proses = true">@csrf
+                    <p class="font-semibold text-slate-800">Lembar Monitoring Penilaian Proyek PSN (.xlsx)</p>
+                    <p class="label">Sheet "Monitoring Sheet". Baris yang sudah ada diperbarui; usulan CONTOH dan usulan lama psn_2027 yang tidak ada di lembar dibuang.</p>
+                    <input type="file" name="berkas" accept=".xlsx" required class="block w-full text-label">
+                    <label class="flex items-center gap-2 text-label"><input type="checkbox" name="uji" value="1" class="rounded border-slate-300 text-aksen"> Uji dulu (tidak disimpan)</label>
+                    <button class="tombol-primer w-full py-1.5" :disabled="proses" x-text="proses ? 'Memproses…' : 'Impor'">Impor</button>
+                </form>
+            </div>
+        @endcan
         <a href="{{ route('perencanaan.pleno.index') }}" class="tombol-garis py-1.5">Sidang Pleno</a>
         @can('create', App\Models\UsulanPsn::class)
             <a href="{{ route('perencanaan.create') }}" class="tombol-primer py-1.5">+ Usulan manual</a>
@@ -21,6 +34,31 @@
     <div class="mx-auto max-w-[1600px] space-y-5">
         @if (session('status'))<div class="rounded-kartu border border-green-200 bg-green-50 p-3 text-green-800" role="status">{{ session('status') }}</div>@endif
         @if ($errors->any())<div class="rounded-kartu border border-red-200 bg-red-50 p-3 text-red-800" role="alert">{{ $errors->first() }}</div>@endif
+        @if (session('peringatan_impor'))
+            <details class="rounded-kartu border border-amber-200 bg-amber-50 p-3 text-amber-900">
+                <summary class="cursor-pointer font-semibold">{{ count(session('peringatan_impor')) }} nilai pada lembar tidak terpetakan (isian asli tetap disimpan)</summary>
+                <ul class="mt-2 list-inside list-disc text-label">@foreach (session('peringatan_impor') as $p)<li>{{ $p }}</li>@endforeach</ul>
+            </details>
+        @endif
+
+        {{-- Lembar Monitoring Penilaian (tim perencanaan) --}}
+        @if ($monitoring['total'])
+            @php($lk = config('psn_dashboard.lembar_monitoring.label_kelompok'))
+            <section class="kartu !p-4" aria-labelledby="h-monitoring">
+                <div class="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+                    <h2 id="h-monitoring" class="judul-panel">Lembar Monitoring Penilaian <span class="label font-normal">{{ $monitoring['total'] }} usulan · diperbarui {{ \Illuminate\Support\Carbon::parse($monitoring['terakhir'])->translatedFormat('j M Y H:i') }}</span></h2>
+                    @foreach ($lk as $k => $l)
+                        <a href="{{ $tautanFilter(['kelompok' => ($filter['kelompok'] ?? null) === $k ? null : $k, 'page' => null]) }}" @class(['text-isi hover:underline', 'font-bold text-aksen-700' => ($filter['kelompok'] ?? null) === $k])>{{ $l }} <b class="angka">{{ $monitoring['kelompok'][$k] ?? 0 }}</b></a>
+                    @endforeach
+                    @foreach (App\Models\UsulanMonitoring::STATUS_PLENO as $k => $l)
+                        <a href="{{ $tautanFilter(['pleno' => ($filter['pleno'] ?? null) === $k ? null : $k, 'page' => null]) }}" @class(['text-isi hover:underline', 'font-bold text-aksen-700' => ($filter['pleno'] ?? null) === $k])>{{ $l }} <b class="angka">{{ $monitoring['pleno'][$k] ?? 0 }}</b></a>
+                    @endforeach
+                    <span class="text-isi">Penilaian MCA selesai <b class="angka">{{ $monitoring['mca_selesai'] }}</b></span>
+                    <span class="text-isi">Gagal kriteria utama <b class="angka text-red-700">{{ $monitoring['ku_gagal'] }}</b></span>
+                    <span class="text-isi">Kunjungan lapangan <b class="angka">{{ $monitoring['kunjungan'] }}</b></span>
+                </div>
+            </section>
+        @endif
 
         {{-- Alur bisnis: jumlah usulan per tahap (klik untuk memfilter) --}}
         <section aria-labelledby="h-alur">
@@ -68,6 +106,9 @@
                     ['klaster', 'Klaster', $opsi['klaster']],
                     ['status', 'Status penilaian', collect(['BELUM_DINILAI' => 'Belum dinilai', 'DRAFT' => 'Draf', 'FINAL' => 'Final'])],
                     ['rekomendasi', 'Rekomendasi sistem', collect(Rekomendasi::cases())->mapWithKeys(fn ($r) => [$r->value => $r->label()])],
+                    ['kelompok', 'Kelompok lembar', collect(config('psn_dashboard.lembar_monitoring.label_kelompok'))],
+                    ['kloter', 'Kloter', $opsi['kloter']->mapWithKeys(fn ($k) => [$k => $k])],
+                    ['pleno', 'Status pleno', collect(App\Models\UsulanMonitoring::STATUS_PLENO)],
                 ] as [$nama, $label, $pilihan])
                     <label class="text-isi"><span class="label block">{{ $label }}</span>
                         <select name="{{ $nama }}" class="mt-1 max-w-[14rem] rounded-lg border-slate-300 py-1.5 text-isi focus:border-aksen focus:ring-aksen">
@@ -81,9 +122,9 @@
             </form>
 
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[1100px] text-left text-isi">
+                <table class="w-full min-w-[1280px] text-left text-isi">
                     <thead class="border-b border-slate-200 text-label text-slate-600">
-                        <tr><th class="py-2 pr-3">Usulan</th><th class="py-2 pr-3">Sumber</th><th class="py-2 pr-3">Tahun</th><th class="py-2 pr-3">Klaster</th><th class="py-2 pr-3">Pengusul</th><th class="py-2 pr-3">Direktorat pengampu</th><th class="py-2 pr-3 text-right">Nilai akhir</th><th class="py-2 pr-3">Rekomendasi</th><th class="py-2">Tahap alur</th></tr>
+                        <tr><th class="py-2 pr-3">Usulan</th><th class="py-2 pr-3">Sumber</th><th class="py-2 pr-3">Tahun</th><th class="py-2 pr-3">Klaster</th><th class="py-2 pr-3">Pengusul</th><th class="py-2 pr-3">Kloter &amp; pleno</th><th class="py-2 pr-3 text-right" title="Nilai MCA hasil penilaian tim menurut Lembar Monitoring">MCA lembar</th><th class="py-2 pr-3 text-right">Nilai akhir</th><th class="py-2 pr-3">Rekomendasi</th><th class="py-2">Tahap alur</th></tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($usulan as $u)
@@ -102,7 +143,18 @@
                                 <td class="py-2 pr-3">{{ $u->tahun_rkp }}</td>
                                 <td class="max-w-[11rem] truncate py-2 pr-3" title="{{ $u->klaster?->nama }}">{{ $u->klaster?->nama ?? '–' }}</td>
                                 <td class="max-w-[12rem] truncate py-2 pr-3" title="{{ $u->pengusulInstansi?->nama ?? $u->pengusul_teks }}">{{ $u->pengusulInstansi?->nama ?? $u->pengusul_teks ?? '–' }}</td>
-                                <td class="max-w-[12rem] truncate py-2 pr-3">{{ $u->unitKerja?->nama ?? '–' }}</td>
+                                <td class="whitespace-nowrap py-2 pr-3">
+                                    @if ($u->mon_kloter || $u->mon_pleno)
+                                        {{ $u->mon_kloter ?? '–' }}
+                                        @if ($u->mon_pleno)<span @class(['badge ml-1', 'bg-green-50 text-green-800 ring-green-600/40' => $u->mon_pleno === 'SUDAH_PLENO', 'bg-amber-50 text-amber-900 ring-amber-600/40' => $u->mon_pleno !== 'SUDAH_PLENO'])>{{ App\Models\UsulanMonitoring::STATUS_PLENO[$u->mon_pleno] }}</span>@endif
+                                        @if ($u->mon_kelompok === 'PENDING')<span class="badge ml-1 bg-slate-100 text-slate-700 ring-slate-400/40">Pending</span>@endif
+                                        @if ($u->mon_pic)<span class="block text-[11px] text-slate-500">PIC {{ $u->mon_pic }}</span>@endif
+                                    @else<span class="text-slate-400">–</span>@endif
+                                </td>
+                                <td class="angka whitespace-nowrap py-2 pr-3 text-right">
+                                    @if ($u->mon_mca !== null){{ number_format($u->mon_mca, 2, ',', '.') }}%@else<span class="text-slate-400">–</span>@endif
+                                    @if ($u->mon_ku === 'GAGAL')<span class="badge ml-1 bg-red-50 text-red-800 ring-red-600/40" title="Tidak lolos kriteria utama (gate)">Gagal KU</span>@endif
+                                </td>
                                 <td class="angka py-2 pr-3 text-right font-semibold">{{ $u->nilai_akhir !== null ? number_format($u->nilai_akhir, 2, ',', '.') : '–' }}</td>
                                 <td class="py-2 pr-3">
                                     @if ($rekResmi)<span class="{{ $rekResmi->badge() }}" title="Rekomendasi resmi pasca pleno">{{ $rekResmi->label() }}</span><span class="block text-[11px] text-slate-500">resmi</span>
@@ -112,7 +164,7 @@
                                 <td class="whitespace-nowrap py-2"><span class="badge-ALUR_{{ $u->tahap }}"><span class="titik-ALUR_{{ $u->tahap }}"></span>{{ AlurUsulan::TAHAP[$u->tahap] ?? $u->tahap }}</span></td>
                             </tr>
                         @empty
-                            <tr><td colspan="9" class="py-8 text-center text-slate-600">Belum ada usulan yang sesuai.</td></tr>
+                            <tr><td colspan="10" class="py-8 text-center text-slate-600">Belum ada usulan yang sesuai.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

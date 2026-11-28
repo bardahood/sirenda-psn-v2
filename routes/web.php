@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\UsulanController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\EvaluasiStatusController;
 use App\Http\Controllers\FormPengendalianController;
+use App\Http\Controllers\InfoController;
 use App\Http\Controllers\IntegrasiSifController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\Pengaturan\CutoffController;
@@ -65,6 +66,21 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
 
     Route::view('/kamus-indikator', 'kamus.index')->name('kamus');
 
+    // Info PSN: berita, galeri foto, video sematan.
+    Route::middleware('can:info.lihat')->prefix('info')->name('info.')->controller(InfoController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::middleware('can:info.kelola')->group(function () {
+            Route::get('/baru', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{konten}/ubah', 'edit')->whereNumber('konten')->name('edit');
+            Route::put('/{konten}', 'update')->whereNumber('konten')->name('update');
+            Route::delete('/{konten}', 'destroy')->whereNumber('konten')->name('destroy');
+        });
+        Route::get('/{konten}', 'show')->whereNumber('konten')->name('show');
+        Route::get('/{konten}/sampul', 'berkas')->whereNumber('konten')->name('berkas');
+        Route::get('/media/{media}', 'media')->whereNumber('media')->name('media');
+    });
+
     // Pengisian & verifikasi pemutakhiran per cut-off; otorisasi rinci di PsnPolicy (update/verifikasi).
     Route::middleware('can:detail.input')->prefix('pengisian')->name('pengisian.')->controller(PengisianController::class)->group(function () {
         Route::get('/', 'index')->name('index');
@@ -115,6 +131,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::post('/perencanaan/sinkron-psi', [IntegrasiSifController::class, 'sinkron'])->name('perencanaan.sinkron-psi');
     Route::get('/perencanaan/{usulan}/dokumen/{dokumen}', [IntegrasiSifController::class, 'unduh'])->whereNumber(['usulan', 'dokumen'])->name('perencanaan.dokumen');
     Route::put('/perencanaan/{usulan}/pemetaan', [PerencanaanController::class, 'ubahPemetaan'])->whereNumber('usulan')->name('perencanaan.pemetaan');
+    Route::post('/perencanaan/impor-monitoring', [PerencanaanController::class, 'imporMonitoring'])->name('perencanaan.impor-monitoring');
 
     Route::prefix('perencanaan')->name('perencanaan.')->controller(PerencanaanController::class)->group(function () {
         Route::get('/', 'index')->name('index');

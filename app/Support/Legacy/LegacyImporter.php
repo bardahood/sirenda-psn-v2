@@ -677,6 +677,12 @@ class LegacyImporter
     protected function langkahUsulan(): void
     {
         $this->muatRef();
+        // Daftar usulan kini bersumber dari Lembar Monitoring Penilaian (perencanaan:impor-monitoring); psn_2027 lama tidak diimpor lagi.
+        if (DB::getSchemaBuilder()->hasTable('usulan_monitoring') && DB::table('usulan_monitoring')->exists()) {
+            $this->peringatan('usulan', 'psn_2027 dilewati: daftar usulan memakai Lembar Monitoring Penilaian');
+
+            return;
+        }
         foreach ($this->legacy->table('psn_2027')->orderBy('id')->get() as $r) {
             if (! $nama = $this->teks($r->proyek_psn)) {
                 continue;

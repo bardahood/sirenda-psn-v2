@@ -1,6 +1,8 @@
 
 /*M!999999\- enable the sandbox mode */ 
 
+/*M!999999\- enable the sandbox mode */ 
+
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
 /*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
@@ -277,6 +279,64 @@ CREATE TABLE `indikator_target` (
   CONSTRAINT `indikator_target_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `indikator_target_indikator_id_foreign` FOREIGN KEY (`indikator_id`) REFERENCES `indikator` (`id`) ON DELETE CASCADE,
   CONSTRAINT `indikator_target_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `info_konten` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `jenis` varchar(10) NOT NULL COMMENT 'BERITA|GALERI|VIDEO',
+  `judul` varchar(255) NOT NULL,
+  `ringkasan` text DEFAULT NULL,
+  `isi` longtext DEFAULT NULL COMMENT 'teks artikel (paragraf dipisah baris kosong)',
+  `psn_id` bigint(20) unsigned DEFAULT NULL,
+  `tanggal` date NOT NULL COMMENT 'tanggal berita/kegiatan',
+  `sampul_path` varchar(500) DEFAULT NULL COMMENT 'disk public, info/{id}/...',
+  `sumber_nama` varchar(255) DEFAULT NULL,
+  `sumber_url` varchar(1000) DEFAULT NULL,
+  `video_url` varchar(1000) DEFAULT NULL COMMENT 'tautan asli yang ditempel pengguna',
+  `video_penyedia` varchar(20) DEFAULT NULL COMMENT 'YOUTUBE|VIMEO|INSTAGRAM|TIKTOK|FACEBOOK|GDRIVE',
+  `video_embed` varchar(1000) DEFAULT NULL COMMENT 'alamat iframe yang dibangun aplikasi dari daftar putih',
+  `status` varchar(10) NOT NULL DEFAULT 'DRAF' COMMENT 'DRAF|TERBIT',
+  `terbit_at` timestamp NULL DEFAULT NULL,
+  `dilihat` int(10) unsigned NOT NULL DEFAULT 0,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `info_konten_psn_id_foreign` (`psn_id`),
+  KEY `info_konten_created_by_foreign` (`created_by`),
+  KEY `info_konten_updated_by_foreign` (`updated_by`),
+  KEY `info_konten_deleted_by_foreign` (`deleted_by`),
+  KEY `info_konten_status_jenis_tanggal_index` (`status`,`jenis`,`tanggal`),
+  CONSTRAINT `info_konten_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `info_konten_deleted_by_foreign` FOREIGN KEY (`deleted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `info_konten_psn_id_foreign` FOREIGN KEY (`psn_id`) REFERENCES `psn` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `info_konten_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `info_media` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `konten_id` bigint(20) unsigned NOT NULL,
+  `path` varchar(500) NOT NULL,
+  `keterangan` varchar(500) DEFAULT NULL,
+  `urutan` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `info_media_created_by_foreign` (`created_by`),
+  KEY `info_media_updated_by_foreign` (`updated_by`),
+  KEY `info_media_konten_id_urutan_index` (`konten_id`,`urutan`),
+  CONSTRAINT `info_media_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `info_media_konten_id_foreign` FOREIGN KEY (`konten_id`) REFERENCES `info_konten` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `info_media_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -2028,6 +2088,70 @@ CREATE TABLE `usulan_lokasi` (
   CONSTRAINT `usulan_lokasi_kabupaten_kode_foreign` FOREIGN KEY (`kabupaten_kode`) REFERENCES `ref_wilayah` (`kode`),
   CONSTRAINT `usulan_lokasi_provinsi_kode_foreign` FOREIGN KEY (`provinsi_kode`) REFERENCES `ref_wilayah` (`kode`),
   CONSTRAINT `usulan_lokasi_usulan_id_foreign` FOREIGN KEY (`usulan_id`) REFERENCES `usulan_psn` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `usulan_monitoring` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `usulan_id` bigint(20) unsigned NOT NULL,
+  `kunci_lembar` varchar(64) NOT NULL COMMENT 'kelompok + nama ternormalisasi (+ urutan bila ganda) untuk impor ulang',
+  `kelompok` varchar(20) NOT NULL COMMENT 'USULAN_BARU|PENDING (bagian A/B lembar)',
+  `no_urut` smallint(5) unsigned DEFAULT NULL,
+  `status_usulan` varchar(50) DEFAULT NULL COMMENT 'Usulan Baru|Pending|Lainnya|Tidak Dinilai',
+  `klaster_pkpn_id` bigint(20) unsigned DEFAULT NULL,
+  `klaster_pkpn_teks` varchar(255) DEFAULT NULL,
+  `lokasi_teks` varchar(255) DEFAULT NULL,
+  `nilai_capex_teks` varchar(255) DEFAULT NULL COMMENT 'isian asli (Rp miliar)',
+  `kluster` varchar(255) DEFAULT NULL COMMENT 'pengelompokan proyek sejenis, mis. Flyover/Underpass',
+  `sumber_data` text DEFAULT NULL COMMENT 'sumber/tautan data usulan (PSI Bappenas)',
+  `catatan_psi` text DEFAULT NULL,
+  `target_2029` varchar(100) DEFAULT NULL,
+  `ada_surat_pengusulan` tinyint(1) NOT NULL DEFAULT 0,
+  `ada_formulir_pengusulan` tinyint(1) NOT NULL DEFAULT 0,
+  `dokumen_kajian` varchar(255) DEFAULT NULL,
+  `dokumen_lainnya` text DEFAULT NULL,
+  `kloter` varchar(30) DEFAULT NULL,
+  `status_pleno` varchar(20) DEFAULT NULL COMMENT 'SUDAH_PLENO|PENDALAMAN',
+  `pic_penilai` varchar(100) DEFAULT NULL,
+  `ada_form_penilaian` tinyint(1) NOT NULL DEFAULT 0,
+  `ada_ringkasan_penilaian` tinyint(1) NOT NULL DEFAULT 0,
+  `ada_ppt` tinyint(1) NOT NULL DEFAULT 0,
+  `kriteria_utama` varchar(20) DEFAULT NULL COMMENT 'LULUS|GAGAL|null; teks asli di kriteria_utama_teks',
+  `kriteria_utama_teks` varchar(100) DEFAULT NULL,
+  `kriteria_pendukung_persen` decimal(6,2) DEFAULT NULL,
+  `kriteria_kesiapan_persen` decimal(6,2) DEFAULT NULL,
+  `kriteria_tambahan_persen` decimal(6,2) DEFAULT NULL,
+  `nilai_mca_persen` decimal(6,2) DEFAULT NULL,
+  `status_mca` varchar(20) DEFAULT NULL COMMENT 'SELESAI|BELUM_MULAI',
+  `catatan_penilaian` text DEFAULT NULL COMMENT 'catatan tambahan / tautan hasil penilaian',
+  `rekomendasi` text DEFAULT NULL,
+  `surat_deputi` tinyint(1) NOT NULL DEFAULT 0,
+  `surat_menteri` tinyint(1) NOT NULL DEFAULT 0,
+  `masuk_rkp` tinyint(1) NOT NULL DEFAULT 0,
+  `kunjungan_lapangan` tinyint(1) NOT NULL DEFAULT 0,
+  `kunjungan_waktu` varchar(100) DEFAULT NULL,
+  `kunjungan_pic` varchar(100) DEFAULT NULL,
+  `data_asli` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'seluruh sel baris lembar (audit, termasuk kolom tanpa judul)' CHECK (json_valid(`data_asli`)),
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `usulan_monitoring_usulan_id_unique` (`usulan_id`),
+  UNIQUE KEY `usulan_monitoring_kunci_lembar_unique` (`kunci_lembar`),
+  KEY `usulan_monitoring_klaster_pkpn_id_foreign` (`klaster_pkpn_id`),
+  KEY `usulan_monitoring_created_by_foreign` (`created_by`),
+  KEY `usulan_monitoring_updated_by_foreign` (`updated_by`),
+  KEY `usulan_monitoring_deleted_by_foreign` (`deleted_by`),
+  KEY `usulan_monitoring_kelompok_kloter_index` (`kelompok`,`kloter`),
+  CONSTRAINT `usulan_monitoring_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `usulan_monitoring_deleted_by_foreign` FOREIGN KEY (`deleted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `usulan_monitoring_klaster_pkpn_id_foreign` FOREIGN KEY (`klaster_pkpn_id`) REFERENCES `ref_klaster_pkpn` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `usulan_monitoring_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `usulan_monitoring_usulan_id_foreign` FOREIGN KEY (`usulan_id`) REFERENCES `usulan_psn` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

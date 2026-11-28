@@ -124,6 +124,7 @@ return [
             'risiko' => ['label' => 'Risiko, Isu & Regulasi', 'menu' => ['Risiko, Isu & Regulasi'], 'aksi' => ['lihat' => 'Melihat register risiko dan isu', 'input' => 'Memperbarui pemantauan risiko dan isu']],
             'kualitas' => ['label' => 'Kualitas Data', 'menu' => ['Kualitas Data'], 'aksi' => ['lihat' => 'Melihat keterisian dan kualitas data']],
             'laporan' => ['label' => 'Laporan', 'menu' => ['Laporan'], 'aksi' => ['lihat' => 'Melihat dan mengunduh laporan']],
+            'info' => ['label' => 'Info PSN', 'menu' => ['Info PSN (berita, galeri foto, video)'], 'aksi' => ['lihat' => 'Membaca info PSN', 'kelola' => 'Menulis, menerbitkan, dan menghapus info']],
             'pengaturan' => ['label' => 'Pengaturan', 'menu' => ['Pengaturan (pengguna, peran, cut-off, master data, integrasi)'], 'aksi' => ['kelola' => 'Mengelola seluruh pengaturan aplikasi']],
         ],
     ],
@@ -216,6 +217,31 @@ return [
 
     // Jumlah baris panel ringkas dashboard.
     'dashboard_top' => ['direktorat' => 5, 'dp_proyek' => 6],
+
+    // Menu Info PSN (berita, galeri, video sematan). Host iframe sematan = CSP frame-src; gambar pratinjau YouTube = img-src.
+    'info' => [
+        'per_halaman' => 12,
+        'foto_maks_kb' => 5120,
+        'foto_maks_jumlah' => 40,
+        'foto_ekstensi' => ['jpg', 'jpeg', 'png', 'webp'],
+        'frame_src' => ['https://www.youtube-nocookie.com', 'https://player.vimeo.com', 'https://www.instagram.com', 'https://www.tiktok.com',
+            'https://www.facebook.com', 'https://drive.google.com'],
+        'img_src' => ['https://i.ytimg.com'],
+    ],
+
+    // Perencanaan > impor Lembar Monitoring Penilaian Proyek PSN (Excel tim perencanaan). Lihat docs/lembar-monitoring.md.
+    'lembar_monitoring' => [
+        'tahun_rkp' => (int) env('PERENCANAAN_TAHUN_RKP', 2027),
+        'sheet' => 'Monitoring Sheet',
+        // Bagian lembar -> kelompok (teks judul bagian diawali huruf berikut).
+        'kelompok' => ['A' => 'USULAN_BARU', 'B' => 'PENDING'],
+        'label_kelompok' => ['USULAN_BARU' => 'Usulan baru', 'PENDING' => 'Pending'],
+        // Nama provinsi pada lembar yang berbeda dengan ref_wilayah.
+        'alias_provinsi' => ['nanggroe aceh darussalam' => '11', 'aceh' => '11', 'yogyakarta' => '34', 'di yogyakarta' => '34', 'jakarta' => '31'],
+        'jenis_pengusul' => ['k/l' => 'KL', 'kl' => 'KL', 'bumn/swasta' => 'BUMN_SWASTA', 'bumn' => 'BUMN_SWASTA', 'swasta' => 'BUMN_SWASTA', 'pemda' => 'PEMDA', 'pemerintah daerah' => 'PEMDA'],
+        // Klaster yang dianggap proyek infrastruktur (kriteria kondisional INFRASTRUKTUR).
+        'pola_infrastruktur' => '/konektivitas|infrastruktur|perumahan|swasembada air|swasembada energi/i',
+    ],
 
     // Dashboard > Pemantauan Pelaksanaan (tampilan pengambilan keputusan pimpinan). Lihat docs/kamus-indikator.md.
     'pelaksanaan' => [
