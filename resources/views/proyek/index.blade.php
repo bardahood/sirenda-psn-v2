@@ -1,6 +1,7 @@
 <x-app-layout judul="Portofolio PSN">
     <x-slot:filter>
-        <x-filter-global />
+        {{-- Portofolio selalu memakai cut-off terbit terbaru: pilihan Periode Data disembunyikan. --}}
+        <x-filter-global :periode="false" />
     </x-slot:filter>
 
     <div x-data="halamanPortofolio" class="mx-auto max-w-[1376px]">
@@ -52,10 +53,10 @@
             <p x-show="!memuat && meta && !meta.cutoff" x-cloak class="py-8 text-center text-slate-600">Belum ada cut-off yang diterbitkan.</p>
 
             <div class="overflow-x-auto" :aria-busy="memuat" :class="memuat && 'opacity-60'">
-                <table class="w-full min-w-[1180px] text-left text-isi">
+                <table class="w-full min-w-[1360px] text-left text-isi">
                     <thead class="border-b border-slate-200 text-label text-slate-600">
                         <tr>
-                            @foreach ([['sirenda', 'No.', 'text-right'], ['kode', 'Kode', ''], ['nama', 'Nama PSN', ''], ['klaster', 'Klaster', ''], [null, 'Lokasi', ''], ['investasi', 'Investasi (Rp T)', 'text-right'], ['progres', 'Realisasi', 'text-right'], ['deviasi', 'Deviasi', 'text-right'], ['status', 'Status', ''], ['risiko', 'Risiko', ''], ['kelengkapan', 'Kelengkapan', 'text-right']] as [$kunci, $label, $rata])
+                            @foreach ([['sirenda', 'No.', 'text-right'], ['kode', 'Kode', ''], ['nama', 'Nama PSN', ''], [null, 'Sub Proyek', ''], ['klaster', 'Klaster', ''], [null, 'Lokasi', ''], ['investasi', config('psn_dashboard.investasi.k2_sumber') === 'indikasi' ? 'Indikasi Pendanaan (Rp T)' : 'Investasi (Rp T)', 'text-right'], ['progres', 'Realisasi', 'text-right'], ['deviasi', 'Deviasi', 'text-right'], ['status', 'Status', ''], ['risiko', 'Risiko', ''], ['kelengkapan', 'Kelengkapan', 'text-right']] as [$kunci, $label, $rata])
                                 <th scope="col" class="py-2 pr-3 {{ $rata }}" @if ($kunci) :aria-sort="ariaSort('{{ $kunci }}')" @endif>
                                     @if ($kunci)
                                         <button type="button" class="inline-flex items-center gap-1 hover:text-slate-900" @click="urutkan('{{ $kunci }}')">
@@ -74,16 +75,16 @@
                             <tr class="hover:bg-slate-50">
                                 <td class="angka whitespace-nowrap py-2 pr-3 text-right text-label text-slate-500" x-text="nomor(i)"></td>
                                 <td class="whitespace-nowrap py-2 pr-3 text-label text-slate-600" x-text="r.kode ?? '–'"></td>
-                                <td class="max-w-[20rem] py-2 pr-3">
+                                <td class="min-w-[15rem] max-w-[22rem] py-2 pr-3">
                                     <a :href="tautanDetail(r.id)" class="font-medium text-aksen-700 hover:underline" x-text="r.nama"></a>
-                                    <span x-show="r.kategori === 'PKPN'" class="ml-1 rounded bg-primer-50 px-1.5 text-label text-primer">PKPN</span>
                                     <span x-show="r.keluar" class="badge ml-1 bg-slate-100 text-slate-700 ring-slate-400/40" :title="r.status_psn ?? 'Keluar dari PSN'"><span class="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-slate-500"></span>Keluar dari PSN</span>
                                 </td>
-                                <td class="max-w-[12rem] truncate py-2 pr-3" :title="r.klaster" x-text="r.klaster ?? '–'"></td>
-                                <td class="max-w-[10rem] truncate py-2 pr-3" :title="r.provinsi.join(', ')" x-text="r.provinsi.length ? (r.provinsi[0] + (r.provinsi.length > 1 ? ' +' + (r.provinsi.length - 1) : '')) : '–'"></td>
+                                <td class="min-w-[9rem] max-w-[13rem] py-2 pr-3 text-label text-slate-600"><span class="line-clamp-2" :title="r.sub_proyek" x-text="r.sub_proyek || '–'"></span></td>
+                                <td class="max-w-[10rem] truncate py-2 pr-3" :title="r.klaster" x-text="r.klaster ?? '–'"></td>
+                                <td class="max-w-[8rem] truncate py-2 pr-3" :title="r.provinsi.join(', ')" x-text="r.provinsi.length ? (r.provinsi[0] + (r.provinsi.length > 1 ? ' +' + (r.provinsi.length - 1) : '')) : '–'"></td>
                                 <td class="angka py-2 pr-3 text-right">
                                     <span x-text="angka(r.investasi_triliun, 2)"></span>
-                                    <span x-show="r.investasi_anomali" class="text-amber-800" title="Nilai investasi ditandai anomali (salah satuan) dan dikecualikan dari total">⚠</span>
+                                    <span x-show="r.investasi_anomali" class="text-amber-800" title="Nilai investasi profil PSN ditandai anomali (salah satuan)">⚠</span>
                                 </td>
                                 <td class="angka py-2 pr-3 text-right" x-text="r.realisasi_persen === null ? '–' : angka(r.realisasi_persen) + '%'"></td>
                                 <td class="angka py-2 pr-3 text-right" x-text="r.deviasi_pp === null ? '–' : angka(r.deviasi_pp) + ' pp'"></td>

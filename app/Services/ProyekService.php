@@ -22,6 +22,8 @@ class ProyekService
         'PENGELOLA' => 'Pengelola', 'KONTRAKTOR' => 'Kontraktor', 'SUPERVISI' => 'Supervisi',
     ];
 
+    public function __construct(protected StatusResolver $status) {}
+
     public function header(Psn $psn, ?PeriodeCutoff $c): array
     {
         $psn->loadMissing(['klaster', 'statusPsn', 'kelembagaan.penanggungJawab']);
@@ -153,12 +155,76 @@ class ProyekService
                 'pembaruan_terakhir' => $snap->pembaruan_terakhir_at?->toDateString(),
             ] : null,
             'ro' => $this->tabelRo($psn, $c, $tahun),
+            'triwulan' => $this->triwulan($psn, $tahun),
             'isu_terbuka' => DB::table('isu')->where('psn_id', $psn->id)->whereNull('deleted_at')->where('status', '<>', 'SELESAI')
                 ->orderByRaw('tenggat IS NULL')->orderBy('tenggat')->limit(20)
                 ->get(['id', 'uraian', 'kebutuhan_dukungan', 'pic_nama', 'tenggat', 'status'])
                 ->map(fn ($i) => (array) $i + ['lewat_tenggat' => $i->tenggat !== null && $i->tenggat < now()->toDateString()])->all(),
             'jejak_audit' => $this->jejakAudit($psn, 15),
         ];
+    }
+
+    /**
+     * Progres & anggaran per triwulan (TW I-IV) dari isian SIRENDA: per KP/RO nilai kumulatif bulan terakhir yang terisi
+     * pada triwulan itu (BULANAN), atau baris TRIWULAN. Field: Target/Realisasi %, Target/Realisasi Unit,
+     * Target/Realisasi Anggaran (Rp; form SIRENDA dalam juta rupiah, dikonversi saat impor).
+     * Tingkat PSN: % fisik tertimbang target anggaran akhir tahun KP/RO (sama dengan snapshot), anggaran dijumlahkan.
+     */
+    public function triwulan(Psn $psn, int $tahun): array
+    {
+        $kegiatan = Kegiatan::where('psn_id', $psn->id)->orderByDesc('is_critical_path')->orderBy('id')->get(['id', 'nama', 'is_critical_path', 'satuan_1']);
+        $target = DB::table('kegiatan_target')->whereIn('kegiatan_id', $kegiatan->pluck('id'))->where('tahun', $tahun)
+            ->whereIn('periode', ['BULANAN', 'TRIWULAN', 'TAHUNAN'])->get()->groupBy('kegiatan_id');
+        $angka = fn ($v) => $v === null ? null : (float) $v;
+        $kolom = ['target_persen', 'realisasi_persen', 'target_1', 'realisasi_1', 'pagu_rp', 'realisasi_anggaran_rp'];
+
+        $ro = $kegiatan->map(function ($k) use ($target, $angka, $kolom) {
+            $t = $target[$k->id] ?? collect();
+            $tahunan = $t->firstWhere('periode', 'TAHUNAN');
+            $tw = [];
+            foreach (range(1, 4) as $n) {
+                $bulan = $t->where('periode', 'BULANAN')->filter(fn ($r) => (int) $r->periode_ke > ($n - 1) * 3 && (int) $r->periode_ke <= $n * 3)
+                    ->filter(fn ($r) => collect($kolom)->contains(fn ($c) => $r->{$c} !== null && (float) $r->{$c} != 0))
+                    ->sortByDesc(fn ($r) => (int) $r->periode_ke)->first()
+                    ?? $t->first(fn ($r) => $r->periode === 'TRIWULAN' && (int) $r->periode_ke === $n);
+                $v = collect($kolom)->mapWithKeys(fn ($c) => [$c => $angka($bulan?->{$c})])->all();
+                $dilapor = $bulan && $bulan->dilaporkan_at !== null;
+                if (! $dilapor) {   // data lama menyimpan isian kosong sebagai 0: realisasi tanpa pelaporan dianggap belum ada
+                    $v['realisasi_persen'] = $v['realisasi_1'] = $v['realisasi_anggaran_rp'] = null;
+                }
+                $deviasi = $v['target_persen'] !== null && $v['realisasi_persen'] !== null ? round($v['realisasi_persen'] - $v['target_persen'], 2) : null;
+                $tw[$n] = $v + ['bulan' => $bulan && $bulan->periode === 'BULANAN' ? (int) $bulan->periode_ke : ($bulan ? $n * 3 : null), 'deviasi_pp' => $deviasi,
+                    'status' => $deviasi === null ? 'TANPA_DATA' : $this->status->statusDariDeviasi($deviasi)->value, 'bukti' => $bulan?->bukti_path];
+            }
+            $paguAkhir = $angka($tahunan?->pagu_rp) ?: collect($tw)->max('pagu_rp');
+
+            return ['id' => $k->id, 'nama' => $k->nama, 'is_critical_path' => (bool) $k->is_critical_path, 'satuan' => $k->satuan_1,
+                'pagu_akhir' => $paguAkhir, 'tw' => $tw];
+        })->filter(fn ($r) => collect($r['tw'])->contains(fn ($v) => $v['target_persen'] !== null || $v['target_1'] !== null || $v['pagu_rp'] !== null))->values();
+
+        $psnTw = [];
+        foreach (range(1, 4) as $n) {
+            $isi = $ro->filter(fn ($r) => $r['tw'][$n]['target_persen'] !== null && $r['tw'][$n]['realisasi_persen'] !== null);
+            $pakaiPagu = $isi->isNotEmpty() && $isi->every(fn ($r) => $r['pagu_akhir'] > 0);
+            $bobot = fn ($r) => $pakaiPagu ? $r['pagu_akhir'] : 1.0;
+            $total = $isi->sum($bobot);
+            $isian = fn (string $c) => $ro->pluck("tw.{$n}.{$c}")->filter(fn ($v) => $v !== null);
+            $jumlah = fn (string $c) => $isian($c)->isEmpty() ? null : (float) $isian($c)->sum();
+            $rencana = $total > 0 ? round($isi->sum(fn ($r) => min(100, $r['tw'][$n]['target_persen']) * $bobot($r)) / $total, 2) : null;
+            $realisasi = $total > 0 ? round($isi->sum(fn ($r) => min(100, $r['tw'][$n]['realisasi_persen']) * $bobot($r)) / $total, 2) : null;
+            $rencanaSaja = $rencana ?? ($isian('target_persen')->isEmpty() ? null : round($isian('target_persen')->avg(), 2));
+            $psnTw[] = ['tw' => $n, 'label' => 'TW '.['I', 'II', 'III', 'IV'][$n - 1],
+                'rencana_persen' => $rencanaSaja, 'realisasi_persen' => $realisasi,
+                'deviasi_pp' => $rencana !== null && $realisasi !== null ? round($realisasi - $rencana, 2) : null,
+                'status' => $rencana !== null && $realisasi !== null ? $this->status->statusDariDeviasi($realisasi - $rencana)->value : 'TANPA_DATA',
+                'target_anggaran_rp' => $jumlah('pagu_rp'), 'realisasi_anggaran_rp' => $jumlah('realisasi_anggaran_rp'),
+                'ro_tercapai' => $isi->filter(fn ($r) => round($r['tw'][$n]['realisasi_persen'], 4) >= round($r['tw'][$n]['target_persen'], 4))->count(), 'ro_berdata' => $isi->count()];
+        }
+        $terakhir = collect($psnTw)->filter(fn ($t) => $t['realisasi_persen'] !== null || $t['realisasi_anggaran_rp'] !== null)->last()
+            ?? collect($psnTw)->filter(fn ($t) => $t['rencana_persen'] !== null || $t['target_anggaran_rp'] !== null)->last();
+
+        return ['tahun' => $tahun, 'psn' => $psnTw, 'ro' => $ro->all(), 'tw_aktif' => $terakhir['tw'] ?? 1,
+            'pagu_rp' => $ro->sum('pagu_akhir') ?: null];
     }
 
     protected function tabelRo(Psn $psn, ?PeriodeCutoff $c, int $tahun): array

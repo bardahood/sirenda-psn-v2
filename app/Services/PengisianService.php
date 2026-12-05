@@ -126,7 +126,9 @@ class PengisianService
                 'rencana_persen' => $ini?->target_persen ?? $lalu?->target_persen,
                 'realisasi_persen' => $ini?->realisasi_persen,
                 'realisasi_anggaran_rp' => $ini?->realisasi_anggaran_rp,
-                'anggaran_sd_bulan_lalu' => (float) $t->filter(fn ($x) => $x->periode === 'BULANAN' && (int) $x->periode_ke < $bulan)->sum('realisasi_anggaran_rp'),
+                // Form SIRENDA: realisasi anggaran bulanan kumulatif s.d. bulan tersebut (lihat snapshot.anggaran_bulanan_kumulatif).
+                'anggaran_sd_bulan_lalu' => (float) ($t->filter(fn ($x) => $x->periode === 'BULANAN' && (int) $x->periode_ke < $bulan && $x->realisasi_anggaran_rp !== null)
+                    ->sortByDesc('periode_ke')->first()?->realisasi_anggaran_rp ?? 0),
                 'permasalahan' => $ini?->permasalahan, 'bukti' => $ini?->bukti_path, 'dilaporkan_at' => $ini?->dilaporkan_at,
                 'realisasi_lalu' => $lalu?->realisasi_persen, 'bulan_lalu' => $lalu ? (int) $lalu->periode_ke : null,
             ];

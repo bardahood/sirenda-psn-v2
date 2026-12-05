@@ -29,6 +29,8 @@ class DashboardApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Agregasi diuji dengan dasar Nilai Investasi; mode Indikasi Pendanaan (bawaan) diuji tersendiri.
+        config(['psn_dashboard.investasi.k2_sumber' => 'nilai_investasi']);
         $this->seed([ReferensiSeeder::class, PeranSeeder::class]);
 
         $a = $this->buatPsn(['nama' => 'A', 'nilai_investasi_rp' => 200e12], ['07']);
@@ -205,9 +207,10 @@ class DashboardApiTest extends TestCase
         // Tampilan bawaan = Ikhtisar Portofolio; tampilan panel pelaksanaan pindah ke /dashboard/pelaksanaan.
         $this->get('/dashboard?klaster=1')->assertOk()->assertSee('Dashboard Monitoring &amp; Evaluasi PSN', false)->assertSee('Total Investasi')
             ->assertSee('Porsi Skema Pendanaan')->assertSee('Perjalanan Daftar PSN dalam RKP');
-        $this->get('/dashboard/pelaksanaan?klaster=1')->assertOk()->assertSee('Kurva S Progres Fisik Portofolio')
+        $this->get('/dashboard/pelaksanaan?klaster=1')->assertOk()->assertSee('Kurva S Realisasi Anggaran Portofolio')->assertDontSee('judul-PL_PERGERAKAN', false)
             ->assertSee('Daftar Perhatian Pimpinan')->assertSee('Kepatuhan Pelaporan per K/L');
-        $this->getJson('/api/v1/filter-opsi')->assertOk()->assertJsonCount(2, 'data.periode')->assertJsonCount(38, 'data.provinsi');
+        $this->getJson('/api/v1/filter-opsi')->assertOk()->assertJsonCount(2, 'data.periode')->assertJsonCount(38, 'data.provinsi')
+            ->assertJsonCount(14, 'data.klaster')->assertJsonPath('data.klaster.0.label', 'Direktif Presiden')->assertJsonCount(6, 'data.stat');
     }
 
     /** Data panel rancangan baru konsisten dengan K1/K2 dan antar-endpoint. */

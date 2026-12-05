@@ -7,6 +7,7 @@ use App\Enums\StatusProgres;
 use App\Models\AuditLog;
 use App\Models\PeriodeCutoff;
 use App\Support\DashboardCache;
+use App\Support\Pendanaan\KebutuhanPendanaan;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -129,12 +130,14 @@ class SnapshotService
         $prov = $kelompok('psn_lokasi', 'provinsi_kode', true);
         $unit = $kelompok('psn_unit_pengampu', 'unit_kerja_id');
         $dana = $kelompok('psn_sumber_dana', 'sumber_dana_id');
+        $indikasi = KebutuhanPendanaan::indikasi($psn->keys()->all());
 
-        return $psn->map(function ($p) use ($prov, $unit, $dana) {
+        return $psn->map(function ($p) use ($prov, $unit, $dana, $indikasi) {
             $p->is_aktif = (bool) $p->is_aktif;
             $p->provinsi = $prov[$p->id] ?? [];
             $p->unit = array_map('intval', $unit[$p->id] ?? []);
             $p->dana = array_map('intval', $dana[$p->id] ?? []);
+            $p->indikasi_pendanaan_rp = $indikasi[$p->id] ?? null;
 
             return $p;
         });
@@ -158,7 +161,7 @@ class SnapshotService
         return $target->map(function (Collection $baris, $kid) use ($kegiatan) {
             $g = $kegiatan[$kid];
             [$rencana, $realisasi, $pembaruan] = $this->progresKegiatan($baris);
-            [$pagu, $realAnggaran] = $this->anggaranKegiatan($baris);
+            [$pagu, $rencanaAnggaran, $realAnggaran] = $this->anggaranKegiatan($baris);
 
             $status = $this->status->statusProgres($rencana, $realisasi, $pembaruan, $this->tanggal);
 
@@ -171,6 +174,7 @@ class SnapshotService
                 'deviasi_pp' => $rencana !== null && $realisasi !== null ? $this->bulat($realisasi - $rencana) : null,
                 'status_progres' => $status->value,
                 'pagu_rp' => $pagu,
+                'rencana_anggaran_rp' => $rencanaAnggaran,
                 'realisasi_anggaran_rp' => $realAnggaran,
                 'is_tercapai' => $rencana !== null && $realisasi !== null && round($realisasi, 4) >= round($rencana, 4),
                 'pembaruan_at' => $pembaruan,
@@ -231,31 +235,46 @@ class SnapshotService
     }
 
     /**
-     * Pagu tahun dan realisasi anggaran s.d. cut-off. Realisasi bulanan hasil pengisian
-     * (BULANAN, per bulan, sudah dilaporkan) diutamakan bila ada; jika tidak, nilai TAHUNAN / TRIWULAN lama.
+     * Pagu tahun, target (rencana) anggaran s.d. cut-off, dan realisasi anggaran s.d. cut-off.
      *
-     * @return array{0: ?float, 1: ?float}
+     * Form SIRENDA mengisi Target/Realisasi Anggaran per bulan secara kumulatif s.d. bulan tersebut
+     * (config snapshot.anggaran_bulanan_kumulatif): nilai bulan terakhir s.d. cut-off yang dipakai, bukan dijumlahkan.
+     * Pagu = target anggaran tahunan; bila kosong, target anggaran kumulatif terbesar (akhir tahun).
+     * Realisasi bulanan hanya dihitung bila pernah dilaporkan (data lama menyimpan isian kosong sebagai 0).
+     *
+     * @return array{0: ?float, 1: ?float, 2: ?float} [pagu, rencana s.d. cut-off, realisasi s.d. cut-off]
      */
     protected function anggaranKegiatan(Collection $baris): array
     {
+        $kumulatif = $this->cfg['snapshot']['anggaran_bulanan_kumulatif'] ?? true;
         $tahunan = $baris->firstWhere('periode', 'TAHUNAN');
         $bulanan = $baris->where('periode', 'BULANAN');
         $triwulan = $baris->where('periode', 'TRIWULAN');
-        $jumlah = fn (Collection $p, int $batas) => $p->whereNotNull('realisasi_anggaran_rp')->isEmpty() ? null
-            : (float) $p->where('periode_ke', '<=', $batas)->sum('realisasi_anggaran_rp');
+        // Nilai s.d. batas: kumulatif -> isian periode terakhir yang terisi; per periode -> jumlah.
+        $sd = function (Collection $p, int $batas, string $kolom) use ($kumulatif) {
+            $p = $p->whereNotNull($kolom)->filter(fn ($r) => (int) $r->periode_ke <= $batas);
+            if ($p->isEmpty()) {
+                return null;
+            }
 
-        $pagu = $tahunan ? $this->angka($tahunan->pagu_rp) : null;
+            return $kumulatif ? (float) $p->sortByDesc(fn ($r) => (int) $r->periode_ke)->first()->{$kolom} : (float) $p->sum($kolom);
+        };
+        $tw = intdiv($this->bulan - 1, 3) + 1;
+
+        $pagu = $tahunan && (float) $tahunan->pagu_rp > 0 ? (float) $tahunan->pagu_rp : null;
         if ($pagu === null) {
             $periodik = $bulanan->whereNotNull('pagu_rp')->isNotEmpty() ? $bulanan : $triwulan;
-            $pagu = $periodik->whereNotNull('pagu_rp')->isEmpty() ? null : (float) $periodik->sum('pagu_rp');
+            $isi = $periodik->whereNotNull('pagu_rp');
+            $pagu = $isi->isEmpty() ? ($tahunan ? $this->angka($tahunan->pagu_rp) : null)
+                : (float) ($kumulatif ? $isi->max('pagu_rp') : $isi->sum('pagu_rp'));
         }
 
-        // Seperti progres: baris bulanan hanya dihitung bila pernah dilaporkan (data lama menyimpan isian kosong sebagai 0).
-        $realisasi = $jumlah($bulanan->whereNotNull('dilaporkan_at'), $this->bulan)
+        $rencana = $sd($bulanan->where('pagu_rp', '>', 0), $this->bulan, 'pagu_rp') ?? $sd($triwulan->where('pagu_rp', '>', 0), $tw, 'pagu_rp');
+        $realisasi = $sd($bulanan->whereNotNull('dilaporkan_at'), $this->bulan, 'realisasi_anggaran_rp')
             ?? ($tahunan ? $this->angka($tahunan->realisasi_anggaran_rp) : null)
-            ?? $jumlah($triwulan, intdiv($this->bulan - 1, 3) + 1);
+            ?? $sd($triwulan, $tw, 'realisasi_anggaran_rp');
 
-        return [$pagu, $realisasi];
+        return [$pagu, $rencana, $realisasi];
     }
 
     /** @return Collection<int, array> keyed by risiko_id */
@@ -367,11 +386,13 @@ class SnapshotService
                 'sumber_dana_id' => json_encode($p->dana),
                 'is_aktif' => $p->is_aktif,
                 'nilai_investasi_rp' => $this->cfg['investasi']['kecualikan_anomali_dari_k2'] && $p->investasi_anomali ? null : $p->nilai_investasi_rp,
+                'indikasi_pendanaan_rp' => $p->indikasi_pendanaan_rp,
                 'progres_rencana_persen' => $this->bulat($rencana),
                 'progres_realisasi_persen' => $this->bulat($realisasi),
                 'deviasi_pp' => $rencana !== null && $realisasi !== null ? $this->bulat($realisasi - $rencana) : null,
                 'status_progres' => $status->value,
                 'pagu_rp' => $k->whereNotNull('pagu_rp')->isEmpty() ? null : $k->sum('pagu_rp'),
+                'rencana_anggaran_rp' => $k->whereNotNull('rencana_anggaran_rp')->isEmpty() ? null : $k->sum('rencana_anggaran_rp'),
                 'realisasi_anggaran_rp' => $k->whereNotNull('realisasi_anggaran_rp')->isEmpty() ? null : $k->sum('realisasi_anggaran_rp'),
                 'jumlah_ro' => $k->count(),
                 'jumlah_ro_tercapai' => $k->where('is_tercapai', true)->count(),

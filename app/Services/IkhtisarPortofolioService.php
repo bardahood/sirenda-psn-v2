@@ -25,7 +25,7 @@ class IkhtisarPortofolioService
 
     public function ringkasan(PeriodeCutoff $c, FilterGlobal $f): array
     {
-        return $this->dashboard->cacheIkhtisar('ikhtisar.v2', $c, $f, function () use ($c, $f) {
+        return $this->dashboard->cacheIkhtisar('ikhtisar.v3', $c, $f, function () use ($c, $f) {
             $semua = $this->dashboard->baris($c, $f);
             $aktif = $semua->where('is_aktif', true);
             $sebelumnya = ($p = $c->sebelumnya()) ? $this->dashboard->baris($p, $f)->where('is_aktif', true) : null;
@@ -47,8 +47,8 @@ class IkhtisarPortofolioService
     protected function pkpn(Collection $aktif, ?Collection $sebelumnya): array
     {
         $pkpn = $aktif->where('kategori', 'PKPN');
-        $total = $aktif->sum(fn ($r) => (float) $r->nilai_investasi_rp);
-        $investasi = $pkpn->sum(fn ($r) => (float) $r->nilai_investasi_rp);
+        $total = $aktif->sum(fn ($r) => DashboardService::investasiRp($r));
+        $investasi = $pkpn->sum(fn ($r) => DashboardService::investasiRp($r));
         $lalu = $sebelumnya?->where('kategori', 'PKPN')->count();
 
         return [
@@ -82,7 +82,7 @@ class IkhtisarPortofolioService
         foreach ($aktif as $r) {
             $w = collect((array) $r->provinsi_kode)->map(fn ($k) => $keWilayah[$k] ?? null)->filter()->unique();
             $k = $w->count() === 1 ? $w->first() : $lintas;
-            $kelompok[$k] = ['jumlah' => $kelompok[$k]['jumlah'] + 1, 'investasi' => $kelompok[$k]['investasi'] + (float) $r->nilai_investasi_rp,
+            $kelompok[$k] = ['jumlah' => $kelompok[$k]['jumlah'] + 1, 'investasi' => $kelompok[$k]['investasi'] + DashboardService::investasiRp($r),
                 'pkpn' => $kelompok[$k]['pkpn'] + ($r->kategori === 'PKPN' ? 1 : 0)];
         }
 
@@ -117,7 +117,7 @@ class IkhtisarPortofolioService
                 $pemerintah => 'APBN_APBD',
                 default => 'NON_APBN',
             };
-            $hasil[$k] = ['investasi' => $hasil[$k]['investasi'] + (float) $r->nilai_investasi_rp, 'jumlah' => $hasil[$k]['jumlah'] + 1,
+            $hasil[$k] = ['investasi' => $hasil[$k]['investasi'] + DashboardService::investasiRp($r), 'jumlah' => $hasil[$k]['jumlah'] + 1,
                 'pkpn' => $hasil[$k]['pkpn'] + ($r->kategori === 'PKPN' ? 1 : 0)] + $hasil[$k];
         }
         $total = $hasil->sum('investasi');

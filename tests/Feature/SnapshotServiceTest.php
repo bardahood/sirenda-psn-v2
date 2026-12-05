@@ -57,6 +57,32 @@ class SnapshotServiceTest extends TestCase
         $this->assertSame(['TERLAMBAT', 'ON_TRACK'], $ro);
     }
 
+    public function test_anggaran_bulanan_sirenda_kumulatif_dan_indikasi_pendanaan(): void
+    {
+        $psn = $this->buatPsn(['nilai_investasi_rp' => 50e12]);
+        DB::table('psn_sumber_dana')->insert([
+            ['psn_id' => $psn->id, 'sumber_dana_id' => $this->ref('ref_sumber_dana', 'A'), 'nilai_rp' => 20e12],
+            ['psn_id' => $psn->id, 'sumber_dana_id' => $this->ref('ref_sumber_dana', 'D'), 'nilai_rp' => 3e12],
+        ]);
+        // Target/Realisasi Anggaran form SIRENDA kumulatif s.d. bulan: Sep = 17,7 T (bukan 6 + 12 + 17,7).
+        $this->buatKegiatan($psn, [
+            ['periode' => 'BULANAN', 'periode_ke' => 3, 'target_persen' => 20, 'realisasi_persen' => 20, 'pagu_rp' => 6e12, 'realisasi_anggaran_rp' => 5e12, 'dilaporkan_at' => '2026-03-30'],
+            ['periode' => 'BULANAN', 'periode_ke' => 6, 'target_persen' => 60, 'realisasi_persen' => 58, 'pagu_rp' => 12e12, 'realisasi_anggaran_rp' => 11e12, 'dilaporkan_at' => '2026-06-30'],
+            ['periode' => 'BULANAN', 'periode_ke' => 9, 'target_persen' => 97.31, 'realisasi_persen' => 98.78, 'pagu_rp' => 17.716448e12, 'realisasi_anggaran_rp' => 17.716448e12, 'dilaporkan_at' => '2026-09-30'],
+            ['periode' => 'BULANAN', 'periode_ke' => 12, 'target_persen' => 100, 'pagu_rp' => 18.2e12],
+        ]);
+
+        app(SnapshotService::class)->buat('2026-09');
+        $s = $this->snap($psn->id);
+        $this->assertEquals([18.2e12, 17.716448e12, 17.716448e12], [(float) $s->pagu_rp, (float) $s->rencana_anggaran_rp, (float) $s->realisasi_anggaran_rp]);
+        $this->assertEquals(23e12, (float) $s->indikasi_pendanaan_rp);
+
+        // Mode lama (per bulan dijumlahkan) tetap tersedia lewat config.
+        config(['psn_dashboard.snapshot.anggaran_bulanan_kumulatif' => false]);
+        app(SnapshotService::class)->buat('2026-09', paksa: true);
+        $this->assertEquals(33.716448e12, (float) $this->snap($psn->id)->realisasi_anggaran_rp);
+    }
+
     public function test_target_volume_tahunan_memakai_rencana_linear(): void
     {
         $psn = $this->buatPsn();

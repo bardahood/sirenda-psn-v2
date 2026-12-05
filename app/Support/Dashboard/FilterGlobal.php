@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Validator;
 /**
  * Filter global dashboard yang dibawa lewat query string dan berlaku lintas halaman:
  * periode=2026-09&prov=31,32&klaster=3,7&dit=12&status=terlambat&kat=psn&dana=kpbu&psn=12,40
- * &kl=kementerian-perhubungan&thn=2029,2030&sumber=permenko
+ * &kl=kementerian-perhubungan&thn=2029,2030&sumber=permenko&stat=3,4 (status PSN SIRENDA, ref_status_psn.id)
  */
 final class FilterGlobal
 {
@@ -43,6 +43,7 @@ final class FilterGlobal
         public readonly array $klUnit = [],
         public readonly array $thn = [],
         public readonly ?string $sumber = null,
+        public readonly array $stat = [],
     ) {}
 
     public static function fromRequest(Request $request): self
@@ -61,6 +62,7 @@ final class FilterGlobal
             'kl' => array_map('strtolower', $daftar('kl')),
             'thn' => $daftar('thn'),
             'sumber' => $request->query('sumber') ? strtolower($request->query('sumber')) : null,
+            'stat' => $daftar('stat'),
         ];
 
         Validator::make($input, [
@@ -77,6 +79,8 @@ final class FilterGlobal
             'kl.*' => ['regex:/^[a-z0-9-]{1,120}$/'],
             'thn' => ['array', 'max:50'],
             'thn.*' => ['integer', 'between:1900,2100'],
+            'stat' => ['array', 'max:20'],
+            'stat.*' => ['integer', 'min:1'],
             'sumber' => ['nullable', 'in:'.strtolower(implode(',', config('psn_dashboard.sumber_psn')))],
         ], [
             'periode.regex' => 'Format periode harus YYYY-MM.',
@@ -99,13 +103,14 @@ final class FilterGlobal
             Kementerian::unit($kl),
             array_values(array_unique(array_map('intval', $input['thn']))),
             $input['sumber'] ? strtoupper($input['sumber']) : null,
+            array_values(array_unique(array_map('intval', $input['stat']))),
         );
     }
 
     /** Salinan dengan periode berbeda (mis. untuk pembanding cut-off sebelumnya). */
     public function denganPeriode(?string $periode): self
     {
-        return new self($periode, $this->prov, $this->klaster, $this->dit, $this->status, $this->kat, $this->dana, $this->psn, $this->kl, $this->klUnit, $this->thn, $this->sumber);
+        return new self($periode, $this->prov, $this->klaster, $this->dit, $this->status, $this->kat, $this->dana, $this->psn, $this->kl, $this->klUnit, $this->thn, $this->sumber, $this->stat);
     }
 
     /**
@@ -126,6 +131,7 @@ final class FilterGlobal
             && (! $this->thn || in_array((int) $row->tahun_selesai, $this->thn, true))
             && (! $this->sumber || ($row->sumber ?? null) === $this->sumber)
             && (! $this->status || in_array($row->status_progres, $this->status, true))
+            && (! $this->stat || in_array((int) $row->status_psn_id, $this->stat, true))
             && (! $this->kat || $row->kategori === $this->kat)
             && $irisan($this->dana, array_map(fn ($id) => $skemaPerDanaId[$id] ?? 'LAINNYA', (array) $row->sumber_dana_id));
     }
@@ -165,6 +171,7 @@ final class FilterGlobal
         $this->psn && $q->whereIn("{$t}.psn_id", $this->psn);
         $this->thn && $q->whereIn("{$t}.tahun_selesai", $this->thn);
         $this->sumber && $q->where("{$t}.sumber", $this->sumber);
+        $this->stat && $q->whereIn("{$t}.status_psn_id", $this->stat);
     }
 
     /** Bentuk kanonik untuk meta respons dan query string (hanya yang terisi). */
@@ -182,6 +189,7 @@ final class FilterGlobal
             'kl' => $this->kl ? implode(',', $this->kl) : null,
             'thn' => $this->thn ? implode(',', $this->thn) : null,
             'sumber' => $this->sumber ? strtolower($this->sumber) : null,
+            'stat' => $this->stat ? implode(',', $this->stat) : null,
         ]);
     }
 }

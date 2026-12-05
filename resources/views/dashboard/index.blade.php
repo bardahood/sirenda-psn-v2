@@ -67,10 +67,10 @@
             </div>
 
             {{-- Baris 2 --}}
-            <x-panel kode="PL_KURVA" judul="Kurva S Progres Fisik Portofolio" grafik="kurva" padat class="layar:col-[span_7/span_7]">
+            <x-panel kode="PL_KURVA" judul="Kurva S Realisasi Anggaran Portofolio" grafik="kurva" padat class="layar:col-[span_7/span_7]">
                 <x-slot:subjudul><span x-text="teksKurva"></span></x-slot:subjudul>
                 <div class="flex flex-col layar:h-full">
-                    <div x-ref="kurva" class="{{ $isiPanel }}" role="img" aria-label="Grafik garis rencana, realisasi, dan proyeksi realisasi progres fisik kumulatif per bulan"></div>
+                    <div x-ref="kurva" class="{{ $isiPanel }}" role="img" aria-label="Grafik garis target dan realisasi anggaran kumulatif terhadap pagu per bulan, dengan proyeksi realisasi Desember"></div>
                 </div>
             </x-panel>
 
@@ -102,36 +102,32 @@
             </x-panel>
 
             {{-- Baris 3 --}}
-            <x-panel kode="PL_MATRIKS" judul="Status Pelaksanaan per Klaster" padat class="layar:col-[span_7/span_7]">
-                <x-slot:subjudul>Jumlah PSN aktif · klik sel untuk memfilter klaster dan status</x-slot:subjudul>
-                <table class="w-full table-fixed text-[11px]">
+            <x-panel kode="PL_MATRIKS" judul="Status Pelaksanaan per Klaster" padat class="layar:col-[span_9/span_9]">
+                <x-slot:subjudul>Jumlah PSN aktif pada 14 klaster · klik sel untuk memfilter klaster dan status</x-slot:subjudul>
+                <table class="w-full table-fixed text-[10.5px]">
                     <colgroup><col><col class="w-[3.9rem]"><col class="w-[3.9rem]"><col class="w-[3.9rem]"><col class="w-[3.9rem]"></colgroup>
                     <thead class="text-[10px] text-slate-500">
-                        <tr><th class="py-0.5 pr-1 text-left font-medium">Klaster</th>
-                            <template x-for="s in pl?.matriks.status ?? []" :key="s"><th class="whitespace-nowrap py-0.5 text-center text-[9.5px] font-medium"><span class="inline-flex items-center gap-0.5"><span :class="'titik-' + s"></span><span x-text="labelStatus(s)"></span></span></th></template>
+                        <tr><th class="py-0 pr-1 text-left align-bottom font-medium leading-[11px]">Klaster <span class="font-normal">(total per status)</span></th>
+                            <template x-for="s in pl?.matriks.status ?? []" :key="s"><th class="whitespace-nowrap py-0 text-center text-[9.5px] font-medium leading-[11px]" :title="'Total ' + labelStatus(s) + ': ' + pl.matriks.total[s] + ' PSN'"><span class="inline-flex items-center gap-0.5"><span :class="'titik-' + s"></span><span x-text="labelStatus(s)"></span></span><b class="angka block text-[10px] text-slate-800" x-text="pl.matriks.total[s]"></b></th></template>
                         </tr>
                     </thead>
                     <tbody>
                         <template x-for="b in pl?.matriks.baris ?? []" :key="b.label">
                             <tr>
-                                <td class="truncate py-0 pr-1 leading-4 text-slate-700" :title="b.label + ': ' + b.jumlah + ' PSN'" x-text="b.label"></td>
+                                <td class="truncate py-0 pr-1 leading-[13px]" :class="b.koreksi ? 'italic text-amber-800' : 'text-slate-700'" :title="b.koreksi ? b.jumlah + ' PSN memakai kode klaster di luar 14 klaster resmi; mohon dikoreksi di SIRENDA' : b.label + ': ' + b.jumlah + ' PSN'" x-text="b.label"></td>
                                 <template x-for="s in pl.matriks.status" :key="s">
-                                    <td class="p-[1px]">
-                                        <button type="button" class="angka block w-full rounded py-0 text-center font-semibold leading-4 disabled:cursor-default" :disabled="!b.id || !b.sel[s]"
+                                    <td class="px-[1px] py-0">
+                                        <button type="button" class="angka block w-full rounded py-0 text-center font-semibold leading-[13px] disabled:cursor-default" :disabled="!b.id || !b.sel[s]"
                                                 :style="gayaSel(s, b.sel[s], b.jumlah)" @click="saringSel(b.id, s)" :title="b.label + ' · ' + labelStatus(s) + ': ' + b.sel[s] + ' PSN'" x-text="b.sel[s] || '·'"></button>
                                     </td>
                                 </template>
                             </tr>
                         </template>
-                        <tr class="border-t border-slate-200 font-bold">
-                            <td class="py-0.5 pr-1 text-slate-800">Total</td>
-                            <template x-for="s in pl?.matriks.status ?? []" :key="s"><td class="angka py-0.5 text-center text-slate-900" x-text="pl.matriks.total[s]"></td></template>
-                        </tr>
                     </tbody>
                 </table>
             </x-panel>
 
-            <x-panel kode="PL_KEPATUHAN" judul="Kepatuhan Pelaporan per K/L" padat class="layar:col-[span_6/span_6]">
+            <x-panel kode="PL_KEPATUHAN" judul="Kepatuhan Pelaporan per K/L" padat class="layar:col-[span_8/span_8]">
                 <x-slot:subjudul><span x-text="teksKepatuhan"></span></x-slot:subjudul>
                 <ul class="flex flex-col justify-around gap-0.5 layar:min-h-full">
                     <template x-for="k in kepatuhanTop" :key="k.slug">
@@ -146,7 +142,7 @@
                 </ul>
             </x-panel>
 
-            <x-panel kode="PL_HAMBATAN" judul="Hambatan Utama (Isu Terbuka)" padat class="layar:col-[span_6/span_6]">
+            <x-panel kode="PL_HAMBATAN" judul="Hambatan Utama (Isu Terbuka)" padat class="layar:col-[span_7/span_7]">
                 <x-slot:subjudul><span x-text="teksHambatan"></span></x-slot:subjudul>
                 <div class="flex flex-col layar:min-h-full">
                     <div class="mb-1 flex gap-3 text-[10.5px] text-slate-600">
@@ -168,28 +164,7 @@
                 </div>
             </x-panel>
 
-            <x-panel kode="PL_PERGERAKAN" judul="Pergerakan Status" padat class="layar:col-[span_5/span_5]">
-                <x-slot:subjudul><span x-text="pl?.pergerakan.sebelumnya ? 'Dibanding cut-off ' + pl.pergerakan.sebelumnya : 'Belum ada cut-off pembanding'"></span></x-slot:subjudul>
-                <div x-show="pl?.pergerakan.sebelumnya" class="flex flex-col gap-1.5">
-                    <div class="flex h-3 overflow-hidden rounded-full bg-slate-100" role="img" :aria-label="(pl?.pergerakan.kelompok ?? []).map(g => g.label + ' ' + g.jumlah).join(', ')">
-                        <template x-for="g in pergerakanSegmen" :key="g.kode"><span class="block h-full" :style="{ width: g.lebar, background: g.warna }" :title="g.label + ': ' + g.jumlah + ' PSN'"></span></template>
-                    </div>
-                    <ul class="grid grid-cols-2 gap-x-2 text-[10.5px]">
-                        <template x-for="g in pergerakanSegmen" :key="g.kode">
-                            <li class="flex items-center gap-1"><span class="h-2 w-2 shrink-0 rounded-full" :style="{ background: g.warna }"></span><span class="truncate text-slate-600" x-text="g.label"></span><b class="angka ml-auto text-slate-900" x-text="g.jumlah"></b></li>
-                        </template>
-                    </ul>
-                    <p class="mt-0.5 text-[10.5px] font-semibold text-slate-700" x-show="(pl?.pergerakan.sorot ?? []).length">Perlu diwaspadai</p>
-                    <ul class="divide-y divide-slate-100">
-                        <template x-for="s in pl?.pergerakan.sorot ?? []" :key="s.psn_id">
-                            <li><a :href="$store.filter.tautan('/proyek/' + s.psn_id)" class="flex items-center gap-1 py-0.5 text-[10.5px] hover:bg-slate-50" :title="s.nama + ': ' + labelStatus(s.dari) + ' menjadi ' + labelStatus(s.ke)">
-                                <span class="min-w-0 flex-1 truncate font-semibold text-slate-800" x-text="s.nama"></span>
-                                <span :class="'badge-' + s.ke" class="!py-0 !text-[9.5px]"><span :class="'titik-' + s.ke"></span><span x-text="labelStatus(s.ke)"></span></span>
-                            </a></li>
-                        </template>
-                    </ul>
-                </div>
-            </x-panel>
+            {{-- Panel Pergerakan Status disembunyikan (revisi Desember 2026); data tetap tersedia di endpoint pelaksanaan. --}}
         </div>
     </div>
 </x-app-layout>

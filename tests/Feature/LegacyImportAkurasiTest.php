@@ -23,6 +23,8 @@ class LegacyImportAkurasiTest extends TestCase
             $this->markTestSkipped('Set LEGACY_TEST=1 dan koneksi legacy untuk menjalankan uji akurasi ETL.');
         }
         $this->seed(PeranSeeder::class);
+        // Bandingkan apa adanya: koreksi klaster di luar 14 klaster resmi diuji di LegacyKlasterTest.
+        config(['psn_dashboard.klaster_resmi' => []]);
         app(LegacyImporter::class)->jalankan();
     }
 

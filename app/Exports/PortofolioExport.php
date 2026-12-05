@@ -24,7 +24,7 @@ class PortofolioExport implements FromQuery, ShouldAutoSize, WithHeadings, WithM
 
     public function headings(): array
     {
-        return ['ID', 'Kode', 'Nama PSN', 'Klaster', 'Tahap', 'Kategori', 'Provinsi', 'Investasi (Rp triliun)', 'Investasi anomali',
+        return ['ID', 'Kode', 'Nama PSN', 'Sub proyek', 'Klaster', 'Tahap', 'Kategori', 'Provinsi', 'Indikasi pendanaan (Rp triliun)', 'Nilai investasi (Rp triliun)', 'Investasi anomali',
             'Rencana (%)', 'Realisasi (%)', 'Deviasi (pp)', 'Status progres', 'Risiko kritis', 'Level risiko', 'Kelengkapan (%)', 'Pembaruan terakhir', 'Tahun selesai'];
     }
 
@@ -32,7 +32,7 @@ class PortofolioExport implements FromQuery, ShouldAutoSize, WithHeadings, WithM
     {
         $b = app(PortofolioService::class)->baris($row);
 
-        return [$b['id'], $b['kode'], $b['nama'], $b['klaster'], $b['tahap'], $b['kategori'], implode(', ', $b['provinsi']), $b['investasi_triliun'],
+        return [$b['id'], $b['kode'], $b['nama'], $b['sub_proyek'], $b['klaster'], $b['tahap'], $b['kategori'], implode(', ', $b['provinsi']), $b['indikasi_triliun'], $b['nilai_investasi_triliun'],
             $b['investasi_anomali'] ? 'ya' : '', $b['rencana_persen'], $b['realisasi_persen'], $b['deviasi_pp'], $b['status_progres'],
             $b['is_kritis'] ? 'ya' : '', $b['risiko_level'], $b['kelengkapan_persen'], $b['pembaruan_terakhir'], $b['tahun_selesai']];
     }

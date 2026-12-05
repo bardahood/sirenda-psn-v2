@@ -174,7 +174,7 @@ class Peks3KirimBalikTest extends TestCase
 
         $ops = Peks3Keluar::orderBy('id')->get()->keyBy('jenis');
         $this->assertEqualsCanonicalizing(['RO_BULAN', 'RISIKO_PANTAU', 'RISIKO_BARU', 'ISU_UBAH', 'ISU_BARU'], $ops->keys()->all());
-        $this->assertEquals(['target_persen_10' => 45, 'realisasi_persen_10' => 40, 'realisasi_anggaran_10' => 2_000_000], $ops['RO_BULAN']->kirim['nilai']);
+        $this->assertEquals(['target_persen_10' => 45, 'realisasi_persen_10' => 40, 'realisasi_anggaran_10' => 2], $ops['RO_BULAN']->kirim['nilai']); // juta Rupiah
         $this->assertSame(['risiko_residual' => 'Tinggi', 'status' => 'BERJALAN'], $ops['RISIKO_PANTAU']->kirim['nilai']);
 
         // Isian kedua sebelum terkirim digabung ke operasi yang sama.

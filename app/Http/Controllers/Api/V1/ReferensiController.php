@@ -20,7 +20,11 @@ class ReferensiController extends Controller
     {
         $opsi = Cache::remember('psn_dashboard:filter-opsi', 600, fn () => [
             'provinsi' => DB::table('ref_wilayah')->where('level', 1)->orderBy('nama')->get(['kode as nilai', 'nama as label']),
-            'klaster' => DB::table('ref_klaster')->where('is_aktif', true)->orderBy('urutan')->get(['id as nilai', 'nama as label']),
+            // 14 klaster PSN resmi SIRENDA (config klaster_resmi), bukan seluruh master KLST.
+            'klaster' => DB::table('ref_klaster')->where('is_aktif', true)->whereIn('kode', config('psn_dashboard.klaster_resmi'))
+                ->orderByRaw("CASE WHEN kode = 'DP' THEN 0 ELSE 1 END")->orderByRaw("CAST(REPLACE(kode, 'R.', '') AS UNSIGNED)")->get(['id as nilai', 'nama as label']),
+            // Status PSN SIRENDA (master STAT), urutan kode.
+            'stat' => DB::table('ref_status_psn')->orderBy('kode')->get(['id as nilai', 'nama as label']),
             'direktorat' => DB::table('ref_unit_kerja')->where('jenis', 'DIREKTORAT')->where('is_aktif', true)->orderBy('nama')->get(['id as nilai', 'nama as label']),
             'dana' => collect(DashboardService::LABEL_SKEMA)->map(fn ($l, $k) => ['nilai' => strtolower($k), 'label' => $l])->values(),
             'kategori' => [['nilai' => 'psn', 'label' => 'PSN'], ['nilai' => 'pkpn', 'label' => 'PKPN']],

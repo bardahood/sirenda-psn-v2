@@ -204,7 +204,8 @@ class KontrakEndpointTest extends TestCase
         $html = $this->get('/dashboard')->assertOk()->getContent();
         $this->assertStringContainsString('Sumber PSN', $html);
         $this->assertStringNotContainsString('Periode Data', $html);
-        $this->assertStringContainsString('Periode Data', $this->get('/proyek')->assertOk()->getContent());
+        // Portofolio juga selalu cut-off terbaru (revisi Desember 2026); halaman lain (mis. Kualitas Data) tetap dapat memilih periode.
+        $this->assertStringNotContainsString('Periode Data', $this->get('/proyek')->assertOk()->getContent());
     }
 
     public function test_pengguna_tanpa_peran_ditolak_di_semua_halaman(): void

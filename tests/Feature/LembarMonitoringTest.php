@@ -131,7 +131,10 @@ class LembarMonitoringTest extends TestCase
         $this->get(route('perencanaan.index'))->assertOk()->assertSee('Lembar Monitoring Penilaian')->assertSee('Kloter 1')->assertSee('66,67%')->assertSee('Gagal KU');
         $this->get(route('perencanaan.index', ['kelompok' => 'PENDING']))->assertOk()->assertSee('Proyek Pipa Transmisi Gas')->assertDontSee('Proyek Bioetanol Jawa Timur');
         $id = DB::table('usulan_psn')->where('nama', 'Proyek Bioetanol Jawa Timur')->value('id');
-        $this->get(route('perencanaan.show', $id))->assertOk()->assertSee('Monitoring Penilaian Tim')->assertSee('33,33%')->assertSee('https://drive.google.com/a');
+        $this->get(route('perencanaan.show', $id))->assertOk()->assertSee('Monitoring Penilaian Tim')->assertSee('33,33%')->assertSee('https://drive.google.com/a')
+            // Susunan tab sama dengan usulan dari PSI; bagian yang tidak ada datanya diberi keterangan.
+            ->assertSee('Surat Pengusulan')->assertSee('Rincian Usulan')->assertSee('Kesiapan Proyek')->assertSee('PDF &amp; Lampiran', false);
+        $this->get(route('perencanaan.show', [$id, 'tab' => 'surat']))->assertOk()->assertSee('Surat Pengusulan belum tersedia')->assertSee('impor Lembar Monitoring Penilaian (Excel)');
 
         // Operator K/L tidak dapat mengimpor.
         $this->actingAs($this->buatPengguna('Operator K/L', '07'));

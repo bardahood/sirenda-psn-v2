@@ -108,15 +108,25 @@
         </div>
     </div>
 
-    {{-- Status proyek (status progres) --}}
+    {{-- Status proyek: status PSN SIRENDA (stat) + status progres (status) --}}
     <div class="relative" x-data="{ buka: false }" @keydown.escape="buka = false" @click.outside="buka = false">
-        <button type="button" class="kotak-filter" @click="buka = !buka" :aria-expanded="buka" aria-haspopup="listbox" :class="$store.filter.nilai.status.length && '!border-aksen'">
+        <button type="button" class="kotak-filter" @click="buka = !buka" :aria-expanded="buka" aria-haspopup="listbox" :class="($store.filter.nilai.stat.length || $store.filter.nilai.status.length) && '!border-aksen'">
             <span><span class="kotak-filter-label">Status Proyek</span>
-                <span class="kotak-filter-nilai" x-text="$store.filter.nilai.status.length ? $store.filter.nilai.status.map(s => $store.filter.label('status', s)).join(', ') : 'Semua Status'"></span></span>
+                <span class="kotak-filter-nilai" x-text="[...$store.filter.nilai.stat.map(s => $store.filter.label('stat', s)), ...$store.filter.nilai.status.map(s => $store.filter.label('status', s))].join(', ') || 'Semua Status'"></span></span>
             {!! $chevron !!}
         </button>
-        <div x-show="buka" x-cloak x-transition.opacity class="absolute right-0 z-40 mt-1 w-56 rounded-kartu border border-slate-200 bg-white p-2 shadow-lg">
-            <ul role="listbox" aria-multiselectable="true">
+        <div x-show="buka" x-cloak x-transition.opacity class="absolute right-0 z-40 mt-1 w-72 rounded-kartu border border-slate-200 bg-white p-2 shadow-lg">
+            <p class="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Status PSN (SIRENDA)</p>
+            <ul role="listbox" aria-multiselectable="true" aria-label="Status PSN SIRENDA">
+                <template x-for="o in $store.filter.opsi.stat ?? []" :key="o.nilai">
+                    <li><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-isi hover:bg-slate-50">
+                        <input type="checkbox" class="rounded border-slate-300 text-aksen focus:ring-aksen" :checked="$store.filter.nilai.stat.includes(String(o.nilai))" @change="$store.filter.toggle('stat', String(o.nilai))">
+                        <span x-text="o.label"></span>
+                    </label></li>
+                </template>
+            </ul>
+            <p class="mt-1 border-t border-slate-100 px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Status progres (cut-off)</p>
+            <ul role="listbox" aria-multiselectable="true" aria-label="Status progres">
                 <template x-for="o in $store.filter.opsi.status" :key="o.nilai">
                     <li><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50">
                         <input type="checkbox" class="rounded border-slate-300 text-aksen focus:ring-aksen" :checked="$store.filter.nilai.status.includes(o.nilai)" @change="$store.filter.toggle('status', o.nilai)">

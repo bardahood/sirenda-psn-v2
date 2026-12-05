@@ -36,6 +36,17 @@ class PortofolioService
 
     protected ?Collection $provinsi = null;
 
+    /** Ekspresi urut kolom investasi, sama dengan DashboardService::investasiRp (config investasi.k2_sumber). */
+    public static function kolomInvestasi(): string
+    {
+        $cfg = config('psn_dashboard.investasi');
+        if (($cfg['k2_sumber'] ?? 'nilai_investasi') !== 'indikasi') {
+            return 'snapshot_psn.nilai_investasi_rp';
+        }
+
+        return ($cfg['k2_cadangan_nilai_investasi'] ?? false) ? 'COALESCE(snapshot_psn.indikasi_pendanaan_rp, snapshot_psn.nilai_investasi_rp)' : 'snapshot_psn.indikasi_pendanaan_rp';
+    }
+
     public function __construct(protected DashboardService $dashboard) {}
 
     /**
@@ -52,7 +63,7 @@ class PortofolioService
             ->leftJoin('ref_status_psn as s', 's.id', '=', 'snapshot_psn.status_psn_id')
             ->where('snapshot_psn.periode_cutoff_id', $c->id)
             ->select([
-                'snapshot_psn.*', 'p.nama', 'p.kode_psn', 'p.tahun_selesai', 'p.investasi_anomali',
+                'snapshot_psn.*', 'p.nama', 'p.kode_psn', 'p.sub_proyek', 'p.tahun_selesai', 'p.investasi_anomali',
                 'k.nama as klaster_nama', 's.nama as status_psn_nama',
             ]);
 
@@ -71,7 +82,7 @@ class PortofolioService
             $q->where(fn ($w) => $w->where('p.nama', 'like', "%{$cari}%")->orWhere('p.kode_psn', 'like', "%{$cari}%"));
         }
 
-        $kolom = self::URUTAN[$opsi['urut'] ?? 'sirenda'] ?? 'p.legacy_id';
+        $kolom = ($opsi['urut'] ?? null) === 'investasi' ? self::kolomInvestasi() : (self::URUTAN[$opsi['urut'] ?? 'sirenda'] ?? 'p.legacy_id');
         $arah = ($opsi['arah'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
         // Nilai kosong selalu di akhir, apa pun arah urutannya.
         // PSN aktif dulu, PSN keluar di akhir daftar.
@@ -96,13 +107,17 @@ class PortofolioService
             'id' => $r->psn_id,
             'kode' => $r->kode_psn,
             'nama' => $r->nama,
+            'sub_proyek' => $r->sub_proyek,
             'klaster' => $r->klaster_nama,
             'tahap' => $r->tahap,
             'status_psn' => $r->status_psn_nama,
             'keluar' => ! $r->is_aktif,
             'kategori' => $r->kategori,
             'provinsi' => collect($r->provinsi_kode ?? [])->map(fn ($k) => $prov[$k] ?? $k)->values()->all(),
-            'investasi_triliun' => $r->nilai_investasi_rp !== null ? round($r->nilai_investasi_rp / 1e12, 2) : null,
+            // Kolom Investasi = dasar K2 (Indikasi Pendanaan bila config investasi.k2_sumber = indikasi).
+            'investasi_triliun' => ($v = DashboardService::investasiRp($r)) > 0 ? round($v / 1e12, 2) : null,
+            'nilai_investasi_triliun' => $r->nilai_investasi_rp !== null ? round($r->nilai_investasi_rp / 1e12, 2) : null,
+            'indikasi_triliun' => $r->indikasi_pendanaan_rp !== null ? round($r->indikasi_pendanaan_rp / 1e12, 2) : null,
             'investasi_anomali' => (bool) $r->investasi_anomali,
             'rencana_persen' => $r->progres_rencana_persen !== null ? (float) $r->progres_rencana_persen : null,
             'realisasi_persen' => $r->progres_realisasi_persen !== null ? (float) $r->progres_realisasi_persen : null,

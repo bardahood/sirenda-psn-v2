@@ -164,8 +164,13 @@ class PerencanaanController extends Controller
             'penilaian' => fn ($q) => $q->latest('id')->with('penilai')]);
 
         $dariPsi = $usulan->psi !== null;
-        $tabTersedia = $dariPsi ? self::TAB : array_diff_key(self::TAB, array_flip(['surat', 'rincian', 'kesiapan', 'dokumen']));
-        $usulan->monitoring || $tabTersedia = array_diff_key($tabTersedia, ['monitoring' => 1]);
+        // Susunan tab sama untuk semua usulan (dari aplikasi PSI maupun impor Lembar Monitoring); tab yang datanya
+        // belum ada menampilkan keterangan sumber data, bukan disembunyikan.
+        $tabTersedia = self::TAB;
+        $tabKosong = array_keys(array_filter([
+            'surat' => ! $dariPsi, 'rincian' => ! $dariPsi, 'kesiapan' => ! $dariPsi && $usulan->jalurKritis->isEmpty(),
+            'monitoring' => ! $usulan->monitoring,
+        ]));
         $tab = array_key_exists($r->query('tab'), $tabTersedia) ? $r->query('tab') : ($dariPsi ? 'umum' : ($usulan->monitoring ? 'monitoring' : 'penilaian'));
 
         $penilaian = $r->query('penilaian')
@@ -176,7 +181,7 @@ class PerencanaanController extends Controller
         $penilaianFinal = $usulan->penilaian->firstWhere('status', 'FINAL');
 
         $data = [
-            'usulan' => $usulan, 'dariPsi' => $dariPsi, 'tab' => $tab, 'tabTersedia' => $tabTersedia,
+            'usulan' => $usulan, 'dariPsi' => $dariPsi, 'tab' => $tab, 'tabTersedia' => $tabTersedia, 'tabKosong' => $tabKosong,
             'tahap' => $tahap, 'langkah' => $this->alur->langkah($tahap, $dariPsi),
             'penilaian' => $penilaian, 'hasil' => $hasil, 'penilaianFinal' => $penilaianFinal,
             'hasilFinal' => $penilaianFinal ? ($penilaianFinal->is($penilaian) ? $hasil : $this->scoring->hitungPenilaian($penilaianFinal, simpan: false)) : null,
@@ -190,7 +195,7 @@ class PerencanaanController extends Controller
                 'perbandingan' => $this->perbandingan($usulan),
             ];
         }
-        if ($tab === 'kesiapan') {
+        if ($tab === 'kesiapan' && ! in_array('kesiapan', $tabKosong, true)) {
             $data['tingkatJalur'] = $this->tingkatJalurKritis($usulan->jalurKritis);
         }
         if ($tab === 'pleno') {

@@ -39,6 +39,9 @@ class InfoPsnTest extends TestCase
         $psn = $this->buatPsn(['nama' => 'Bendungan Info']);
         $pmo = $this->buatPengguna('Tim Koordinasi/PMO');
         $this->actingAs($pmo);
+        // PSN terkait dipilih lewat kotak pencarian nama/kode (combobox), PSN bawaan dari ?psn= ikut terisi.
+        $this->get(route('info.create', ['psn' => $psn->id]))->assertOk()->assertSee('role="combobox"', false)->assertSee('Bendungan Info')
+            ->assertSee('Ketik nama atau kode PSN');
 
         // Galeri tanpa foto ditolak; video dengan tautan tidak didukung ditolak.
         $this->post(route('info.store'), ['jenis' => 'GALERI', 'judul' => 'Galeri kosong', 'tanggal' => '2026-11-20', 'status' => 'TERBIT'])->assertSessionHasErrors('foto');

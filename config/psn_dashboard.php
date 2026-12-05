@@ -75,7 +75,17 @@ return [
         'min_rp' => 1_000_000,                   // < Rp1 juta: hampir pasti salah satuan
         'max_rp' => 2_000_000_000_000_000,       // > Rp2.000 triliun: hampir pasti salah satuan
         'kecualikan_anomali_dari_k2' => true,
+        // Dasar K2 (Total Investasi), komposisi skema, dan investasi per klaster di Ikhtisar:
+        // 'indikasi' = Σ Indikasi Pendanaan per sumber dana (SIRENDA psn_pendanaan), sama dengan SIRENDA;
+        // 'nilai_investasi' = Nilai Investasi profil PSN.
+        'k2_sumber' => 'indikasi',
+        // true: PSN yang indikasi pendanaannya belum dirinci memakai Nilai Investasi (bukan 0).
+        'k2_cadangan_nilai_investasi' => false,
     ],
+
+    // 14 klaster PSN resmi di SIRENDA (opsi filter & baris matriks klaster). PSN berkode klaster lain dikoreksi saat
+    // impor dari prefiks kode PSN (mis. R.6-2026.1-30 -> R.6, DP.3-... -> DP) dan dicatat di laporan ETL (klaster_koreksi).
+    'klaster_resmi' => ['DP', 'R.1', 'R.2', 'R.3', 'R.4', 'R.5', 'R.6', 'R.7', 'R.8', 'R.9', 'R.10', 'R.11', 'R.12', 'R.13'],
 
     // P1: jumlah klaster teratas sebelum digabung menjadi "Lainnya".
     'p1_top_n' => 8,
@@ -143,8 +153,12 @@ return [
         'rencana_linear_jika_kosong' => true,
         // Bobot agregasi progres KP/RO ke tingkat PSN: 'pagu' (fallback sederhana) atau 'sederhana'.
         'bobot_progres_kegiatan' => 'pagu',
-        // Jadwal bulanan membuat snapshot DRAFT bulan lalu; terbitkan manual kecuali true.
-        'terbit_otomatis' => false,
+        // Target/Realisasi Anggaran bulanan di form SIRENDA diisi kumulatif s.d. bulan tersebut: snapshot memakai
+        // isian bulan terakhir s.d. cut-off (false = isian per bulan dijumlahkan).
+        'anggaran_bulanan_kumulatif' => true,
+        // Jadwal bulanan (tanggal 1) membuat snapshot bulan lalu dan langsung menerbitkannya agar cut-off dashboard
+        // selalu mutakhir; false = DRAFT, diterbitkan manual.
+        'terbit_otomatis' => (bool) env('SNAPSHOT_TERBIT_OTOMATIS', true),
     ],
 
     // Kelompok pulau untuk peta ringkas dashboard (prefiks kode provinsi Kemendagri), urutan barat -> timur.
@@ -204,7 +218,10 @@ return [
                 'perubahan' => [['+', 8, 'Direktif Presiden', 'MBG (+1 sub proyek), Pengelolaan Sampah Terpadu (+3), Tata Kelola Agribisnis Kelapa Sawit (3), Motor Listrik Nasional'],
                     ['+', 53, 'PSN baru non direktif', 'Antara lain PKPN Program 3 Juta Rumah (14 proyek), Daging Sapi'], ['+', 12, 'PSN carryover', 'Antara lain perincian kumpulan KEK'],
                     ['-', 42, 'PSN dikeluarkan', 'Termasuk 2 PSN Direktif Presiden (PSEL Manado, penggabungan PSEL Tangerang dan Tangsel) dan penggabungan PSN Kemhan']]],
-            ['kode' => 'R_RKP_2027', 'dasar' => 'R-RKP 2027', 'judul' => 'Penyusunan Rancangan RKP 2027', 'jumlah' => null, 'live' => 'proyeksi', 'catatan' => null, 'perubahan' => []],
+            // Tahap 'live' => 'proyeksi' (jumlah dihitung dari usulan berekomendasi final & PSN keluar) tetap didukung bila diperlukan lagi.
+            ['kode' => 'PERPRES_109_2026', 'dasar' => 'Perpres 109/2026', 'judul' => 'RKP 2027', 'jumlah' => 302, 'catatan' => '298 PSN carry over dari Perpres 68/2026',
+                'perubahan' => [['+', 5, 'PSN baru', 'PKPN Kampung Nelayan Merah Putih; PKPN Modernisasi Kapal Perikanan; Pembangunan Pelabuhan Perikanan Nusantara Pengambengan; Kawasan Industri Fasilitas Pengolahan dan Pemurnian Komoditas Bauksit; Rehabilitasi Hutan dan Lahan pada DTA Waduk Mrica/DAS Serayu'],
+                    ['-', 1, 'PSN dikeluarkan', 'LNG Kupang']]],
         ],
     ],
 
@@ -257,7 +274,7 @@ return [
             'investasi_besar_persentil' => 90,  // persentil >= n => alasan "Investasi besar"
         ],
         // Matriks status: n klaster terbanyak, sisanya digabung "Lainnya".
-        'matriks_top_n' => 8,
+        'matriks_top_n' => null,     // null = semua klaster resmi ditampilkan (tanpa baris "Lainnya")
         // Kepatuhan pelaporan: n K/L terendah yang ditampilkan (CSV memuat semua).
         'kepatuhan_top_n' => 8,
         // Pergerakan status: n PSN memburuk/berhenti melapor yang ditampilkan (investasi terbesar dulu).
@@ -294,6 +311,10 @@ return [
         // terisi s.d. bulan berjalan). Setiap baris yang dikoreksi dicatat di laporan ETL. Kosongkan [] untuk mematikan.
         // Isian penanda "tidak ada" (bukan data sungguhan) pada uraian risiko & nama regulasi: dilewati saat impor
         // dan dicatat di laporan ETL. Contoh: "Belum ada", "Tidak ada kebutuhan regulasi tambahan", "Test".
+        // Target/realisasi anggaran rincian KP/RO (psn_kegiatan_detil*) diisi dalam juta Rupiah di SIRENDA.
+        // Nilai >= batas ini dianggap sudah dalam Rupiah (Rp 1.000 T per KP/RO per bulan tidak wajar).
+        'anggaran_detil_juta' => true,
+        'anggaran_detil_maks_juta' => 1e9,
         'penanda_kosong' => ['/^(belum|tidak)\s+ada\b/iu', '/^test(ing)?$/iu'],
         'koreksi_tahun_kegiatan_detil' => [2029 => 2026],
     ],

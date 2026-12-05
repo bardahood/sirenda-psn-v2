@@ -171,6 +171,47 @@
 | `created_at` | timestamp | ya |  |  |
 | `updated_at` | timestamp | ya |  |  |
 
+## `info_konten`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `jenis` | varchar(10) |  |  | BERITA\|GALERI\|VIDEO |
+| `judul` | varchar(255) |  |  |  |
+| `ringkasan` | text | ya |  |  |
+| `isi` | longtext | ya |  | teks artikel (paragraf dipisah baris kosong) |
+| `psn_id` | bigint(20) unsigned | ya | → `psn.id` |  |
+| `tanggal` | date |  |  | tanggal berita/kegiatan |
+| `sampul_path` | varchar(500) | ya |  | disk public, info/{id}/... |
+| `sumber_nama` | varchar(255) | ya |  |  |
+| `sumber_url` | varchar(1000) | ya |  |  |
+| `video_url` | varchar(1000) | ya |  | tautan asli yang ditempel pengguna |
+| `video_penyedia` | varchar(20) | ya |  | YOUTUBE\|VIMEO\|INSTAGRAM\|TIKTOK\|FACEBOOK\|GDRIVE |
+| `video_embed` | varchar(1000) | ya |  | alamat iframe yang dibangun aplikasi dari daftar putih |
+| `status` | varchar(10) |  |  | DRAF\|TERBIT |
+| `terbit_at` | timestamp | ya |  |  |
+| `dilihat` | int(10) unsigned |  |  |  |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+| `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `deleted_at` | timestamp | ya |  |  |
+
+## `info_media`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `konten_id` | bigint(20) unsigned |  | → `info_konten.id` |  |
+| `path` | varchar(500) |  |  |  |
+| `keterangan` | varchar(500) | ya |  |  |
+| `urutan` | smallint(5) unsigned |  |  |  |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+
 ## `integrasi_peks3_log`
 
 | Kolom | Tipe | Null | Relasi | Keterangan |
@@ -489,6 +530,30 @@
 | `catatan` | text | ya |  |  |
 | `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+
+## `peks3_keluar`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `jenis` | varchar(30) |  |  | RO_BULAN\|RISIKO_PANTAU\|RISIKO_BARU\|ISU_UBAH\|ISU_BARU |
+| `psn_id` | bigint(20) unsigned |  | → `psn.id` |  |
+| `kunci` | varchar(191) |  |  | sasaran perubahan, untuk menggabungkan isian berurutan yang belum terkirim |
+| `kirim` | longtext |  |  | operasi untuk PEKS3: aksi, tabel, baris_id, dasar, nilai |
+| `lokal` | longtext |  |  | pemulihan isian dashboard setelah impor ulang |
+| `bergantung_id` | bigint(20) unsigned | ya |  | operasi tambah yang harus diterima PEKS3 lebih dulu |
+| `v2_id` | bigint(20) unsigned | ya |  | baris dashboard yang dibuat operasi tambah (diperbarui saat dipulihkan) |
+| `status` | varchar(15) |  |  | ANTRE\|DITERIMA\|SELESAI\|KONFLIK\|DITOLAK\|GAGAL\|DIABAIKAN |
+| `percobaan` | smallint(5) unsigned |  |  |  |
+| `berikutnya_at` | timestamp | ya |  |  |
+| `pesan` | text | ya |  |  |
+| `peks3_id` | bigint(20) unsigned | ya |  | id baris di PEKS3 (hasil tambah atau sasaran ubah) |
+| `user_id` | bigint(20) unsigned | ya | → `users.id` |  |
+| `dikirim_at` | timestamp | ya |  |  |
+| `diterima_at` | timestamp | ya |  |  |
+| `selesai_at` | timestamp | ya |  |  |
 | `created_at` | timestamp | ya |  |  |
 | `updated_at` | timestamp | ya |  |  |
 
@@ -1146,6 +1211,7 @@
 | `deviasi_pp` | decimal(7,2) | ya |  |  |
 | `status_progres` | varchar(15) |  |  |  |
 | `pagu_rp` | decimal(24,2) | ya |  |  |
+| `rencana_anggaran_rp` | decimal(24,2) | ya |  | target anggaran kumulatif s.d. bulan cut-off (Rp) |
 | `realisasi_anggaran_rp` | decimal(24,2) | ya |  |  |
 | `is_tercapai` | tinyint(1) |  |  |  |
 | `created_at` | timestamp |  |  |  |
@@ -1180,11 +1246,13 @@
 | `sumber_dana_id` | longtext | ya |  |  |
 | `is_aktif` | tinyint(1) |  |  |  |
 | `nilai_investasi_rp` | decimal(24,2) | ya |  |  |
+| `indikasi_pendanaan_rp` | decimal(24,2) | ya |  | Σ indikasi pendanaan per sumber dana (Rp); NULL = belum dirinci |
 | `progres_rencana_persen` | decimal(7,2) | ya |  |  |
 | `progres_realisasi_persen` | decimal(7,2) | ya |  |  |
 | `deviasi_pp` | decimal(7,2) | ya |  |  |
 | `status_progres` | varchar(15) |  |  | ON_TRACK\|BERISIKO\|TERLAMBAT\|TANPA_DATA |
 | `pagu_rp` | decimal(24,2) | ya |  |  |
+| `rencana_anggaran_rp` | decimal(24,2) | ya |  | target anggaran kumulatif s.d. bulan cut-off (Rp) |
 | `realisasi_anggaran_rp` | decimal(24,2) | ya |  |  |
 | `jumlah_ro` | int(10) unsigned |  |  |  |
 | `jumlah_ro_tercapai` | int(10) unsigned |  |  |  |
@@ -1314,6 +1382,57 @@
 | `usulan_id` | bigint(20) unsigned |  | → `usulan_psn.id` |  |
 | `provinsi_kode` | varchar(13) |  | → `ref_wilayah.kode` |  |
 | `kabupaten_kode` | varchar(13) | ya | → `ref_wilayah.kode` |  |
+
+## `usulan_monitoring`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `usulan_id` | bigint(20) unsigned |  | → `usulan_psn.id` |  |
+| `kunci_lembar` | varchar(64) |  |  | kelompok + nama ternormalisasi (+ urutan bila ganda) untuk impor ulang |
+| `kelompok` | varchar(20) |  |  | USULAN_BARU\|PENDING (bagian A/B lembar) |
+| `no_urut` | smallint(5) unsigned | ya |  |  |
+| `status_usulan` | varchar(50) | ya |  | Usulan Baru\|Pending\|Lainnya\|Tidak Dinilai |
+| `klaster_pkpn_id` | bigint(20) unsigned | ya | → `ref_klaster_pkpn.id` |  |
+| `klaster_pkpn_teks` | varchar(255) | ya |  |  |
+| `lokasi_teks` | varchar(255) | ya |  |  |
+| `nilai_capex_teks` | varchar(255) | ya |  | isian asli (Rp miliar) |
+| `kluster` | varchar(255) | ya |  | pengelompokan proyek sejenis, mis. Flyover/Underpass |
+| `sumber_data` | text | ya |  | sumber/tautan data usulan (PSI Bappenas) |
+| `catatan_psi` | text | ya |  |  |
+| `target_2029` | varchar(100) | ya |  |  |
+| `ada_surat_pengusulan` | tinyint(1) |  |  |  |
+| `ada_formulir_pengusulan` | tinyint(1) |  |  |  |
+| `dokumen_kajian` | varchar(255) | ya |  |  |
+| `dokumen_lainnya` | text | ya |  |  |
+| `kloter` | varchar(30) | ya |  |  |
+| `status_pleno` | varchar(20) | ya |  | SUDAH_PLENO\|PENDALAMAN |
+| `pic_penilai` | varchar(100) | ya |  |  |
+| `ada_form_penilaian` | tinyint(1) |  |  |  |
+| `ada_ringkasan_penilaian` | tinyint(1) |  |  |  |
+| `ada_ppt` | tinyint(1) |  |  |  |
+| `kriteria_utama` | varchar(20) | ya |  | LULUS\|GAGAL\|null; teks asli di kriteria_utama_teks |
+| `kriteria_utama_teks` | varchar(100) | ya |  |  |
+| `kriteria_pendukung_persen` | decimal(6,2) | ya |  |  |
+| `kriteria_kesiapan_persen` | decimal(6,2) | ya |  |  |
+| `kriteria_tambahan_persen` | decimal(6,2) | ya |  |  |
+| `nilai_mca_persen` | decimal(6,2) | ya |  |  |
+| `status_mca` | varchar(20) | ya |  | SELESAI\|BELUM_MULAI |
+| `catatan_penilaian` | text | ya |  | catatan tambahan / tautan hasil penilaian |
+| `rekomendasi` | text | ya |  |  |
+| `surat_deputi` | tinyint(1) |  |  |  |
+| `surat_menteri` | tinyint(1) |  |  |  |
+| `masuk_rkp` | tinyint(1) |  |  |  |
+| `kunjungan_lapangan` | tinyint(1) |  |  |  |
+| `kunjungan_waktu` | varchar(100) | ya |  |  |
+| `kunjungan_pic` | varchar(100) | ya |  |  |
+| `data_asli` | longtext | ya |  | seluruh sel baris lembar (audit, termasuk kolom tanpa judul) |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+| `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `deleted_at` | timestamp | ya |  |  |
 
 ## `usulan_psi`
 

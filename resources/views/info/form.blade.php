@@ -58,10 +58,33 @@
 
         <aside class="kartu col-span-12 space-y-4 self-start lg:col-span-4">
             <label class="block"><span class="label">Tanggal *</span><input type="date" name="tanggal" value="{{ old('tanggal', $k->tanggal?->toDateString()) }}" required class="{{ $kelas }}"></label>
-            <label class="block"><span class="label">PSN terkait (opsional)</span>
-                <select name="psn_id" class="{{ $kelas }}"><option value="">Tidak terkait PSN tertentu</option>
-                    @foreach ($opsiPsn as $p)<option value="{{ $p->id }}" @selected((int) old('psn_id', $k->psn_id) === $p->id)>{{ $p->kode_psn ? $p->kode_psn.' · ' : '' }}{{ \Illuminate\Support\Str::limit($p->nama, 70) }}</option>@endforeach
-                </select></label>
+            @php($pilihanPsn = $opsiPsn->map(fn ($p) => ['id' => $p->id, 'kode' => $p->kode_psn, 'nama' => $p->nama])->values())
+            {{-- PSN terkait: kotak pencarian nama atau kode PSN (combobox), nilai dikirim lewat input tersembunyi psn_id. --}}
+            <div class="relative" x-data="pilihPsn(@js($pilihanPsn), @js(old('psn_id', $k->psn_id)))" @click.outside="buka = false">
+                <label for="cari-psn" class="label">PSN terkait (opsional)</label>
+                <input type="hidden" name="psn_id" :value="terpilih?.id ?? ''">
+                <div class="relative">
+                    <input id="cari-psn" type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-controls="daftar-psn" :aria-expanded="buka"
+                           :aria-activedescendant="buka && hasil[aktif] ? 'psn-opsi-' + hasil[aktif].id : null"
+                           x-model="cari" @focus="buka = true" @input="buka = true; aktif = 0" @keydown.down.prevent="geser(1)" @keydown.up.prevent="geser(-1)"
+                           @keydown.enter.prevent="hasil[aktif] && pilih(hasil[aktif])" @keydown.escape="buka = false"
+                           placeholder="Ketik nama atau kode PSN, mis. R.6-2026 atau Bendungan" class="{{ $kelas }} pr-8">
+                    <button type="button" x-show="terpilih" x-cloak @click="hapus()" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" aria-label="Kosongkan PSN terkait">✕</button>
+                </div>
+                <ul id="daftar-psn" role="listbox" x-show="buka" x-cloak class="absolute z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+                    <li role="option" :aria-selected="!terpilih" @click="hapus(); buka = false" class="cursor-pointer px-3 py-1.5 text-isi text-slate-500 hover:bg-slate-50">Tidak terkait PSN tertentu</li>
+                    <template x-for="(p, i) in hasil" :key="p.id">
+                        <li :id="'psn-opsi-' + p.id" role="option" :aria-selected="terpilih?.id === p.id" @click="pilih(p)" @mouseenter="aktif = i"
+                            class="cursor-pointer px-3 py-1.5 text-isi" :class="i === aktif ? 'bg-aksen-50' : ''">
+                            <span class="block text-label text-slate-500" x-text="p.kode || 'tanpa kode'"></span>
+                            <span class="block text-slate-800" x-text="p.nama"></span>
+                        </li>
+                    </template>
+                    <li x-show="!hasil.length" class="px-3 py-2 text-isi text-slate-500">Tidak ada PSN yang cocok.</li>
+                    <li x-show="lebih" class="px-3 py-1.5 text-label text-slate-500" x-text="'Menampilkan ' + hasil.length + ' dari ' + jumlahCocok + ' PSN; persempit kata kunci.'"></li>
+                </ul>
+                <p x-show="terpilih" x-cloak class="label mt-1">Terpilih: <span class="text-slate-700" x-text="(terpilih?.kode ? terpilih.kode + ' · ' : '') + terpilih?.nama"></span></p>
+            </div>
             <div x-show="jenis !== 'VIDEO'">
                 <span class="label">Gambar sampul (opsional)</span>
                 @if ($k->sampul_path)

@@ -96,7 +96,9 @@ class PortofolioDetailKualitasTest extends TestCase
         $baris = collect($this->getJson('/api/v1/proyek')->json('data'))->firstWhere('nama', 'Alfa Bendungan');
         $this->assertSame(['DKI JAKARTA', 'JAWA BARAT'], $baris['provinsi']);
         $this->assertSame('TERLAMBAT', $baris['status_progres']);
-        $this->assertEquals(200, $baris['investasi_triliun']);
+        // Kolom investasi = dasar K2 (indikasi pendanaan; Alfa belum merinci), nilai investasi profil tetap tersedia.
+        $this->assertNull($baris['investasi_triliun']);
+        $this->assertEquals(200, $baris['nilai_investasi_triliun']);
     }
 
     public function test_paginasi_dan_validasi(): void
@@ -142,8 +144,8 @@ class PortofolioDetailKualitasTest extends TestCase
         $this->get("/proyek/{$id}?tab=kpro")->assertOk()->assertSee('RO Alfa')->assertSee('CP turunan Alfa')->assertSee('Critical path');
 
         $this->get("/proyek/{$id}?tab=progres")->assertOk()
-            ->assertSee('Kurva S')->assertSee('Lahan belum bebas')->assertSee('lewat tenggat')
-            ->assertSee('https://contoh.go.id/bukti.pdf', false);
+            ->assertSee('Rencana vs Realisasi per Triwulan')->assertSee('Target Anggaran')->assertSee('Realisasi Unit')
+            ->assertSee('Lahan belum bebas')->assertSee('lewat tenggat')->assertSee('contoh.go.id', false);
 
         $this->get("/proyek/{$id}?tab=dokumen")->assertOk()->assertSee('Riwayat Perubahan');
         $this->get("/proyek/{$id}?tab=risiko")->assertOk()->assertSee('Register Risiko')->assertDontSee('rilis v2');
@@ -161,6 +163,13 @@ class PortofolioDetailKualitasTest extends TestCase
         $this->assertEquals(30.0, $r->json('data.progres.kurva_s.8.realisasi_persen'));   // September
         $this->assertNull($r->json('data.progres.kurva_s.7.realisasi_persen'));            // Agustus: belum dilaporkan
         $this->assertTrue($r->json('data.progres.isu_terbuka.0.lewat_tenggat'));
+
+        // Data triwulan: isian September masuk TW III (target 60%, realisasi 30%, target anggaran Rp 1 M).
+        $tw = $r->json('data.progres.triwulan');
+        $this->assertSame(3, $tw['tw_aktif']);
+        $this->assertEquals([60.0, 30.0, -30.0, 'TERLAMBAT', 1e9], [$tw['psn'][2]['rencana_persen'], $tw['psn'][2]['realisasi_persen'], $tw['psn'][2]['deviasi_pp'], $tw['psn'][2]['status'], $tw['psn'][2]['target_anggaran_rp']]);
+        $this->assertSame([9, 'https://contoh.go.id/bukti.pdf'], [$tw['ro'][0]['tw'][3]['bulan'], $tw['ro'][0]['tw'][3]['bukti']]);
+        $this->assertNull($tw['psn'][0]['rencana_persen']);
     }
 
     public function test_perubahan_lewat_aplikasi_muncul_di_riwayat_detail(): void

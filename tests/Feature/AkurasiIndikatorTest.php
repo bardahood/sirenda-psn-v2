@@ -47,8 +47,10 @@ class AkurasiIndikatorTest extends TestCase
             foreach (array_unique([$prov[$i % 8], $prov[($i * 3) % 8]]) as $k) {
                 DB::table('psn_lokasi')->insert(['psn_id' => $p->id, 'provinsi_kode' => $k]);
             }
-            foreach (array_unique([$dana[$i % 5], $dana[($i * 2) % 5]]) as $k) {
-                DB::table('psn_sumber_dana')->insert(['psn_id' => $p->id, 'sumber_dana_id' => $this->ref('ref_sumber_dana', $k)]);
+            foreach (array_values(array_unique([$dana[$i % 5], $dana[($i * 2) % 5]])) as $j => $k) {
+                // Indikasi pendanaan (K2): sebagian PSN dirinci per sumber, sebagian belum.
+                DB::table('psn_sumber_dana')->insert(['psn_id' => $p->id, 'sumber_dana_id' => $this->ref('ref_sumber_dana', $k),
+                    'nilai_rp' => $i % 3 === 2 ? null : ($i + $j + 1) * 0.7e12]);
             }
             if ($i % 3 === 0) {
                 $this->buatKegiatan($p, [

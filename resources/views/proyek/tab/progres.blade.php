@@ -1,66 +1,87 @@
 @php($r = $data['ringkasan'])
-@php($rp = fn ($v) => $v === null ? '–' : 'Rp '.number_format($v / 1e9, 2, ',', '.').' M')
-<div class="grid grid-cols-12 gap-6">
-    <section class="kartu col-span-12 xl:col-span-8" aria-labelledby="h-kurva" x-data="grafikKurvaS(@js($data['kurva_s']), @js(($r['status_progres'] ?? null) === 'TERLAMBAT'))">
-        <div class="mb-3 flex items-center gap-2">
-            <h3 id="h-kurva" class="judul-panel mr-auto">Kurva S Rencana vs Realisasi Kumulatif {{ $data['tahun'] }}</h3>
-            <button type="button" class="ikon-tombol" @click="unduh()" aria-label="Unduh kurva S sebagai PNG">
+@php($tw = $data['triwulan'])
+<div class="grid grid-cols-12 gap-6" x-data="tabTriwulan(@js($tw), @js($labelStatus), @js(\Illuminate\Support\Facades\Storage::url('')))">
+    <section class="kartu col-span-12 xl:col-span-8" aria-labelledby="h-kurva">
+        <div class="mb-3 flex flex-wrap items-center gap-2">
+            <h3 id="h-kurva" class="judul-panel mr-auto">Rencana vs Realisasi per Triwulan {{ $tw['tahun'] }}</h3>
+            <div class="inline-flex rounded-lg border border-slate-200 p-0.5 text-label" role="tablist" aria-label="Ukuran kurva">
+                <button type="button" role="tab" class="rounded-md px-2.5 py-1" :class="mode === 'fisik' ? 'bg-primer text-white' : 'text-slate-600 hover:bg-slate-50'" :aria-selected="mode === 'fisik'" @click="ganti('fisik')">Progres fisik (%)</button>
+                <button type="button" role="tab" class="rounded-md px-2.5 py-1" :class="mode === 'anggaran' ? 'bg-primer text-white' : 'text-slate-600 hover:bg-slate-50'" :aria-selected="mode === 'anggaran'" @click="ganti('anggaran')">Anggaran (Rp)</button>
+            </div>
+            <button type="button" class="ikon-tombol" @click="unduh()" aria-label="Unduh grafik sebagai PNG">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></svg>
             </button>
         </div>
-        <div x-ref="kanvas" class="h-72" role="img" aria-label="Kurva S rencana dan realisasi progres fisik kumulatif per bulan"></div>
-        <p class="label mt-2">Titik per bulan berasal dari snapshot cut-off terbit. Penanda merah menunjukkan status Terlambat.</p>
+        <div x-ref="kanvas" class="h-72" role="img" :aria-label="mode === 'fisik' ? 'Grafik target dan realisasi progres fisik kumulatif per triwulan' : 'Grafik target dan realisasi anggaran kumulatif per triwulan'"></div>
+        <p class="label mt-2">Isian kumulatif KP/RO di SIRENDA pada bulan terakhir tiap triwulan (Maret, Juni, September, Desember). Anggaran diisi dalam juta rupiah di SIRENDA dan ditampilkan dalam Rupiah.</p>
     </section>
 
     <section class="kartu col-span-12 xl:col-span-4" aria-labelledby="h-ring">
-        <h3 id="h-ring" class="judul-panel mb-3">Ringkasan Deviasi & Status</h3>
-        @if ($r)
-            <span class="badge-{{ $r['status_progres'] }}"><span class="titik-{{ $r['status_progres'] }}"></span>{{ $labelStatus[$r['status_progres']] }}</span>
-            <dl class="mt-4 grid grid-cols-2 gap-4">
-                <div><dt class="label">Rencana</dt><dd class="angka text-2xl font-bold text-primer">{{ $r['rencana_persen'] !== null ? number_format($r['rencana_persen'], 1, ',', '.').'%' : '–' }}</dd></div>
-                <div><dt class="label">Realisasi</dt><dd class="angka text-2xl font-bold text-primer">{{ $r['realisasi_persen'] !== null ? number_format($r['realisasi_persen'], 1, ',', '.').'%' : '–' }}</dd></div>
-                <div><dt class="label">Deviasi</dt><dd class="angka font-semibold">{{ $r['deviasi_pp'] !== null ? number_format($r['deviasi_pp'], 1, ',', '.').' pp' : '–' }}</dd></div>
-                <div><dt class="label">KP/RO tercapai</dt><dd class="angka font-semibold">{{ $r['jumlah_ro_tercapai'] }} dari {{ $r['jumlah_ro'] }}</dd></div>
-                <div><dt class="label">Pagu</dt><dd class="angka">{{ $rp($r['pagu_rp']) }}</dd></div>
-                <div><dt class="label">Realisasi anggaran</dt><dd class="angka">{{ $rp($r['realisasi_anggaran_rp']) }}</dd></div>
-            </dl>
-            <p class="label mt-4">Pelaporan terakhir: {{ $r['pembaruan_terakhir'] ?? 'belum pernah' }}</p>
-        @else
-            <p class="text-slate-500">PSN ini belum masuk snapshot cut-off terbit.</p>
-        @endif
+        <div class="mb-3 flex items-center gap-2">
+            <h3 id="h-ring" class="judul-panel mr-auto">Ringkasan Deviasi & Status</h3>
+            <label class="sr-only" for="pilih-tw">Triwulan</label>
+            <select id="pilih-tw" x-model.number="twAktif" class="rounded-lg border-slate-300 py-1 text-label">
+                <template x-for="t in data.psn" :key="t.tw"><option :value="t.tw" x-text="t.label" :selected="t.tw === twAktif"></option></template>
+            </select>
+        </div>
+        <template x-if="ring">
+            <div>
+                <span :class="'badge-' + ring.status"><span :class="'titik-' + ring.status"></span><span x-text="labelStatus[ring.status]"></span></span>
+                <dl class="mt-4 grid grid-cols-2 gap-4">
+                    <div><dt class="label">Target fisik</dt><dd class="angka text-2xl font-bold text-primer" x-text="persen(ring.rencana_persen)"></dd></div>
+                    <div><dt class="label">Realisasi fisik</dt><dd class="angka text-2xl font-bold text-primer" x-text="persen(ring.realisasi_persen)"></dd></div>
+                    <div><dt class="label">Deviasi</dt><dd class="angka font-semibold" x-text="ring.deviasi_pp === null ? '–' : angka(ring.deviasi_pp, 1) + ' pp'"></dd></div>
+                    <div><dt class="label">KP/RO tercapai</dt><dd class="angka font-semibold" x-text="ring.ro_tercapai + ' dari ' + ring.ro_berdata"></dd></div>
+                    <div><dt class="label">Target anggaran</dt><dd class="angka font-semibold" x-text="rupiah(ring.target_anggaran_rp)"></dd></div>
+                    <div><dt class="label">Realisasi anggaran</dt><dd class="angka font-semibold" x-text="rupiah(ring.realisasi_anggaran_rp)"></dd></div>
+                    <div class="col-span-2"><dt class="label">Serapan terhadap target anggaran</dt>
+                        <dd class="angka font-semibold" x-text="ring.target_anggaran_rp > 0 && ring.realisasi_anggaran_rp !== null ? angka(ring.realisasi_anggaran_rp / ring.target_anggaran_rp * 100, 1) + '%' : '–'"></dd></div>
+                </dl>
+            </div>
+        </template>
+        <p class="label mt-4">Pagu (target anggaran akhir tahun): <span class="angka" x-text="rupiah(data.pagu_rp)"></span>@if ($r) · pelaporan terakhir: {{ $r['pembaruan_terakhir'] ?? 'belum pernah' }}@endif</p>
     </section>
 
     <section class="kartu col-span-12" aria-labelledby="h-ro">
-        <h3 id="h-ro" class="judul-panel mb-3">Target dan Realisasi KP/RO</h3>
-        @if ($data['ro'])
+        <div class="mb-3 flex items-center gap-2">
+            <h3 id="h-ro" class="judul-panel mr-auto">Target dan Realisasi KP/RO <span x-text="'· ' + (data.psn[twAktif - 1]?.label ?? '')"></span></h3>
+        </div>
+        <template x-if="data.ro.length">
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[800px] text-left text-isi">
+                <table class="w-full min-w-[1100px] text-left text-isi">
                     <thead class="border-b border-slate-200 text-label text-slate-600">
-                        <tr><th class="py-2 pr-3">KP/RO</th><th class="py-2 pr-3 text-right">Target</th><th class="py-2 pr-3 text-right">Realisasi</th><th class="py-2 pr-3 text-right">Deviasi</th><th class="py-2 pr-3">Status</th><th class="py-2">Bukti</th></tr>
+                        <tr>
+                            <th class="py-2 pr-3">KP/RO</th>
+                            <th class="py-2 pr-3 text-right">Target Unit</th><th class="py-2 pr-3 text-right">Realisasi Unit</th>
+                            <th class="py-2 pr-3 text-right">Target %</th><th class="py-2 pr-3 text-right">Realisasi %</th><th class="py-2 pr-3 text-right">Deviasi</th>
+                            <th class="py-2 pr-3 text-right">Target Anggaran</th><th class="py-2 pr-3 text-right">Realisasi Anggaran</th>
+                            <th class="py-2 pr-3">Status</th><th class="py-2">Bukti</th>
+                        </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                        @foreach ($data['ro'] as $ro)
+                        <template x-for="ro in data.ro" :key="ro.id">
                             <tr>
-                                <td class="max-w-[28rem] py-2 pr-3">{{ $ro['nama'] }} @if ($ro['is_critical_path'])<span class="ml-1 rounded bg-aksen-50 px-1.5 text-label text-aksen-700">Critical path</span>@endif</td>
-                                <td class="angka py-2 pr-3 text-right">{{ $ro['target_persen'] !== null ? number_format($ro['target_persen'], 1, ',', '.').'%' : '–' }}</td>
-                                <td class="angka py-2 pr-3 text-right">{{ $ro['realisasi_persen'] !== null ? number_format($ro['realisasi_persen'], 1, ',', '.').'%' : '–' }}</td>
-                                <td class="angka py-2 pr-3 text-right">{{ $ro['deviasi_pp'] !== null ? number_format($ro['deviasi_pp'], 1, ',', '.').' pp' : '–' }}</td>
-                                <td class="py-2 pr-3"><span class="badge-{{ $ro['status_progres'] }}"><span class="titik-{{ $ro['status_progres'] }}"></span>{{ $labelStatus[$ro['status_progres']] }}</span></td>
+                                <td class="max-w-[24rem] py-2 pr-3"><span x-text="ro.nama"></span> <span x-show="ro.is_critical_path" class="ml-1 rounded bg-aksen-50 px-1.5 text-label text-aksen-700">Critical path</span>
+                                    <span class="label block" x-show="ro.tw[twAktif].bulan" x-text="'isian bulan ' + namaBulan(ro.tw[twAktif].bulan)"></span></td>
+                                <td class="angka py-2 pr-3 text-right" x-text="unit(ro.tw[twAktif].target_1, ro.satuan)"></td>
+                                <td class="angka py-2 pr-3 text-right" x-text="unit(ro.tw[twAktif].realisasi_1, ro.satuan)"></td>
+                                <td class="angka py-2 pr-3 text-right" x-text="persen(ro.tw[twAktif].target_persen)"></td>
+                                <td class="angka py-2 pr-3 text-right" x-text="persen(ro.tw[twAktif].realisasi_persen)"></td>
+                                <td class="angka py-2 pr-3 text-right" x-text="ro.tw[twAktif].deviasi_pp === null ? '–' : angka(ro.tw[twAktif].deviasi_pp, 1) + ' pp'"></td>
+                                <td class="angka py-2 pr-3 text-right" x-text="rupiah(ro.tw[twAktif].pagu_rp)"></td>
+                                <td class="angka py-2 pr-3 text-right" x-text="rupiah(ro.tw[twAktif].realisasi_anggaran_rp)"></td>
+                                <td class="py-2 pr-3"><span :class="'badge-' + ro.tw[twAktif].status"><span :class="'titik-' + ro.tw[twAktif].status"></span><span x-text="labelStatus[ro.tw[twAktif].status]"></span></span></td>
                                 <td class="py-2">
-                                    @if ($ro['bukti'])
-                                        <a href="{{ \Illuminate\Support\Str::startsWith($ro['bukti'], ['http://', 'https://']) ? $ro['bukti'] : \Illuminate\Support\Facades\Storage::url($ro['bukti']) }}" class="text-aksen-700 hover:underline" target="_blank" rel="noopener">Lihat bukti</a>
-                                    @else
-                                        <span class="label">Belum ada</span>
-                                    @endif
+                                    <a x-show="ro.tw[twAktif].bukti" :href="tautanBukti(ro.tw[twAktif].bukti)" class="text-aksen-700 hover:underline" target="_blank" rel="noopener">Lihat bukti</a>
+                                    <span x-show="!ro.tw[twAktif].bukti" class="label">Belum ada</span>
                                 </td>
                             </tr>
-                        @endforeach
+                        </template>
                     </tbody>
                 </table>
             </div>
-        @else
-            <p class="text-slate-500">Belum ada KP/RO bertarget pada tahun {{ $data['tahun'] }}.</p>
-        @endif
+        </template>
+        <p x-show="!data.ro.length" class="text-slate-500">Belum ada KP/RO bertarget pada tahun {{ $tw['tahun'] }}.</p>
     </section>
 
     <section class="kartu col-span-12 md:col-span-6" aria-labelledby="h-isu">

@@ -220,7 +220,7 @@ class LegacyImporter
                 'rkp_tahun' => $this->tahun($p->rkp),
                 'kategori_rkp_id' => $this->refKode('KTGR', $p->kategori_rkp),
                 'program_id' => $this->kode('ref_program', $p->program_psn, 'program psn#'.$p->id),
-                'klaster_id' => $this->kode('ref_klaster', $p->klaster, 'klaster psn#'.$p->id),
+                'klaster_id' => $this->kode('ref_klaster', $this->klasterPsn($p), 'klaster psn#'.$p->id),
                 'sub_klaster_id' => $this->kode('ref_sub_klaster', $p->sub_klaster, 'sub_klaster psn#'.$p->id),
                 'klaster_pkpn_id' => $this->kode('ref_klaster_pkpn', $p->klaster_pkpn, 'klaster_pkpn psn#'.$p->id),
                 'nama' => $this->teks($p->proyek_psn) ?? '(tanpa nama)',
@@ -510,7 +510,7 @@ class LegacyImporter
                 // dari psn_kegiatan (insertOrIgnore: data psn_kegiatan tetap diutamakan). Nilai 0 = belum diisi.
                 $akhir = array_map(fn ($v) => $v > 0 ? $v : null, [
                     'target_1' => $this->angka($r->target_akhir_unit ?? null), 'target_persen' => $this->angka($r->target_akhir_persen ?? null),
-                    'target_fisik' => $this->angka($r->target_akhir_fisik ?? null), 'pagu_rp' => $this->angka($r->target_akhir_anggaran ?? null),
+                    'target_fisik' => $this->angka($r->target_akhir_fisik ?? null), 'pagu_rp' => $this->jutaRupiah($r->target_akhir_anggaran ?? null, "{$tabel}#{$r->id}"),
                 ]);
                 if (! $this->kosongSemua(...array_values($akhir))) {
                     $this->hitung('kegiatan_target', DB::table('kegiatan_target')->insertOrIgnore(['kegiatan_id' => $kid, 'tahun' => $th, 'periode' => 'TAHUNAN', 'periode_ke' => 0,
@@ -522,8 +522,9 @@ class LegacyImporter
                         'realisasi_persen' => $this->angka($r->{"realisasi_persen_{$m}"} ?? null),
                         'target_1' => $this->angka($r->{"target_unit_{$m}"} ?? null),
                         'realisasi_1' => $this->angka($r->{"realisasi_unit_{$m}"} ?? null),
-                        'pagu_rp' => $this->angka($r->{"target_anggaran_{$m}"} ?? null),
-                        'realisasi_anggaran_rp' => $this->angka($r->{"realisasi_anggaran_{$m}"} ?? null),
+                        // Form SIRENDA: "Target/Realisasi Anggaran (Juta Rupiah)".
+                        'pagu_rp' => $this->jutaRupiah($r->{"target_anggaran_{$m}"} ?? null, "{$tabel}#{$r->id}"),
+                        'realisasi_anggaran_rp' => $this->jutaRupiah($r->{"realisasi_anggaran_{$m}"} ?? null, "{$tabel}#{$r->id}"),
                         'target_fisik' => $this->angka($r->{"target_fisik_{$m}"} ?? null),
                         'realisasi_fisik' => $this->angka($r->{"realisasi_fisik_{$m}"} ?? null),
                     ];
@@ -1019,6 +1020,47 @@ class LegacyImporter
         $t = trim((string) $v);
 
         return preg_match('/^-?\d+(\.\d+)?$/', $t) ? $t : sprintf('%.2F', (float) $t);
+    }
+
+    /**
+     * Anggaran rincian KP/RO bulanan diisi dalam juta Rupiah di SIRENDA -> Rupiah penuh. Isian yang jelas sudah
+     * dalam Rupiah (>= legacy.anggaran_detil_maks_juta) dibiarkan dan dicatat di laporan ETL.
+     */
+    /**
+     * Klaster PSN: kode di luar 14 klaster resmi (config klaster_resmi) dikoreksi dari prefiks kode PSN
+     * (R.6-2026.1-30 -> R.6; DP.3-2026.1-13 -> DP) dan dicatat; bila prefiks tidak dikenali, kode asli dipakai dan dicatat.
+     */
+    protected function klasterPsn(object $p): ?string
+    {
+        $kode = $this->teks($p->klaster ?? null);
+        $resmi = config('psn_dashboard.klaster_resmi', []);
+        if ($kode === null || ! $resmi || in_array($kode, $resmi, true)) {
+            return $kode;
+        }
+        $prefiks = preg_match('/^\s*(DP|R\.\d{1,2})(?=[.\-])/', (string) $p->kode_psn, $m) ? ($m[1] === 'DP' ? 'DP' : $m[1]) : null;
+        if ($prefiks && in_array($prefiks, $resmi, true)) {
+            $this->peringatan('klaster_koreksi', "psn#{$p->id} ({$p->kode_psn}): klaster '{$kode}' di luar 14 klaster resmi, dibaca sebagai {$prefiks} dari kode PSN; mohon dikoreksi di SIRENDA");
+
+            return $prefiks;
+        }
+        $this->peringatan('klaster_koreksi', "psn#{$p->id} ({$p->kode_psn}): klaster '{$kode}' di luar 14 klaster resmi dan tidak dapat dibaca dari kode PSN; mohon dikoreksi di SIRENDA");
+
+        return $kode;
+    }
+
+    protected function jutaRupiah($v, string $asal): ?float
+    {
+        $n = $this->angka($v);
+        if ($n === null || ! config('psn_dashboard.legacy.anggaran_detil_juta', true)) {
+            return $n;
+        }
+        if (abs($n) >= config('psn_dashboard.legacy.anggaran_detil_maks_juta', 1e9)) {
+            $this->peringatan('anggaran_satuan', "{$asal}: anggaran {$n} tampak sudah dalam Rupiah (bukan juta), tidak dikalikan");
+
+            return $n;
+        }
+
+        return round($n * 1e6, 2);
     }
 
     protected function angka($v): ?float

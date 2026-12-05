@@ -32,6 +32,8 @@ class IkhtisarPortofolioTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Agregasi diuji dengan dasar Nilai Investasi; mode Indikasi Pendanaan (bawaan) diuji tersendiri.
+        config(['psn_dashboard.investasi.k2_sumber' => 'nilai_investasi']);
         $this->seed([ReferensiSeeder::class, PeranSeeder::class]);
         $selesai = $this->ref('ref_status_psn', '1');
 
@@ -100,6 +102,26 @@ class IkhtisarPortofolioTest extends TestCase
         $this->assertSame(1, collect($this->getJson('/api/v1/dashboard/ikhtisar?sumber=permenko')->json('data.wilayah.kelompok'))->sum('jumlah'));
     }
 
+    public function test_total_investasi_dan_skema_dari_indikasi_pendanaan(): void
+    {
+        // A: APBN 150 T + KPBU 30 T → campuran; C (sumber A & C) 20 T → campuran; B dan E belum dirinci → 0.
+        $aDana = $this->ref('ref_sumber_dana', 'A');
+        DB::table('psn_sumber_dana')->where('psn_id', $this->psn['a']->id)->update(['nilai_rp' => 150e12]);
+        DB::table('psn_sumber_dana')->insert(['psn_id' => $this->psn['a']->id, 'sumber_dana_id' => $this->ref('ref_sumber_dana', 'D'), 'nilai_rp' => 30e12]);
+        DB::table('psn_sumber_dana')->where('psn_id', $this->psn['c']->id)->where('sumber_dana_id', $aDana)->update(['nilai_rp' => 20e12]);
+        app(SnapshotService::class)->buat('2026-09', terbit: true, paksa: true);
+        config(['psn_dashboard.investasi.k2_sumber' => 'indikasi']);
+        DashboardCache::flush();
+
+        $this->assertEquals(180e12, DB::table('snapshot_psn')->where('psn_id', $this->psn['a']->id)->value('indikasi_pendanaan_rp'));
+        $this->assertNull(DB::table('snapshot_psn')->where('psn_id', $this->psn['b']->id)->value('indikasi_pendanaan_rp'));
+        $kpi = collect($this->getJson('/api/v1/dashboard/kpi')->assertOk()->json('data'))->keyBy('kode');
+        $this->assertEquals(200.0, $kpi['K2']['nilai']);
+
+        $skema = collect($this->getJson('/api/v1/dashboard/ikhtisar')->assertOk()->json('data.skema'))->keyBy('kode');
+        $this->assertEquals([200.0, 0.0, 100.0], [$skema['campuran']['investasi_triliun'], $skema['apbn_apbd']['investasi_triliun'], $skema['campuran']['persen']]);
+    }
+
     public function test_psn_selesai_menurut_kebutuhan_status(): void
     {
         DB::table('evaluasi_psn')->insert(['psn_id' => $this->psn['e']->id, 'tahun_rkp' => 2027, 'd1_kebutuhan' => 'TIDAK']);
@@ -132,16 +154,20 @@ class IkhtisarPortofolioTest extends TestCase
         $this->assertSame(1, $st['keluar']);
         $this->assertSame([0, 1, 1, 0], collect($st['target'])->pluck('jumlah')->all()); // A 2028, B 2031
 
-        // Perjalanan RKP tidak mengikuti filter: Perpres 68/2026 = PSN bersumber RKP (A-D, F) = 5; R-RKP 2027 = 5 - 1 keluar.
+        // Perjalanan RKP tidak mengikuti filter: Perpres 68/2026 = PSN bersumber RKP (A-D, F) = 5; Perpres 109/2026 (RKP 2027) angka dokumen 302.
         $rkp = collect($d['rkp'])->keyBy('kode');
         $this->assertSame(228, $rkp['PERMENKO_12_2024']['jumlah']);
         $this->assertSame([5, 298, true], [$rkp['PERPRES_68_2026']['jumlah'], $rkp['PERPRES_68_2026']['dokumen'], $rkp['PERPRES_68_2026']['live']]);
-        $this->assertSame(4, $rkp['R_RKP_2027']['jumlah']);
-        $this->assertSame(['+', 0], [$rkp['R_RKP_2027']['perubahan'][0]['arah'], $rkp['R_RKP_2027']['perubahan'][0]['jumlah']]);
-        $this->assertSame(1, $rkp['R_RKP_2027']['perubahan'][1]['jumlah']);
-        $this->assertStringContainsString('F', $rkp['R_RKP_2027']['perubahan'][1]['rincian']);
+        $this->assertSame([302, false], [$rkp['PERPRES_109_2026']['jumlah'], $rkp['PERPRES_109_2026']['live']]);
+        $this->assertSame([['+', 5], ['-', 1]], collect($rkp['PERPRES_109_2026']['perubahan'])->map(fn ($p) => [$p['arah'], $p['jumlah']])->all());
+        $this->assertStringContainsString('LNG Kupang', $rkp['PERPRES_109_2026']['perubahan'][1]['rincian']);
 
-        // Indikasi Dikeluarkan di Evaluasi ikut mengurangi proyeksi.
+        // Tahap proyeksi (opsional lewat config): 5 - 1 keluar + 0 usulan baru = 4; indikasi Dikeluarkan di Evaluasi ikut mengurangi.
+        config(['psn_dashboard.ikhtisar.riwayat_rkp' => [['kode' => 'R_RKP_2027', 'dasar' => 'R-RKP 2027', 'judul' => 'Proyeksi', 'jumlah' => null, 'live' => 'proyeksi', 'catatan' => null, 'perubahan' => []]]]);
+        DashboardCache::flush();
+        $proyeksi = collect($this->getJson('/api/v1/dashboard/ikhtisar')->json('data.rkp'))->firstWhere('kode', 'R_RKP_2027');
+        $this->assertSame([4, 0, 1], [$proyeksi['jumlah'], $proyeksi['perubahan'][0]['jumlah'], $proyeksi['perubahan'][1]['jumlah']]);
+        $this->assertStringContainsString('F', $proyeksi['perubahan'][1]['rincian']);
         DB::table('evaluasi_psn')->insert(['psn_id' => $this->psn['a']->id, 'tahun_rkp' => 2027, 'indikasi_status' => 'DIKELUARKAN']);
         DashboardCache::flush();
         $this->assertSame(3, collect($this->getJson('/api/v1/dashboard/ikhtisar')->json('data.rkp'))->firstWhere('kode', 'R_RKP_2027')['jumlah']);

@@ -56,10 +56,24 @@
         <nav class="flex gap-1 overflow-x-auto border-b border-slate-200" aria-label="Bagian usulan">
             @foreach ($tabTersedia as $kode => $label)
                 <a href="{{ route('perencanaan.show', [$usulan, 'tab' => $kode]) }}" @if ($tab === $kode) aria-current="page" @endif
-                   @class(['-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-[13px]', 'border-aksen font-semibold text-aksen-700' => $tab === $kode, 'border-transparent text-slate-600 hover:text-slate-900' => $tab !== $kode])>{{ $label }}</a>
+                   @class(['-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-[13px]', 'border-aksen font-semibold text-aksen-700' => $tab === $kode, 'border-transparent text-slate-600 hover:text-slate-900' => $tab !== $kode && ! in_array($kode, $tabKosong), 'border-transparent text-slate-400 hover:text-slate-700' => $tab !== $kode && in_array($kode, $tabKosong)])
+                   @if (in_array($kode, $tabKosong)) title="Belum ada data untuk bagian ini" @endif>{{ $label }}</a>
             @endforeach
         </nav>
 
-        @include('perencanaan.tab.'.$tab)
+        @if (in_array($tab, $tabKosong))
+            <section class="kartu text-center" aria-labelledby="h-kosong">
+                <h3 id="h-kosong" class="judul-panel">{{ $tabTersedia[$tab] }} belum tersedia</h3>
+                <p class="mx-auto mt-2 max-w-2xl text-isi text-slate-600">
+                    @if ($tab === 'monitoring')
+                        Usulan ini belum memiliki Lembar Monitoring Penilaian. Lembar diisi melalui impor berkas Excel Lembar Monitoring di halaman Perencanaan.
+                    @else
+                        Bagian ini diisi oleh pengusul melalui aplikasi PSI (Dit. PSI). Usulan ini dicatat dari {{ $usulan->monitoring ? 'impor Lembar Monitoring Penilaian (Excel)' : 'input manual' }}, sehingga {{ \Illuminate\Support\Str::lower($tabTersedia[$tab]) }} belum ada. Ringkasan usulan tersedia di tab Data Umum{{ $usulan->monitoring ? ' dan Lembar Monitoring' : '' }}.
+                    @endif
+                </p>
+            </section>
+        @else
+            @include('perencanaan.tab.'.$tab)
+        @endif
     </div>
 </x-app-layout>

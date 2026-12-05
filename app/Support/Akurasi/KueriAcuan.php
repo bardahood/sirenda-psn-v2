@@ -111,7 +111,20 @@ class KueriAcuan
 
     public function k2(): float
     {
-        return round((float) $this->satu('SELECT COALESCE(SUM(p.nilai_investasi_rp), 0) / 1e12 AS n FROM psn p WHERE p.id IN ({AKTIF}) AND p.investasi_anomali = 0')->n, 1);
+        return round((float) $this->satu('SELECT COALESCE(SUM('.$this->investasiSql().'), 0) / 1e12 AS n FROM psn p WHERE p.id IN ({AKTIF})')->n, 1);
+    }
+
+    /** Nilai investasi per PSN (alias p) sesuai config investasi.k2_sumber, sama dengan DashboardService::investasiRp. */
+    protected function investasiSql(): string
+    {
+        $cfg = config('psn_dashboard.investasi');
+        $nilai = $cfg['kecualikan_anomali_dari_k2'] ? 'CASE WHEN p.investasi_anomali = 1 THEN 0 ELSE COALESCE(p.nilai_investasi_rp, 0) END' : 'COALESCE(p.nilai_investasi_rp, 0)';
+        if (($cfg['k2_sumber'] ?? 'nilai_investasi') !== 'indikasi') {
+            return $nilai;
+        }
+        $indikasi = '(SELECT CASE WHEN SUM(d2.nilai_rp) > 0 THEN SUM(d2.nilai_rp) END FROM psn_sumber_dana d2 WHERE d2.psn_id = p.id AND d2.nilai_rp IS NOT NULL)';
+
+        return 'COALESCE('.$indikasi.', '.(($cfg['k2_cadangan_nilai_investasi'] ?? false) ? $nilai : '0').')';
     }
 
     public function k3(): ?float
@@ -200,9 +213,10 @@ class KueriAcuan
     public function p6(): array
     {
         $kasus = collect(config('psn_dashboard.skema_dana'))->map(fn ($s, $k) => "WHEN '{$k}' THEN '{$s}'")->implode(' ');
+        $investasi = $this->investasiSql();
         $baris = $this->banyak("SELECT x.skema, COUNT(*) AS n, SUM(x.investasi) / 1e12 AS investasi FROM (
                 SELECT DISTINCT p.id, CASE r.kode {$kasus} ELSE 'LAINNYA' END AS skema,
-                       CASE WHEN p.investasi_anomali = 1 THEN 0 ELSE COALESCE(p.nilai_investasi_rp, 0) END AS investasi
+                       {$investasi} AS investasi
                 FROM psn p JOIN psn_sumber_dana d ON d.psn_id = p.id JOIN ref_sumber_dana r ON r.id = d.sumber_dana_id
                 WHERE p.id IN ({AKTIF})
             ) x GROUP BY x.skema");

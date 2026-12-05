@@ -24,7 +24,7 @@
                                 <span class="truncate">
                                     @switch($k)
                                         @case('K1') <span x-text="angka(kartu('K1')?.aktif, 0) + ' aktif · ' + angka(kartu('K1')?.keluar, 0) + ' keluar PSN'"></span> @break
-                                        @case('K2') investasi PSN aktif @break
+                                        @case('K2') indikasi pendanaan PSN aktif @break
                                         @case('K3') <span x-text="angka(kartu('K3')?.cakupan_psn, 0) + ' PSN berdata'"></span> @break
                                         @case('K4') <span x-text="'dari ' + angka(totalPsn, 0) + ' PSN'"></span> @break
                                         @case('K5') <span x-text="'Rp ' + angka(kartu('K5')?.investasi_triliun, 1) + ' T · ' + angka(kartu('K5')?.persen_investasi) + '% investasi'"></span> @break

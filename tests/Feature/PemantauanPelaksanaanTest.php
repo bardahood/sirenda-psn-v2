@@ -38,12 +38,13 @@ class PemantauanPelaksanaanTest extends TestCase
             'unit_kerja_id' => json_encode([$unit]), 'provinsi_kode' => json_encode([]), 'sumber_dana_id' => json_encode([]),
         ]);
         // Cut-off lalu: A on track, B berisiko, C on track.
-        $snap($lalu, $a, ['nilai_investasi_rp' => 50e12, 'progres_rencana_persen' => 30, 'progres_realisasi_persen' => 29, 'deviasi_pp' => -1, 'status_progres' => 'ON_TRACK']);
+        $snap($lalu, $a, ['nilai_investasi_rp' => 50e12, 'progres_rencana_persen' => 30, 'progres_realisasi_persen' => 29, 'deviasi_pp' => -1, 'status_progres' => 'ON_TRACK',
+            'pagu_rp' => 4e12, 'rencana_anggaran_rp' => 1e12, 'realisasi_anggaran_rp' => 0.4e12]);
         $snap($lalu, $b, ['nilai_investasi_rp' => 10e12, 'progres_rencana_persen' => 30, 'progres_realisasi_persen' => 20, 'deviasi_pp' => -10, 'status_progres' => 'BERISIKO']);
         $snap($lalu, $c, ['nilai_investasi_rp' => 1e12, 'progres_rencana_persen' => 30, 'progres_realisasi_persen' => 30, 'deviasi_pp' => 0, 'status_progres' => 'ON_TRACK']);
         // Cut-off kini: A terlambat (memburuk), B on track (membaik), C tanpa data (berhenti melapor).
         $snap($kini, $a, ['nilai_investasi_rp' => 50e12, 'progres_rencana_persen' => 50, 'progres_realisasi_persen' => 25, 'deviasi_pp' => -25, 'status_progres' => 'TERLAMBAT',
-            'is_kritis' => true, 'risiko_level_maks' => 'Sangat Tinggi', 'pagu_rp' => 4e12, 'realisasi_anggaran_rp' => 1e12]);
+            'is_kritis' => true, 'risiko_level_maks' => 'Sangat Tinggi', 'pagu_rp' => 4e12, 'rencana_anggaran_rp' => 2e12, 'realisasi_anggaran_rp' => 1e12]);
         $snap($kini, $b, ['nilai_investasi_rp' => 10e12, 'progres_rencana_persen' => 40, 'progres_realisasi_persen' => 40, 'deviasi_pp' => 0, 'status_progres' => 'ON_TRACK']);
         $snap($kini, $c, ['nilai_investasi_rp' => 1e12, 'status_progres' => 'TANPA_DATA']);
 
@@ -59,9 +60,12 @@ class PemantauanPelaksanaanTest extends TestCase
         $this->assertSame(1, (int) $d['kpi']['nilai']['kritis']);
         $this->assertCount(2, $d['kpi']['tren']);
 
-        // 2. Kurva: dua cut-off -> proyeksi Desember dari laju per bulan, maks. 100.
-        $this->assertNotNull($d['kurva']['proyeksi']);
+        // 2. Kurva S anggaran (% pagu): Sep 25/10, Okt 50/25 -> proyeksi Desember 25 + 15 x 2 = 55.
+        $bulan = collect($d['kurva']['bulan'])->keyBy('bulan');
+        $this->assertEquals([25.0, 10.0, 50.0, 25.0], [$bulan[9]['rencana_persen'], $bulan[9]['realisasi_persen'], $bulan[10]['rencana_persen'], $bulan[10]['realisasi_persen']]);
+        $this->assertEquals([4.0, 1.0, 1], [$d['kurva']['pagu_triliun'], $d['kurva']['realisasi_triliun'], $d['kurva']['psn_berpagu']]);
         $this->assertSame(10, $d['kurva']['proyeksi']['bulan_awal']);
+        $this->assertEquals(55.0, $d['kurva']['proyeksi']['desember']);
 
         // 3. Kuadran: hanya PSN berdata deviasi; A di area besar dan tertinggal.
         $this->assertCount(2, $d['kuadran']['titik']);
@@ -74,7 +78,9 @@ class PemantauanPelaksanaanTest extends TestCase
         $this->assertContains('Risiko Sangat Tinggi', array_column($d['perhatian'][0]['alasan'], 'label'));
         $this->assertNotContains('Tol B', array_column($d['perhatian'], 'nama'));   // on track tanpa alasan lain
 
-        // 5. Matriks
+        // 5. Matriks: seluruh 14 klaster resmi tampil (tanpa baris "Lainnya").
+        $this->assertCount(14, $d['matriks']['baris']);
+        $this->assertSame(3, $d['matriks']['baris'][0]['jumlah']);
         $this->assertSame(['ON_TRACK' => 1, 'BERISIKO' => 0, 'TERLAMBAT' => 1, 'TANPA_DATA' => 1], $d['matriks']['total']);
 
         // 6. Kepatuhan: satu K/L, 2 dari 3 melapor.

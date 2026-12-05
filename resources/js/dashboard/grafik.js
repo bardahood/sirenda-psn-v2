@@ -138,6 +138,42 @@ export function kurvaS(bulan, terlambat) {
     return opsi;
 }
 
+/** Rupiah ringkas: T (triliun), M (miliar), Jt (juta). */
+export const rupiahRingkas = (v) => {
+    if (v === null || v === undefined) return '–';
+    const a = Math.abs(v);
+    if (a >= 1e12) return `Rp ${angka(v / 1e12, 2)} T`;
+    if (a >= 1e9) return `Rp ${angka(v / 1e9, 2)} M`;
+    if (a >= 1e6) return `Rp ${angka(v / 1e6, 2)} Jt`;
+    return `Rp ${angka(v, 0)}`;
+};
+
+/**
+ * Detail proyek: target vs realisasi kumulatif per triwulan (TW I-IV). mode 'fisik' (%) atau 'anggaran' (Rp).
+ * Dua seri, palet tervalidasi, satu sumbu Y.
+ */
+export function triwulan(tw, mode) {
+    const fisik = mode === 'fisik';
+    const nilai = (t, k) => (fisik ? t[`${k}_persen`] : t[`${k}_anggaran_rp`]);
+    const format = (v) => (v === null || v === undefined ? 'belum diisi' : fisik ? `${angka(v)}%` : rupiahRingkas(v));
+    const seri = (nama, k, warna, putus) => ({
+        name: nama, type: 'line', data: tw.map((t) => nilai(t, k)), connectNulls: false, symbol: 'circle', symbolSize: 9,
+        lineStyle: { width: 2, color: warna, type: putus ? 'dashed' : 'solid' }, itemStyle: { color: warna, borderColor: '#fff', borderWidth: 2 },
+        label: { show: true, position: 'top', formatter: (p) => format(p.value), color: WARNA.teks, fontSize: 10.5 },
+    });
+    return {
+        ...dasar,
+        grid: { left: 8, right: 24, top: 36, bottom: 8, containLabel: true },
+        legend: { top: 0, left: 0, itemWidth: 16, textStyle: { color: WARNA.teks, fontSize: 12 } },
+        tooltip: { ...dasar.tooltip, trigger: 'axis', valueFormatter: format },
+        xAxis: { type: 'category', data: tw.map((t) => t.label), boundaryGap: true, axisTick: { show: false }, axisLine: { lineStyle: { color: WARNA.grid } }, axisLabel: { color: WARNA.teksSamar, fontSize: 11 } },
+        yAxis: fisik
+            ? { type: 'value', min: 0, max: (v) => Math.max(100, Math.ceil(v.max / 10) * 10), axisLabel: { formatter: '{value}%', color: WARNA.teksSamar, fontSize: 11 }, splitLine: { lineStyle: { color: WARNA.grid } } }
+            : { type: 'value', min: 0, axisLabel: { formatter: (v) => rupiahRingkas(v).replace('Rp ', ''), color: WARNA.teksSamar, fontSize: 11 }, splitLine: { lineStyle: { color: WARNA.grid } } },
+        series: [seri(fisik ? 'Target fisik' : 'Target anggaran', fisik ? 'rencana' : 'target', WARNA.seri2, true), seri(fisik ? 'Realisasi fisik' : 'Realisasi anggaran', 'realisasi', WARNA.seri1, false)],
+    };
+}
+
 // Ramp sekuensial satu hue (biru, terang -> gelap) untuk besaran 0-100%.
 const RAMP_BIRU = ['#cde2fb', '#9ec5f4', '#6da7ec', '#3987e5', '#256abf', '#184f95', '#0d366b'];
 
@@ -324,17 +360,37 @@ export function trenArea(bulan) {
     return opsi;
 }
 
-/** Kurva S portofolio + proyeksi realisasi Desember (garis putus-putus biru dari titik terakhir). */
+/**
+ * Kurva S Realisasi Anggaran portofolio (% terhadap pagu; tooltip menampilkan Rupiah) + proyeksi realisasi Desember
+ * (garis putus-putus biru dari titik terakhir).
+ */
 export function kurvaProyeksi(bulan, proyeksi) {
     const opsi = trenArea(bulan);
     opsi.grid = { left: 8, right: 16, top: 36, bottom: 8, containLabel: true };
+    opsi.series[0].name = 'Target anggaran';
+    opsi.series[1].name = 'Realisasi anggaran';
+    const rp = (v) => (v === null || v === undefined ? '' : ` · Rp ${angka(v, v < 1 ? 3 : 1)} T`);
+    opsi.tooltip = {
+        ...opsi.tooltip,
+        valueFormatter: undefined,
+        formatter: (ps) => {
+            const b = bulan[ps[0]?.dataIndex ?? 0];
+            const baris = ps.map((p) => {
+                const v = p.value;
+                const teks = v === null || v === undefined ? 'tidak ada snapshot'
+                    : p.seriesIndex === 0 ? `${angka(v)}%${rp(b.rencana_triliun)}`
+                        : p.seriesIndex === 1 ? `${angka(v)}%${rp(b.realisasi_triliun)}` : `${angka(v)}% (proyeksi laju saat ini)`;
+                return `${p.marker}${p.seriesName} <b>${teks}</b>`;
+            });
+            return [`<b>${ps[0]?.axisValue ?? ''}</b>${b.pagu_triliun ? ` · pagu Rp ${angka(b.pagu_triliun, b.pagu_triliun < 1 ? 3 : 1)} T` : ''}`, ...baris].join('<br/>');
+        },
+    };
     if (proyeksi) {
         const data = bulan.map((b) => (b.bulan === proyeksi.bulan_awal ? proyeksi.nilai_awal : b.bulan === 12 ? proyeksi.desember : null));
         opsi.series.push({
             name: 'Proyeksi realisasi', type: 'line', data, connectNulls: true, symbol: (v, p) => (p.dataIndex === 11 ? 'circle' : 'none'), symbolSize: 8,
             lineStyle: { width: 2, type: [4, 4], color: WARNA.seri1, opacity: 0.8 }, itemStyle: { color: '#fff', borderColor: WARNA.seri1, borderWidth: 2 },
             label: { show: true, position: 'top', formatter: (p) => (p.dataIndex === 11 ? `${angka(p.value)}%` : ''), color: WARNA.seri1, fontSize: 11, fontWeight: 700 },
-            tooltip: { valueFormatter: (v) => (v === null || v === undefined ? '–' : `${angka(v)}% (proyeksi laju saat ini)`) },
         });
     }
     return opsi;

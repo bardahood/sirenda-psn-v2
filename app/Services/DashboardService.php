@@ -75,6 +75,21 @@ class DashboardService
         });
     }
 
+    /**
+     * Nilai investasi satu baris snapshot untuk K2, komposisi skema, dan agregat investasi Ikhtisar
+     * (config investasi.k2_sumber): Σ Indikasi Pendanaan per sumber dana (sama dengan SIRENDA) atau Nilai Investasi.
+     */
+    public static function investasiRp(object $r): float
+    {
+        $cfg = config('psn_dashboard.investasi');
+        if (($cfg['k2_sumber'] ?? 'nilai_investasi') !== 'indikasi') {
+            return (float) $r->nilai_investasi_rp;
+        }
+
+        return $r->indikasi_pendanaan_rp !== null ? (float) $r->indikasi_pendanaan_rp
+            : (($cfg['k2_cadangan_nilai_investasi'] ?? false) ? (float) $r->nilai_investasi_rp : 0.0);
+    }
+
     protected function ringkasKpi(Collection $rows): array
     {
         $aktif = $rows->where('is_aktif', true);
@@ -84,7 +99,7 @@ class DashboardService
             // K1: seluruh PSN tercatat pada cut-off (termasuk "Keluar dari PSN"); K2-K4 & panel tetap PSN aktif.
             'K1' => (float) $rows->count(),
             'K1_aktif' => (float) $aktif->count(),
-            'K2' => round($aktif->sum(fn ($r) => (float) $r->nilai_investasi_rp) / 1e12, 1),
+            'K2' => round($aktif->sum(fn ($r) => self::investasiRp($r)) / 1e12, 1),
             'K3' => $k3,
             'K3_n' => $n,
             'K4' => (float) $aktif->where('is_kritis', true)->count(),
@@ -195,7 +210,7 @@ class DashboardService
                 0 => 'TANPA', 1 => $s[0], default => 'CAMPURAN'
             };
             $k = $kelompok->has($k) ? $k : 'LAINNYA';
-            $kelompok[$k] = ['investasi_triliun' => $kelompok[$k]['investasi_triliun'] + (float) $r->nilai_investasi_rp / 1e12, 'jumlah' => $kelompok[$k]['jumlah'] + 1] + $kelompok[$k];
+            $kelompok[$k] = ['investasi_triliun' => $kelompok[$k]['investasi_triliun'] + self::investasiRp($r) / 1e12, 'jumlah' => $kelompok[$k]['jumlah'] + 1] + $kelompok[$k];
         }
         $total = $kelompok->sum('investasi_triliun');
 
@@ -219,7 +234,7 @@ class DashboardService
 
         foreach ($rows as $r) {
             foreach (array_unique(array_map(fn ($id) => $skema[$id] ?? 'LAINNYA', (array) $r->sumber_dana_id)) as $s) {
-                $hasil[$s] = ['investasi_triliun' => $hasil[$s]['investasi_triliun'] + (float) $r->nilai_investasi_rp / 1e12, 'jumlah' => $hasil[$s]['jumlah'] + 1] + $hasil[$s];
+                $hasil[$s] = ['investasi_triliun' => $hasil[$s]['investasi_triliun'] + self::investasiRp($r) / 1e12, 'jumlah' => $hasil[$s]['jumlah'] + 1] + $hasil[$s];
             }
         }
 

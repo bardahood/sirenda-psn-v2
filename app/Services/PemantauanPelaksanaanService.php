@@ -24,7 +24,7 @@ class PemantauanPelaksanaanService
 
     public function ringkasan(PeriodeCutoff $c, FilterGlobal $f): array
     {
-        return $this->dashboard->cacheIkhtisar('pelaksanaan.v1', $c, $f, function () use ($c, $f) {
+        return $this->dashboard->cacheIkhtisar('pelaksanaan.v2', $c, $f, function () use ($c, $f) {
             $aktif = $this->dashboard->baris($c, $f)->where('is_aktif', true)->values();
             $nama = DB::table('psn')->whereIn('id', $aktif->pluck('psn_id'))->pluck('nama', 'id');
             $aktif->each(fn ($r) => $r->setAttribute('nama_psn', (string) ($nama[$r->psn_id] ?? '')));
@@ -41,7 +41,8 @@ class PemantauanPelaksanaanService
                 'kepatuhan' => $this->kepatuhan($aktif),
                 'hambatan' => $this->hambatan($isu, $aktif->where('is_kritis', true)->pluck('psn_id')->flip()->all()),
                 'pergerakan' => $this->pergerakan($aktif, $sebelum, $p?->kode),
-                'batas' => ['kepatuhan' => config('psn_dashboard.pelaksanaan.kepatuhan_top_n')],
+                'batas' => ['kepatuhan' => config('psn_dashboard.pelaksanaan.kepatuhan_top_n'), 'tanpa_data_hari' => config('psn_dashboard.status_progres.tanpa_data_hari'),
+                    'cutoff' => $c->tanggal_cutoff->format('d/m/Y')],
             ];
         });
     }
@@ -112,34 +113,56 @@ class PemantauanPelaksanaanService
         return $rows->isEmpty() ? [null, 0] : [round($rows->avg($kolom), 1), $rows->count()];
     }
 
-    // ------------------------------------------------------------------ 2. Kurva S + proyeksi
+    // ------------------------------------------------------------------ 2. Kurva S anggaran + proyeksi
 
     /**
-     * Rencana vs realisasi kumulatif per cut-off tahun berjalan (sama dengan P5), ditambah proyeksi
-     * realisasi Desember: nilai terakhir + laju rata-rata per bulan x sisa bulan (maks. 100).
+     * Kurva S Realisasi Anggaran: per cut-off terbit tahun berjalan, Σ target anggaran (rencana) dan Σ realisasi
+     * anggaran kumulatif PSN aktif berpagu, dalam % terhadap Σ pagu tahunan PSN yang sama (nilai Rp ikut dikirim).
+     * Proyeksi realisasi Desember: nilai terakhir + laju rata-rata per bulan x sisa bulan (maks. 100).
      */
     protected function kurva(PeriodeCutoff $c, FilterGlobal $f): array
     {
-        $tren = $this->dashboard->tren($c, $f);
-        $titik = collect($tren['bulan'])->filter(fn ($b) => $b['realisasi_persen'] !== null && $b['rencana_persen'] !== null)->values();
-
-        $proyeksi = function (string $k) use ($titik) {
-            if ($titik->isEmpty()) {
-                return null;
+        $tahun = $c->tanggal_cutoff->year;
+        $bulan = array_fill(1, 12, ['rencana_persen' => null, 'realisasi_persen' => null, 'rencana_triliun' => null, 'realisasi_triliun' => null, 'pagu_triliun' => null, 'cutoff' => null]);
+        $cutoffs = PeriodeCutoff::where('status', 'TERBIT')->whereYear('tanggal_cutoff', $tahun)
+            ->where('tanggal_cutoff', '<=', $c->tanggal_cutoff)->orderBy('tanggal_cutoff')->get();
+        $psnBerpagu = 0;
+        foreach ($cutoffs as $p) {
+            $rows = $this->dashboard->baris($p, $f)
+                ->where('is_aktif', true)->filter(fn ($r) => (float) $r->pagu_rp > 0);
+            $pagu = $rows->sum(fn ($r) => (float) $r->pagu_rp);
+            if ($pagu <= 0) {
+                continue;
             }
+            $rencana = $rows->whereNotNull('rencana_anggaran_rp')->isEmpty() ? null : $rows->sum(fn ($r) => (float) $r->rencana_anggaran_rp);
+            $realisasi = $rows->whereNotNull('realisasi_anggaran_rp')->isEmpty() ? null : $rows->sum(fn ($r) => (float) $r->realisasi_anggaran_rp);
+            $bulan[$p->tanggal_cutoff->month] = [
+                'rencana_persen' => $rencana === null ? null : round(min(100, $rencana / $pagu * 100), 1),
+                'realisasi_persen' => $realisasi === null ? null : round(min(100, $realisasi / $pagu * 100), 1),
+                'rencana_triliun' => $rencana === null ? null : round($rencana / 1e12, 3),
+                'realisasi_triliun' => $realisasi === null ? null : round($realisasi / 1e12, 3),
+                'pagu_triliun' => round($pagu / 1e12, 3), 'cutoff' => $p->kode,
+            ];
+            $p->id === $c->id && $psnBerpagu = $rows->count();
+        }
+        $bulan = collect($bulan)->map(fn ($v, $m) => ['bulan' => $m] + $v)->values();
+        $titik = $bulan->filter(fn ($b) => $b['realisasi_persen'] !== null)->values();
+
+        $proyeksi = null;
+        if ($titik->isNotEmpty()) {
             $akhir = $titik->last();
             $laju = $titik->count() >= 2
-                ? ($akhir[$k] - $titik->first()[$k]) / max(1, $akhir['bulan'] - $titik->first()['bulan'])
-                : $akhir[$k] / max(1, $akhir['bulan']);
+                ? ($akhir['realisasi_persen'] - $titik->first()['realisasi_persen']) / max(1, $akhir['bulan'] - $titik->first()['bulan'])
+                : $akhir['realisasi_persen'] / max(1, $akhir['bulan']);
+            $proyeksi = ['bulan_awal' => $akhir['bulan'], 'nilai_awal' => $akhir['realisasi_persen'], 'desember' => round(min(100, max(0, $akhir['realisasi_persen'] + $laju * (12 - $akhir['bulan']))), 1)];
+        }
+        $kini = $bulan->firstWhere('bulan', $c->tanggal_cutoff->month);
 
-            return ['bulan_awal' => $akhir['bulan'], 'nilai_awal' => $akhir[$k], 'desember' => round(min(100, max(0, $akhir[$k] + $laju * (12 - $akhir['bulan']))), 1)];
-        };
-        $akhir = $titik->last();
-
-        return $tren + [
-            'proyeksi' => $proyeksi('realisasi_persen'),
-            'rencana_terakhir' => $akhir['rencana_persen'] ?? null,
-            'titik' => $titik->count(),
+        return [
+            'tahun' => $tahun, 'bulan' => $bulan->all(), 'proyeksi' => $proyeksi, 'titik' => $titik->count(),
+            'rencana_terakhir' => $titik->last()['rencana_persen'] ?? null,
+            'psn_berpagu' => $psnBerpagu, 'pagu_triliun' => $kini['pagu_triliun'] ?? null,
+            'realisasi_triliun' => $kini['realisasi_triliun'] ?? null, 'rencana_triliun' => $kini['rencana_triliun'] ?? null,
         ];
     }
 
@@ -224,24 +247,34 @@ class PemantauanPelaksanaanService
 
     // ------------------------------------------------------------------ 5. Matriks klaster x status
 
+    /**
+     * Semua 14 klaster resmi (termasuk yang 0 PSN pada filter ini), urut jumlah menurun lalu nama.
+     * PSN berklaster di luar daftar resmi (perlu dikoreksi di SIRENDA) dikumpulkan di baris terakhir bila ada.
+     */
     protected function matriks(Collection $aktif): array
     {
-        $nama = DB::table('ref_klaster')->pluck('nama', 'id');
+        $ref = DB::table('ref_klaster')->get(['id', 'kode', 'nama']);
+        $resmi = $ref->whereIn('kode', config('psn_dashboard.klaster_resmi'))->pluck('nama', 'id');
         $status = array_map(fn ($s) => $s->value, StatusProgres::cases());
-        $baris = DashboardService::urutDeterministik($aktif->groupBy(fn ($r) => $r->klaster_id ?? 0)->map(fn ($g, $id) => [
-            'id' => $id ?: null, 'label' => $nama[$id] ?? 'Tanpa klaster', 'jumlah' => $g->count(),
-            'sel' => collect($status)->mapWithKeys(fn ($s) => [$s => $g->where('status_progres', $s)->count()])->all(),
-        ]));
+        $sel = fn (Collection $g) => collect($status)->mapWithKeys(fn ($s) => [$s => $g->where('status_progres', $s)->count()])->all();
+        $perKlaster = $aktif->groupBy(fn ($r) => (int) $r->klaster_id);
 
+        $baris = DashboardService::urutDeterministik($resmi->map(fn ($nama, $id) => [
+            'id' => $id, 'label' => $nama, 'jumlah' => ($perKlaster[$id] ?? collect())->count(), 'sel' => $sel($perKlaster[$id] ?? collect()),
+        ])->values());
         $top = config('psn_dashboard.pelaksanaan.matriks_top_n');
-        $hasil = $baris->take($top)->values();
-        if ($baris->count() > $top) {
-            $sisa = $baris->slice($top);
+        $hasil = $top ? $baris->take($top)->values() : $baris;
+        $sisa = $top ? $baris->slice($top) : collect();
+        $luar = $aktif->reject(fn ($r) => $resmi->has((int) $r->klaster_id));
+        if ($sisa->isNotEmpty()) {
             $hasil->push(['id' => null, 'label' => 'Lainnya ('.$sisa->count().' klaster)', 'jumlah' => $sisa->sum('jumlah'),
                 'sel' => collect($status)->mapWithKeys(fn ($s) => [$s => $sisa->sum(fn ($x) => $x['sel'][$s])])->all()]);
         }
+        if ($luar->isNotEmpty()) {
+            $hasil->push(['id' => null, 'label' => 'Klaster belum sesuai di SIRENDA', 'jumlah' => $luar->count(), 'sel' => $sel($luar), 'koreksi' => true]);
+        }
 
-        return ['status' => $status, 'baris' => $hasil->all(),
+        return ['status' => $status, 'baris' => $hasil->values()->all(),
             'total' => collect($status)->mapWithKeys(fn ($s) => [$s => $aktif->where('status_progres', $s)->count()])->all()];
     }
 
@@ -259,8 +292,9 @@ class PemantauanPelaksanaanService
             $hasil[] = ['slug' => $slug, 'label' => $kl['label'], 'jumlah' => $psn->count(), 'melapor' => $melapor,
                 'persen' => round($melapor / $psn->count() * 100, 1)];
         }
-        // Terendah dulu; seri: PSN terbanyak dulu, lalu nama.
-        usort($hasil, fn ($a, $b) => [$a['persen'], $b['jumlah'], $a['label']] <=> [$b['persen'], $a['jumlah'], $b['label']]);
+        // K/L dengan PSN terbanyak dulu (jumlah menurun, nama menaik): urutan "terendah dulu" membuat baris teratas
+        // seluruhnya 0% bila banyak K/L belum melapor. Jumlah K/L yang belum melapor tetap disebut di subjudul.
+        usort($hasil, fn ($a, $b) => [$b['jumlah'], $a['label']] <=> [$a['jumlah'], $b['label']]);
         $melapor = $aktif->where('status_progres', '<>', StatusProgres::TanpaData->value)->count();
 
         return ['kl' => $hasil, 'jumlah_kl' => count($hasil), 'nol' => count(array_filter($hasil, fn ($x) => $x['melapor'] === 0)),

@@ -146,7 +146,9 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
         get teksKurva() {
             const k = this.pl?.kurva;
             if (!k) return '';
-            return k.proyeksi ? `Proyeksi realisasi Desember ${angka(k.proyeksi.desember)}% dengan laju saat ini · ${angka(this.pl.kpi.nilai.berdata, 0)} PSN berdata` : `Belum ada data progres ${k.tahun}`;
+            if (!k.proyeksi) return `Belum ada data realisasi anggaran ${k.tahun}`;
+            const t = (v) => `Rp ${angka(v, v < 1 ? 3 : 1)} T`;
+            return `Realisasi ${k.realisasi_triliun !== null ? t(k.realisasi_triliun) : '–'} dari pagu ${t(k.pagu_triliun ?? 0)} · ${angka(k.psn_berpagu, 0)} PSN berpagu · proyeksi Desember ${angka(k.proyeksi.desember)}%`;
         },
         get teksKuadran() {
             const q = this.pl?.kuadran;
@@ -175,7 +177,8 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
         get teksKepatuhan() {
             const k = this.pl?.kepatuhan;
             if (!k) return '';
-            return `Terendah dulu · ${k.nol} dari ${k.jumlah_kl} K/L belum melaporkan satu PSN pun · klik untuk memfilter`;
+            const b = this.pl?.batas ?? {};
+            return `Melapor = ada pembaruan ≤ ${b.tanpa_data_hari ?? 35} hari sebelum cut-off ${b.cutoff ?? ''} · ${k.nol} dari ${k.jumlah_kl} K/L belum melapor · K/L dengan PSN terbanyak dulu`;
         },
         get hambatanBaris() {
             const h = this.pl?.hambatan;
@@ -323,7 +326,7 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
             const d = this.d;
             switch (kode) {
                 case 'KPI': return d.kpi.map((k) => ({ indikator: `${k.kode} ${this.kamus[k.kode].nama}`, nilai: k.nilai, sebelumnya: k.sebelumnya, delta: k.delta.nilai, satuan_delta: k.delta.satuan }));
-                case 'PL_KURVA': return d.pelaksanaan.kurva.bulan.map((r) => ({ tahun: d.pelaksanaan.kurva.tahun, bulan: r.bulan, cutoff: r.cutoff, rencana_persen: r.rencana_persen, realisasi_persen: r.realisasi_persen }))
+                case 'PL_KURVA': return d.pelaksanaan.kurva.bulan.map((r) => ({ tahun: d.pelaksanaan.kurva.tahun, bulan: r.bulan, cutoff: r.cutoff, pagu_triliun: r.pagu_triliun, target_anggaran_triliun: r.rencana_triliun, realisasi_anggaran_triliun: r.realisasi_triliun, target_persen_pagu: r.rencana_persen, realisasi_persen_pagu: r.realisasi_persen }))
                     .concat(d.pelaksanaan.kurva.proyeksi ? [{ tahun: d.pelaksanaan.kurva.tahun, bulan: 12, cutoff: 'proyeksi', rencana_persen: '', realisasi_persen: d.pelaksanaan.kurva.proyeksi.desember }] : []);
                 case 'PL_KUADRAN': return d.pelaksanaan.kuadran.titik.map((r) => ({ psn: r.nama, penanggung_jawab: r.pj, deviasi_pp: r.deviasi_pp, investasi_rp_triliun: r.investasi_triliun, isu_terbuka: r.isu, status: this.labelStatus(r.status) }));
                 case 'PL_PERHATIAN': return d.pelaksanaan.perhatian.map((r, i) => ({ peringkat: i + 1, psn: r.nama, penanggung_jawab: r.pj, skor: r.skor, status: this.labelStatus(r.status), investasi_rp_triliun: r.investasi_triliun, rencana_persen: r.rencana_persen, realisasi_persen: r.realisasi_persen, isu_terbuka: r.isu, alasan: r.alasan.map((a) => a.label).join(', ') }));

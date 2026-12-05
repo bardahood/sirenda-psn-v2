@@ -56,12 +56,12 @@
             <fieldset class="kartu min-w-0" @disabled(! $bolehIsi)>
                 <legend class="sr-only">Progres dan anggaran KP/RO</legend>
                 <h3 class="judul-panel">A. Progres Fisik & Anggaran KP/RO — {{ $namaBulan }}</h3>
-                <p class="label mb-3">Rencana dan realisasi progres fisik diisi kumulatif s.d. akhir bulan (%). Realisasi anggaran diisi untuk bulan ini saja (Rp); kumulatif dihitung otomatis.</p>
+                <p class="label mb-3">Rencana dan realisasi progres fisik diisi kumulatif s.d. akhir bulan (%). Realisasi anggaran juga diisi kumulatif s.d. akhir bulan (Rp), sama dengan form SIRENDA.</p>
                 @if ($ro)
                     <div class="overflow-x-auto">
                         <table class="w-full min-w-[1100px] text-left text-isi">
                             <thead class="border-b border-slate-200 text-label text-slate-600">
-                                <tr><th class="py-2 pr-3">KP/RO</th><th class="w-24 py-2 pr-3">Rencana (%)</th><th class="w-28 py-2 pr-3">Realisasi (%)</th><th class="w-44 py-2 pr-3">Realisasi anggaran bulan ini (Rp)</th><th class="py-2 pr-3">Permasalahan</th><th class="w-52 py-2">Bukti dukung</th></tr>
+                                <tr><th class="py-2 pr-3">KP/RO</th><th class="w-24 py-2 pr-3">Rencana (%)</th><th class="w-28 py-2 pr-3">Realisasi (%)</th><th class="w-44 py-2 pr-3">Realisasi anggaran s.d. bulan ini (Rp)</th><th class="py-2 pr-3">Permasalahan</th><th class="w-52 py-2">Bukti dukung</th></tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 align-top">
                                 @foreach ($ro as $k)
@@ -77,7 +77,7 @@
                                             <p class="label mt-1">{{ $k['bulan_lalu'] ? 'Bulan '.$k['bulan_lalu'].': '.$pct($k['realisasi_lalu']) : 'Belum ada laporan sebelumnya' }}</p>
                                         </td>
                                         <td class="py-2 pr-3">
-                                            <input type="number" step="1" min="0" name="{{ $n }}[realisasi_anggaran_rp]" value="{{ old("ro.{$k['id']}.realisasi_anggaran_rp", $k['realisasi_anggaran_rp'] !== null ? (int) $k['realisasi_anggaran_rp'] : null) }}" class="{{ $inp }}" aria-label="Realisasi anggaran bulan ini {{ $k['nama'] }}">
+                                            <input type="number" step="1" min="0" name="{{ $n }}[realisasi_anggaran_rp]" value="{{ old("ro.{$k['id']}.realisasi_anggaran_rp", $k['realisasi_anggaran_rp'] !== null ? (int) $k['realisasi_anggaran_rp'] : null) }}" class="{{ $inp }}" aria-label="Realisasi anggaran kumulatif s.d. bulan ini {{ $k['nama'] }}">
                                             <p class="label mt-1">s.d. bulan lalu {{ $rp($k['anggaran_sd_bulan_lalu']) }}</p>
                                         </td>
                                         <td class="py-2 pr-3"><textarea name="{{ $n }}[permasalahan]" rows="2" maxlength="2000" class="{{ $inp }}" aria-label="Permasalahan {{ $k['nama'] }}">{{ old("ro.{$k['id']}.permasalahan", $k['permasalahan']) }}</textarea></td>

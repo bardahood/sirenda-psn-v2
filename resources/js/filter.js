@@ -1,5 +1,5 @@
 // Filter global: disimpan di query string (tautan dapat dibagikan) dan berlaku lintas halaman.
-export const MULTI = ['psn', 'kl', 'prov', 'klaster', 'dit', 'thn', 'status', 'dana'];
+export const MULTI = ['psn', 'kl', 'prov', 'klaster', 'dit', 'thn', 'stat', 'status', 'dana'];
 export const TUNGGAL = ['periode', 'sumber', 'kat'];
 
 export function bacaUrl(search = window.location.search) {

@@ -47,7 +47,7 @@ class Peks3KeluarService
         $b = (int) $t->periode_ke;
         $tahun = $this->tahunPeks3($tabel, $kolomInduk, (int) $m[2], (int) $t->tahun);
         $nilai = ["target_persen_{$b}" => $this->num($t->target_persen), "realisasi_persen_{$b}" => $this->num($t->realisasi_persen),
-            "realisasi_anggaran_{$b}" => $this->num($t->realisasi_anggaran_rp)];
+            "realisasi_anggaran_{$b}" => $this->jutaan($t->realisasi_anggaran_rp)]; // SIRENDA: juta Rupiah
         $kunci = "ro:{$k->legacy_ref}:{$t->tahun}:{$b}";
         $baris = $this->baris($tabel, [$kolomInduk => (int) $m[2], 'tahun' => $tahun]);
 
@@ -462,6 +462,14 @@ class Peks3KeluarService
         }
 
         return $this->cermin;
+    }
+
+    /** Rupiah -> juta Rupiah (satuan kolom anggaran rincian KP/RO di SIRENDA). */
+    protected function jutaan($v): ?float
+    {
+        $n = $this->num($v);
+
+        return $n === null || ! config('psn_dashboard.legacy.anggaran_detil_juta', true) ? $n : round($n / 1e6, 6);
     }
 
     protected function num($v): ?float

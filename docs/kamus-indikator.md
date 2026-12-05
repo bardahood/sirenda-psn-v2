@@ -36,7 +36,7 @@ Status selalu ditampilkan sebagai badge berlabel, tidak pernah warna saja.
 | Kode | Nama | Rumus | Sumber | Δ |
 |---|---|---|---|---|
 | K1 | Total PSN | COUNT seluruh PSN tercatat pada cut-off (RKP dan Permenko, termasuk yang berstatus Keluar PSN) sesuai filter; rincian `aktif` (`ref_status_psn.is_aktif`) dan `keluar` ditampilkan di keterangan kartu. Indikator lain tetap hanya menghitung PSN aktif | `snapshot_psn` (semua baris), `snapshot_psn.is_aktif` | % (naik = hijau) |
-| K2 | Total Investasi | Σ `nilai_investasi_rp` PSN aktif, tanpa `investasi_anomali`, dalam Rp triliun 1 desimal | `snapshot_psn.nilai_investasi_rp` | % |
+| K2 | Total Investasi | Σ Indikasi Pendanaan per sumber dana (SIRENDA `psn_pendanaan.nilai`) PSN aktif, dalam Rp triliun 1 desimal; PSN yang belum merinci indikasi belum terhitung (`investasi.k2_sumber = indikasi`; pilihan `nilai_investasi` memakai Σ `nilai_investasi_rp` tanpa `investasi_anomali`) | `snapshot_psn.indikasi_pendanaan_rp` | % |
 | K3 | Progres Fisik Rata-rata | tertimbang: Σ(progres × investasi) ÷ Σ investasi; sederhana: rata-rata progres (`k3_metode`) | `snapshot_psn.progres_realisasi_persen` | pp |
 | K4 | Risiko Kritis | COUNT PSN dengan status Terlambat ATAU risiko residual ≥ Tinggi | `snapshot_psn.is_kritis` | % (**turun = hijau**) |
 
@@ -46,7 +46,7 @@ Status selalu ditampilkan sebagai badge berlabel, tidak pernah warna saja.
 |---|---|---|---|
 | P1 | Distribusi Klaster | COUNT PSN per klaster; 8 teratas (`p1_top_n`) + "Lainnya" | `snapshot_psn.klaster_id` |
 | P2 | Progres Fisik vs Target | realisasi tertimbang vs rencana s.d. bulan cut-off | `snapshot_psn` |
-| P3 | Realisasi Anggaran | Σ realisasi ÷ Σ pagu tahun berjalan. Per KP/RO: realisasi bulanan hasil pengisian yang sudah dilaporkan (Σ s.d. bulan cut-off) diutamakan; bila tidak ada, nilai TAHUNAN, lalu TRIWULAN data lama | `snapshot_psn.pagu_rp`, `realisasi_anggaran_rp` |
+| P3 | Realisasi Anggaran | Σ realisasi ÷ Σ pagu tahun berjalan. Per KP/RO: isian bulanan yang sudah dilaporkan diutamakan; Target/Realisasi Anggaran bulanan di form SIRENDA bersifat kumulatif, jadi dipakai isian bulan terakhir s.d. cut-off (`snapshot.anggaran_bulanan_kumulatif`); bila tidak ada, nilai TAHUNAN, lalu TRIWULAN. Pagu = target anggaran tahunan, atau target anggaran kumulatif terbesar bila tahunan kosong | `snapshot_psn.pagu_rp`, `realisasi_anggaran_rp` |
 | P4 | RO Tercapai | COUNT RO tercapai ÷ COUNT RO tahun berjalan | `snapshot_kegiatan.is_tercapai` |
 | P5 | Tren Bulanan | rencana vs realisasi kumulatif Jan–Des per cut-off terbit | `snapshot_psn` lintas cut-off |
 | P6 | Sumber Pendanaan | Σ investasi per skema (APBN, APBD, KPBU, Lainnya); PSN multi-sumber tanpa rincian nilai dihitung penuh di tiap skema, dan ini dijelaskan di tooltip | `psn_sumber_dana`, `skema_dana` |
@@ -77,11 +77,11 @@ Tampilan pengambilan keputusan pimpinan atas PSN aktif. Endpoint `GET /api/v1/da
 | PL_SERAPAN | Serapan Anggaran | Σ realisasi anggaran ÷ Σ pagu tahun berjalan (sama dengan P3). Δ pp | `snapshot_psn` |
 | PL_KRITIS | PSN Kritis | sama dengan K4. Δ % (turun = hijau) | `snapshot_psn.is_kritis` |
 | PL_CAKUPAN | Cakupan Pelaporan | PSN aktif berstatus selain TANPA_DATA ÷ PSN aktif × 100. Δ pp | `snapshot_psn.status_progres` |
-| PL_KURVA | Kurva S Portofolio | P5 + proyeksi realisasi Desember = realisasi terakhir + (realisasi terakhir − realisasi pertama) ÷ selisih bulan × sisa bulan, dibatasi 0–100. Satu titik: realisasi ÷ bulan sebagai laju | `snapshot_psn` lintas cut-off |
+| PL_KURVA | Kurva S Realisasi Anggaran | Per cut-off terbit tahun berjalan: Σ `rencana_anggaran_rp` (Target Anggaran kumulatif s.d. bulan) dan Σ `realisasi_anggaran_rp` PSN aktif dengan `pagu_rp` > 0, dibagi Σ `pagu_rp` PSN yang sama (%); nilai Rp di tooltip. Proyeksi realisasi Desember = realisasi terakhir + (realisasi terakhir − realisasi pertama) ÷ selisih bulan × sisa bulan, dibatasi 0–100. Satu titik: realisasi ÷ bulan sebagai laju | `snapshot_psn` lintas cut-off |
 | PL_KUADRAN | Peta Prioritas | titik = PSN aktif dengan `deviasi_pp` dan investasi > 0; x = deviasi, y = investasi (log), ukuran = isu terbuka; garis x = `on_track_min_deviasi`, garis y = median investasi titik. "Besar dan tertinggal" = deviasi ≤ ambang dan investasi ≥ median | `snapshot_psn`, `isu` |
 | PL_PERHATIAN | Daftar Perhatian Pimpinan | skor = Σ bobot alasan (`pelaksanaan.prioritas.bobot`): status Terlambat/Berisiko/Tanpa data, risiko residual Sangat Tinggi/Tinggi, ada isu di KP/RO critical path, isu terbuka ≥ `isu_banyak_min`, ditambah bobot investasi × persentil investasi. Hanya PSN dengan ≥ 1 alasan selain investasi; 10 teratas, skor menurun lalu nama menaik. Penanggung jawab = `psn_kelembagaan` peran PENANGGUNG_JAWAB urutan pertama | `snapshot_psn`, `isu`, `psn_kelembagaan` |
 | PL_MATRIKS | Status per Klaster | COUNT PSN aktif per klaster × status; `matriks_top_n` klaster terbanyak, sisanya "Lainnya". Klik sel = filter klaster + status | `snapshot_psn` |
-| PL_KEPATUHAN | Kepatuhan Pelaporan per K/L | per K/L induk (filter `kl`): PSN aktif melapor ÷ PSN aktif K/L; PSN multi-K/L dihitung di tiap K/L. Urut persen menaik, jumlah PSN menurun, nama menaik | `snapshot_psn.unit_kerja_id` |
+| PL_KEPATUHAN | Kepatuhan Pelaporan per K/L | per K/L induk (filter `kl`): PSN aktif melapor ÷ PSN aktif K/L; PSN multi-K/L dihitung di tiap K/L. Melapor = ada pembaruan ≤ `tanpa_data_hari` (35) hari sebelum tanggal cut-off. Urut jumlah PSN menurun, nama menaik | `snapshot_psn.unit_kerja_id` |
 | PL_HAMBATAN | Hambatan Utama | isu status ≠ SELESAI milik PSN aktif terfilter, dikategorikan dengan pola `pelaksanaan.kategori_isu` atas uraian + kebutuhan dukungan (pola pertama yang cocok; tidak cocok = Lainnya), dipisah pada PSN kritis (K4) dan PSN lain. **Dibaca dari register isu terkini**, tidak dibekukan per cut-off | `isu` |
 | PL_PERGERAKAN | Pergerakan Status | status progres tiap PSN aktif dibanding cut-off terbit sebelumnya: Membaik/Memburuk (On Track > Berisiko > Terlambat), Tetap, Mulai melapor (dari TANPA_DATA), Berhenti melapor (ke TANPA_DATA), Baru tercatat. Sorotan: memburuk lalu berhenti melapor, investasi terbesar dulu, `pergerakan_top_n` | `snapshot_psn` dua cut-off |
 
