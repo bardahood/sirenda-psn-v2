@@ -184,7 +184,7 @@ Kit pengirim: `docs/integrasi-peks3/kit-peks3/app/Console/Commands/KirimKeDashbo
    ```
    lalu `php artisan config:cache`.
 4. Uji koneksi: `php artisan dashboard:kirim --cek` → `Terhubung. {...}`.
-5. Kiriman awal (sekali): `php artisan dashboard:kirim --referensi`, lalu `php artisan dashboard:kirim --semua --rekonsiliasi`. Uji internal: 381 PSN ±75 detik.
+5. Kiriman awal (sekali): `php artisan dashboard:kirim --referensi`, lalu `php artisan dashboard:kirim --semua --rekonsiliasi`. Uji internal: 381 PSN ±75 detik. Di hosting bersama bisa jauh lebih lama; perintah menampilkan kemajuan per paket 20 PSN. Percepat dengan menjalankan sekali `docs/integrasi-peks3/indeks-peks3-psn_id.sql` di basis data PEKS3 (hanya menambah indeks `psn_id`/`monev_id`).
 6. Pasang cron (cPanel → Cron Jobs):
    ```
    * * * * *   cd /home/<akun>/<folder-sirenda> && php artisan dashboard:kirim >> /dev/null 2>&1

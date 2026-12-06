@@ -64,6 +64,9 @@ class KirimKeDashboard extends Command
 
     protected $kolom = [];
 
+    /** Cache Schema::hasTable: cek information_schema sekali per tabel, bukan sekali per PSN (lambat di hosting bersama). */
+    protected $ada = [];
+
     public function handle()
     {
         foreach (['url', 'client_id', 'rahasia'] as $k) {
@@ -125,7 +128,9 @@ class KirimKeDashboard extends Command
             return;
         }
         $hitung = [];
-        foreach (array_chunk($id, self::PAKET_PER_PERMINTAAN) as $kelompok) {
+        $kelompokSemua = array_chunk($id, self::PAKET_PER_PERMINTAAN);
+        $mulai = microtime(true);
+        foreach ($kelompokSemua as $ke => $kelompok) {
             $paket = array_map(function ($i) {
                 return $this->paket((int) $i);
             }, $kelompok);
@@ -135,6 +140,9 @@ class KirimKeDashboard extends Command
                 if ($h['hasil'] === 'DITOLAK') {
                     $this->warn("PSN {$h['psn_id']} ditolak: {$h['pesan']}");
                 }
+            }
+            if (count($kelompokSemua) > 1) {
+                $this->line(sprintf('  paket %d/%d terkirim (%d PSN, %.0f detik berjalan)', $ke + 1, count($kelompokSemua), min(count($id), ($ke + 1) * self::PAKET_PER_PERMINTAAN), microtime(true) - $mulai));
             }
         }
         $this->info(count($id).' PSN dikirim: '.json_encode($hitung));
@@ -148,13 +156,13 @@ class KirimKeDashboard extends Command
         }
         $tabel = [];
         foreach (self::TABEL_PSN as $t => $kunci) {
-            if (Schema::hasTable($t)) {
+            if ($this->ada($t)) {
                 $tabel[$t] = $this->baris(DB::table($t)->where($kunci, $id)->get());
             }
         }
         $monev = array_column($tabel['monev_header'] ?? [], 'id');
         foreach (self::TABEL_MONEV as $t) {
-            if (Schema::hasTable($t)) {
+            if ($this->ada($t)) {
                 $tabel[$t] = $monev ? $this->baris(DB::table($t)->whereIn('monev_id', $monev)->get()) : [];
             }
         }
@@ -167,7 +175,7 @@ class KirimKeDashboard extends Command
     {
         $id = [];
         foreach (self::TABEL_PSN as $t => $kunci) {
-            if (! Schema::hasTable($t) || ! ($w = $this->kolomWaktu($t))) {
+            if (! $this->ada($t) || ! ($w = $this->kolomWaktu($t))) {
                 continue;
             }
             $q = DB::table($t)->where(function ($q) use ($w, $sejak) {
@@ -178,7 +186,7 @@ class KirimKeDashboard extends Command
             $id = array_merge($id, $q->distinct()->pluck($kunci)->all());
         }
         foreach (self::TABEL_MONEV as $t) {
-            if (Schema::hasTable($t) && ($w = $this->kolomWaktu($t))) {
+            if ($this->ada($t) && ($w = $this->kolomWaktu($t))) {
                 $id = array_merge($id, DB::table($t)->join('monev_header', 'monev_header.id', '=', "{$t}.monev_id")
                     ->where(function ($q) use ($w, $sejak, $t) {
                         foreach ($w as $k) {
@@ -196,7 +204,7 @@ class KirimKeDashboard extends Command
     {
         $maks = null;
         foreach (array_merge(array_keys(self::TABEL_PSN), self::TABEL_MONEV) as $t) {
-            if (! Schema::hasTable($t)) {
+            if (! $this->ada($t)) {
                 continue;
             }
             foreach ($this->kolomWaktu($t) as $k) {
@@ -220,7 +228,7 @@ class KirimKeDashboard extends Command
     protected function kirimReferensi()
     {
         foreach (self::TABEL_REFERENSI as $t => $kunci) {
-            if (! Schema::hasTable($t)) {
+            if (! $this->ada($t)) {
                 continue;
             }
             $q = DB::table($t);
@@ -284,6 +292,15 @@ class KirimKeDashboard extends Command
         return array_map(function ($r) {
             return (array) $r;
         }, $rows instanceof Collection ? $rows->all() : (array) $rows);
+    }
+
+    protected function ada(string $t): bool
+    {
+        if (! isset($this->ada[$t])) {
+            $this->ada[$t] = Schema::hasTable($t);
+        }
+
+        return $this->ada[$t];
     }
 
     protected function kolomWaktu(string $t): array
