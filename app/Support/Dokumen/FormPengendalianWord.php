@@ -153,7 +153,7 @@ class FormPengendalianWord
         };
         $biaya = array_filter([
             $b['pembiayaan_target'] !== null || $b['pembiayaan_realisasi'] !== null
-                ? "SIRENDA (KP/RO tahun {$tahun}): pagu Rp ".($n($b['pembiayaan_target']) ?? '-').' miliar, realisasi Rp '.($n($b['pembiayaan_realisasi']) ?? '-').' miliar.' : null,
+                ? "SIRENDA (KP/RO tahun {$tahun}): target anggaran s.d. ".$d['cutoff']?->tanggal_cutoff->translatedFormat('j F Y').' Rp '.($n($b['pembiayaan_rencana']) ?? '-').' miliar dari pagu Rp '.($n($b['pembiayaan_target']) ?? '-').' miliar, realisasi Rp '.($n($b['pembiayaan_realisasi']) ?? '-').' miliar. Target akhir = A9.' : null,
             $d['a']['sumber_dana'] ? 'Sumber dana: '.implode(', ', $d['a']['sumber_dana']) : null,
         ]);
 
@@ -166,12 +166,16 @@ class FormPengendalianWord
         }
         $isiOutput($t);
         $this->tulis($this->sel($t, 'Pembiayaan', 2), [$n($b['pembiayaan_akhir'])]);
+        $this->tulis($this->sel($t, 'Pembiayaan', 3), [$n($b['pembiayaan_rencana'])]);
+        $this->tulis($this->sel($t, 'Pembiayaan', 4), [$n($b['pembiayaan_realisasi'])]);
         $this->tulis($this->sel($t, 'Pembiayaan', 5), $biaya, tambah: true);
 
         // B2.b PSN Non-Fisik.
         $t = self::TABEL['B2B'];
         $isiOutput($t);
         $this->tulis($this->sel($t, 'Pembiayaan', 2), [$n($b['pembiayaan_akhir'])]);
+        $this->tulis($this->sel($t, 'Pembiayaan', 3), [$n($b['pembiayaan_rencana'])]);
+        $this->tulis($this->sel($t, 'Pembiayaan', 4), [$n($b['pembiayaan_realisasi'])]);
         $this->tulis($this->sel($t, 'Pembiayaan', 5), $biaya, tambah: true);
         if ($b['regulasi_total']) {
             $this->tulis($this->sel($t, 'Regulasi', 2), [(string) $b['regulasi_total']]);

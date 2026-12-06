@@ -63,11 +63,14 @@ class FormPengendalianService
                 'output' => $psn->output,
             ],
             'tahapan' => $cfg['tahapan'][(string) $psn->statusPsn?->kode] ?? null,
+            'jenis_bawaan' => $cfg['jenis_per_klaster'][(string) $psn->klaster?->kode] ?? null,
             'b2' => [
                 'progres_rencana' => $snap?->progres_rencana_persen !== null ? (float) $snap->progres_rencana_persen : null,
                 'progres_realisasi' => $snap?->progres_realisasi_persen !== null ? (float) $snap->progres_realisasi_persen : null,
                 'pembiayaan_akhir' => $miliar($kebutuhan['nilai']),
                 'pembiayaan_target' => $miliar($snap?->pagu_rp),
+                // Target anggaran kumulatif s.d. cut-off (isian bulanan SIRENDA); bila kosong, pagu tahun berjalan.
+                'pembiayaan_rencana' => $miliar($snap?->rencana_anggaran_rp ?? $snap?->pagu_rp),
                 'pembiayaan_realisasi' => $miliar($snap?->realisasi_anggaran_rp),
                 'regulasi_total' => $regulasi->count(),
                 'regulasi_ditetapkan' => $regulasi->where('tahap', 'DITETAPKAN')->count(),

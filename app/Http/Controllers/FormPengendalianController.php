@@ -20,16 +20,20 @@ class FormPengendalianController extends Controller
         Gate::authorize('view', $psn);
         $q = $r->validate([
             'periode' => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
-            'jenis' => ['nullable', 'in:fisik,nonfisik'],
+            'jenis' => ['nullable', 'in:fisik,nonfisik,semua'],
             'format' => ['nullable', 'in:pdf,docx'],
         ]);
         $c = isset($q['periode'])
             ? PeriodeCutoff::where('kode', $q['periode'])->where('status', 'TERBIT')->firstOrFail()
             : $form->cutoffBawaan();
 
-        $data = $form->data($psn, $c) + [
+        $data = $form->data($psn, $c);
+        // Jenis PSN: pilihan pengguna; bila tidak dipilih, bawaan per klaster (config form_pengendalian.jenis_per_klaster).
+        $jenis = $q['jenis'] ?? $data['jenis_bawaan'];
+        $data += [
             'psn' => $psn,
-            'jenis' => $q['jenis'] ?? null,
+            'jenis' => $jenis === 'semua' ? null : $jenis,
+            'jenis_otomatis' => ! isset($q['jenis']) && $data['jenis_bawaan'] !== null,
             'pdf' => ($q['format'] ?? null) === 'pdf',
             'periodeOpsi' => PeriodeCutoff::where('status', 'TERBIT')->orderByDesc('tanggal_cutoff')->get(['kode', 'tanggal_cutoff']),
             'dicetak' => now(),

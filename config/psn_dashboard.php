@@ -306,6 +306,13 @@ return [
         'baris_lampiran' => 8,
         // B2 "Output utama": volume KP/RO dijumlahkan per satuan; satuan terbanyak dicetak, sisanya diringkas.
         'output_satuan_maks' => 6,
+        // A12 Jenis PSN bawaan per kode klaster (fisik = aset terbangun, nonfisik = layanan/program/kelembagaan).
+        // Klaster yang tidak tercantum: kedua versi B2/B3 dicetak. Pilihan di form (?jenis=) selalu diutamakan.
+        'jenis_per_klaster' => [
+            'R.2' => 'fisik', 'R.3' => 'fisik', 'R.4' => 'fisik', 'R.5' => 'fisik', 'R.6' => 'fisik', 'R.7' => 'fisik',
+            'R.8' => 'fisik', 'R.9' => 'fisik', 'R.10' => 'fisik', 'R.11' => 'fisik', 'R.12' => 'fisik',
+            'DP' => 'nonfisik', 'R.1' => 'nonfisik', 'R.13' => 'nonfisik',
+        ],
     ],
 
     // ETL dari SIRENDA lama (legacy:import).

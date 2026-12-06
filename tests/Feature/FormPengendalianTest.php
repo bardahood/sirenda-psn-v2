@@ -39,7 +39,7 @@ class FormPengendalianTest extends TestCase
         // Bawaan: cut-off akhir triwulan terakhir (September = TW III), bukan Oktober.
         $html = $this->get(route('proyek.form-pengendalian', $psn))->assertOk()->getContent();
         foreach (['Bendungan Uji Pengendalian', 'SDA.1-2026.1-01', 'JAWA BARAT', 'Kementerian PU (Uji)', 'Perpres 12/2025', '2028', '2.500.000.000.000',
-            'Tampungan 50 juta m3', 's.d. TW III 2026', 'posisi 30 September 2026', 'Selasa, 17 November 2026', 'Perpres Penlok' => false, 'Permen Juknis'] as $k => $v) {
+            'Tampungan 50 juta m3', 's.d. TW III 2026', 'posisi 30 September 2026', 'Selasa, 17 November 2026', 'Perpres Penlok' => false] as $k => $v) {
             is_string($k) ? $this->assertStringNotContainsString($k, $html) : $this->assertStringContainsString($v, $html);
         }
         $this->assertMatchesRegularExpression('/☒ Konstruksi/', $html);               // status PSN kode 3
@@ -48,7 +48,16 @@ class FormPengendalianTest extends TestCase
         $this->assertLessThan(strpos($html, 'Isu biasa'), strpos($html, 'Lahan genangan belum bebas'));
         $this->assertStringNotContainsString('Isu sudah selesai', $html);
         $this->assertStringContainsString('Percepatan konsinyasi (PIC: Kanwil BPN)', $html);
-        $this->assertStringContainsString('pagu Rp 120,00 miliar, realisasi Rp 80,00 miliar', $html);
+        $this->assertStringContainsString('target anggaran s.d. 30 September 2026 Rp 120,00 miliar dari pagu Rp 120,00 miliar, realisasi Rp 80,00 miliar', $html);
+        // Kolom target & realisasi kumulatif baris Pembiayaan terisi (Rp miliar).
+        $this->assertMatchesRegularExpression('/Pembiayaan \(penyerapan\).*?>\s*120,00\s*<.*?>\s*80,00\s*</s', $html);
+        // Jenis PSN bawaan dari klaster (R.6 = fisik): hanya B2.a; pilihan "semua" mencetak kedua versi.
+        $this->assertStringContainsString('Dipilih otomatis dari klaster', $html);
+        $this->assertStringNotContainsString('B2.b PSN Non-Fisik', $html);
+        $semua = $this->get(route('proyek.form-pengendalian', [$psn, 'jenis' => 'semua']))->assertOk()->getContent();
+        $this->assertStringContainsString('B2.a PSN Fisik', $semua);
+        $this->assertStringContainsString('B2.b PSN Non-Fisik', $semua);
+        $this->assertStringContainsString('Permen Juknis', $semua);   // regulasi belum ditetapkan (B2.b)
 
         // Jenis fisik: hanya B2.a/B3.a.
         $fisik = $this->get(route('proyek.form-pengendalian', [$psn, 'jenis' => 'fisik']))->assertOk()->getContent();

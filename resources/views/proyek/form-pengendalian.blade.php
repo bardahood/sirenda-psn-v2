@@ -89,7 +89,7 @@
                 </select></label>
             <label>Jenis PSN
                 <select name="jenis">
-                    <option value="">Belum ditentukan (cetak kedua versi)</option>
+                    <option value="semua" @selected($jenis === null)>Belum ditentukan (cetak kedua versi)</option>
                     <option value="fisik" @selected($jenis === 'fisik')>Fisik</option>
                     <option value="nonfisik" @selected($jenis === 'nonfisik')>Non-Fisik</option>
                 </select></label>
@@ -97,8 +97,8 @@
         </form>
         <span style="flex:1"></span>
         <button type="button" x-data @click="window.print()">Cetak</button>
-        <a href="{{ route('proyek.form-pengendalian', ['psn' => $psn, 'periode' => $cutoff?->kode, 'jenis' => $jenis, 'format' => 'docx']) }}" title="Form Word resmi yang sudah terisi; dapat dilengkapi PIC di Microsoft Word">Unduh Word</a>
-        <a href="{{ route('proyek.form-pengendalian', ['psn' => $psn, 'periode' => $cutoff?->kode, 'jenis' => $jenis, 'format' => 'pdf']) }}">Unduh PDF</a>
+        <a href="{{ route('proyek.form-pengendalian', ['psn' => $psn, 'periode' => $cutoff?->kode, 'jenis' => $jenis ?? 'semua', 'format' => 'docx']) }}" title="Form Word resmi yang sudah terisi; dapat dilengkapi PIC di Microsoft Word">Unduh Word</a>
+        <a href="{{ route('proyek.form-pengendalian', ['psn' => $psn, 'periode' => $cutoff?->kode, 'jenis' => $jenis ?? 'semua', 'format' => 'pdf']) }}">Unduh PDF</a>
     </div>
 @endunless
 
@@ -144,7 +144,8 @@
         <tr><td class="no">A11</td><td class="komponen">Output akhir <span class="hint">(misal fisik: 100 km, 220 MW, 1.000 ha; non-fisik: jumlah penerima manfaat, unit layanan, lembaga terbentuk)</span></td><td class="auto">{!! nl2br(e($a['output'] ?? '')) !!}</td></tr>
         <tr><td class="no">A12</td><td class="komponen">Jenis PSN</td>
             <td><div>{{ $kotak($jenis === 'fisik') }} <b>Fisik</b> (output berupa aset terbangun) → isi B2.a dan B3.a</div>
-                <div>{{ $kotak($jenis === 'nonfisik') }} <b>Non-Fisik</b> (output berupa layanan, program, kelembagaan, regulasi, atau data) → isi B2.b dan B3.b</div></td></tr>
+                <div>{{ $kotak($jenis === 'nonfisik') }} <b>Non-Fisik</b> (output berupa layanan, program, kelembagaan, regulasi, atau data) → isi B2.b dan B3.b</div>
+                @if ($jenis_otomatis)<div class="auto kecil">Dipilih otomatis dari klaster {{ $a['klaster'] }}; ubah bila tidak sesuai.</div>@endif</td></tr>
     </table>
 
     {{-- BAGIAN B --}}
