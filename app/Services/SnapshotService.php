@@ -153,7 +153,7 @@ class SnapshotService
         $akhir = $this->tanggal->endOfDay();
         $kegiatan = DB::table('kegiatan')->whereIn('psn_id', $psnIds)
             ->where(fn ($q) => $q->whereNull('deleted_at')->orWhere('deleted_at', '>', $akhir))
-            ->get(['id', 'psn_id', 'is_critical_path'])->keyBy('id');
+            ->get(['id', 'psn_id', 'is_critical_path', 'satuan_1', 'satuan_2', 'target_akhir_1', 'target_akhir_2'])->keyBy('id');
 
         $target = DB::table('kegiatan_target')->whereIn('kegiatan_id', $kegiatan->keys())->where('tahun', $this->tahun)
             ->get()->groupBy('kegiatan_id');
@@ -162,6 +162,7 @@ class SnapshotService
             $g = $kegiatan[$kid];
             [$rencana, $realisasi, $pembaruan] = $this->progresKegiatan($baris);
             [$pagu, $rencanaAnggaran, $realAnggaran] = $this->anggaranKegiatan($baris);
+            $unit = $this->unitKegiatan($baris, $g);
 
             $status = $this->status->statusProgres($rencana, $realisasi, $pembaruan, $this->tanggal);
 
@@ -176,6 +177,7 @@ class SnapshotService
                 'pagu_rp' => $pagu,
                 'rencana_anggaran_rp' => $rencanaAnggaran,
                 'realisasi_anggaran_rp' => $realAnggaran,
+            ] + $unit + [
                 'is_tercapai' => $rencana !== null && $realisasi !== null && round($realisasi, 4) >= round($rencana, 4),
                 'pembaruan_at' => $pembaruan,
             ];
@@ -275,6 +277,43 @@ class SnapshotService
             ?? $sd($triwulan, $tw, 'realisasi_anggaran_rp');
 
         return [$pagu, $rencana, $realisasi];
+    }
+
+    /**
+     * Volume output (unit) KP/RO s.d. cut-off untuk Form Pengendalian.
+     *
+     * Form SIRENDA: satuan1 = persen progres, satuan2 = satuan output (Unit, Orang, Ha, ...); isian bulanan
+     * Target/Realisasi Unit (kegiatan_target BULANAN target_1/realisasi_1) bersifat kumulatif. Nilai bulan terakhir
+     * s.d. cut-off yang dipakai; bila kosong, volume tahunan satuan output (target_2/realisasi_2, atau target_1/realisasi_1
+     * bila satuan1 bukan persen). Realisasi bulanan hanya dihitung bila pernah dilaporkan.
+     *
+     * @return array{satuan_unit: ?string, target_akhir_unit: ?float, target_unit: ?float, realisasi_unit: ?float}
+     */
+    protected function unitKegiatan(Collection $baris, object $g): array
+    {
+        $persen = fn ($s) => in_array(mb_strtolower(trim((string) $s)), $this->cfg['snapshot']['satuan_persen'] ?? ['persen', '%'], true);
+        $positif = fn ($v) => $v !== null && (float) $v > 0 ? (float) $v : null;
+        $kol = trim((string) $g->satuan_2) !== '' && ! $persen($g->satuan_2) ? 2 : (trim((string) $g->satuan_1) !== '' && ! $persen($g->satuan_1) ? 1 : null);
+        $satuan = $kol ? trim((string) $g->{"satuan_{$kol}"}) : null;
+
+        $bulanan = $baris->where('periode', 'BULANAN')->filter(fn ($r) => (int) $r->periode_ke <= $this->bulan)->sortByDesc(fn ($r) => (int) $r->periode_ke);
+        $tahunan = $baris->firstWhere('periode', 'TAHUNAN');
+        $target = $positif($bulanan->first(fn ($r) => $positif($r->target_1) !== null)?->target_1);
+        $realisasi = $bulanan->first(fn ($r) => $r->dilaporkan_at !== null && $r->realisasi_1 !== null)?->realisasi_1;
+        if ($tahunan && $kol) {
+            $target ??= $positif($tahunan->{"target_{$kol}"});
+            $realisasi ??= $tahunan->{"realisasi_{$kol}"};
+        }
+        if ($target === null && $realisasi === null) {
+            return ['satuan_unit' => null, 'target_akhir_unit' => null, 'target_unit' => null, 'realisasi_unit' => null];
+        }
+
+        return [
+            'satuan_unit' => $satuan !== null ? mb_substr($satuan, 0, 100) : null,
+            'target_akhir_unit' => $kol ? $positif($g->{"target_akhir_{$kol}"}) : null,
+            'target_unit' => $target,
+            'realisasi_unit' => $realisasi !== null ? (float) $realisasi : null,
+        ];
     }
 
     /** @return Collection<int, array> keyed by risiko_id */

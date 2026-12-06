@@ -156,6 +156,8 @@ return [
         // Target/Realisasi Anggaran bulanan di form SIRENDA diisi kumulatif s.d. bulan tersebut: snapshot memakai
         // isian bulan terakhir s.d. cut-off (false = isian per bulan dijumlahkan).
         'anggaran_bulanan_kumulatif' => true,
+        // Satuan yang menandai kolom progres (persen), bukan volume output KP/RO (huruf kecil).
+        'satuan_persen' => ['persen', '%', 'persentase'],
         // Jadwal bulanan (tanggal 1) membuat snapshot bulan lalu dan langsung menerbitkannya agar cut-off dashboard
         // selalu mutakhir; false = DRAFT, diterbitkan manual.
         'terbit_otomatis' => (bool) env('SNAPSHOT_TERBIT_OTOMATIS', true),
@@ -302,6 +304,8 @@ return [
         'maks_isu' => 10,          // isu terbuka yang dicetak di C2 (jalur kritis dulu, lalu tenggat terdekat)
         'baris_isu_kosong' => 2,   // baris kosong tambahan di C2 untuk diisi PIC
         'baris_lampiran' => 8,
+        // B2 "Output utama": volume KP/RO dijumlahkan per satuan; satuan terbanyak dicetak, sisanya diringkas.
+        'output_satuan_maks' => 6,
     ],
 
     // ETL dari SIRENDA lama (legacy:import).

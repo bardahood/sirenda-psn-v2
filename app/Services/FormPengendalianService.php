@@ -73,6 +73,7 @@ class FormPengendalianService
                 'regulasi_ditetapkan' => $regulasi->where('tahap', 'DITETAPKAN')->count(),
                 'regulasi_belum' => $regulasi->where('tahap', '<>', 'DITETAPKAN')->pluck('nama')->all(),
                 'ro' => $snap ? [$snap->jumlah_ro_tercapai, $snap->jumlah_ro] : null,
+                'output' => $c ? $this->outputUnit($psn->id, $c->id, (int) $cfg['output_satuan_maks']) : ['baris' => [], 'lainnya' => 0],
             ],
             'isu' => DB::table('isu as i')->leftJoin('kegiatan as k', 'k.id', '=', 'i.kegiatan_id')
                 ->where('i.psn_id', $psn->id)->whereNull('i.deleted_at')->where('i.status', '<>', 'SELESAI')
@@ -86,6 +87,32 @@ class FormPengendalianService
                     'jalur_kritis' => $i->is_critical_path === null ? null : (bool) $i->is_critical_path,
                 ])->all(),
         ];
+    }
+
+    /**
+     * B2 "Output utama": volume output KP/RO (Target/Realisasi Unit SIRENDA, kumulatif s.d. cut-off) dari snapshot_kegiatan,
+     * dijumlahkan per satuan. Urut jumlah KP/RO menurun lalu satuan menaik; maksimal $maks satuan, sisanya dihitung.
+     *
+     * @return array{baris: list<array{satuan: ?string, kp_ro: int, target_akhir: ?float, target: ?float, realisasi: ?float}>, lainnya: int}
+     */
+    protected function outputUnit(int $psnId, int $cutoffId, int $maks): array
+    {
+        $jumlah = fn ($g, string $k) => $g->whereNotNull($k)->isEmpty() ? null : (float) $g->sum($k);
+        $grup = DB::table('snapshot_kegiatan')->where('periode_cutoff_id', $cutoffId)->where('psn_id', $psnId)
+            ->where(fn ($q) => $q->whereNotNull('target_unit')->orWhereNotNull('realisasi_unit'))
+            ->orderBy('kegiatan_id')->get(['satuan_unit', 'target_akhir_unit', 'target_unit', 'realisasi_unit'])
+            ->groupBy(fn ($r) => mb_strtolower(trim((string) $r->satuan_unit)))
+            ->map(fn ($g) => [
+                'satuan' => $g->pluck('satuan_unit')->filter()->countBy()->sortKeys()->sortDesc()->keys()->first(),
+                'kp_ro' => $g->count(),
+                'target_akhir' => $jumlah($g, 'target_akhir_unit'),
+                'target' => $jumlah($g, 'target_unit'),
+                'realisasi' => $jumlah($g, 'realisasi_unit'),
+            ])
+            ->sort(fn ($a, $b) => [$b['kp_ro'], $a['satuan'] === null, mb_strtolower((string) $a['satuan'])] <=> [$a['kp_ro'], $b['satuan'] === null, mb_strtolower((string) $b['satuan'])])
+            ->values();
+
+        return ['baris' => $grup->take($maks)->all(), 'lainnya' => max(0, $grup->count() - $maks)];
     }
 
     /** Cut-off bawaan: cut-off terbit terakhir di akhir triwulan; bila tidak ada, cut-off terbit terakhir. */

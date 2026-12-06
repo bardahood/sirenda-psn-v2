@@ -115,4 +115,45 @@ class FormPengendalianTest extends TestCase
         $this->get(route('proyek.form-pengendalian', $b))->assertOk()->assertSee('5.000.000.000.000')->assertSee('indikasi pendanaan per sumber dana belum dirinci');
         $this->get(route('proyek.form-pengendalian', [$a, 'format' => 'docx']))->assertOk();
     }
+
+    public function test_output_utama_dari_target_dan_realisasi_unit_per_satuan(): void
+    {
+        $this->seed([ReferensiSeeder::class, PeranSeeder::class]);
+        $psn = $this->buatPsn(['nama' => 'PSN Output Unit'], ['19']);
+        // Isian bulanan kumulatif: bulan terakhir s.d. cut-off (9) dipakai, bulan 12 diabaikan; realisasi hanya bila dilaporkan.
+        $this->buatKegiatan($psn, [
+            ['periode' => 'BULANAN', 'periode_ke' => 6, 'target_1' => 40, 'realisasi_1' => 30, 'dilaporkan_at' => '2026-06-30'],
+            ['periode' => 'BULANAN', 'periode_ke' => 9, 'target_1' => 70, 'realisasi_1' => 55, 'dilaporkan_at' => '2026-09-30'],
+            ['periode' => 'BULANAN', 'periode_ke' => 12, 'target_1' => 100],
+        ], ['nama' => 'Dapur A', 'satuan_1' => 'persen', 'satuan_2' => 'Unit', 'target_akhir_2' => 100]);
+        // Tanpa isian bulanan: volume tahunan satuan output (target_2/realisasi_2); satuan beda huruf digabung.
+        $this->buatKegiatan($psn, [['periode' => 'TAHUNAN', 'periode_ke' => 0, 'target_1' => 80, 'realisasi_1' => 90, 'target_2' => 30, 'realisasi_2' => 12.5]],
+            ['nama' => 'Dapur B', 'satuan_1' => 'Persen', 'satuan_2' => 'unit']);
+        $this->buatKegiatan($psn, [['periode' => 'TAHUNAN', 'periode_ke' => 0, 'target_2' => 1000, 'realisasi_2' => 400]],
+            ['nama' => 'Penerima', 'satuan_1' => '%', 'satuan_2' => 'Orang', 'target_akhir_2' => 5000]);
+        // Satuan persen saja: bukan volume output.
+        $this->buatKegiatan($psn, [['periode' => 'TAHUNAN', 'periode_ke' => 0, 'target_1' => 100, 'realisasi_1' => 50]], ['nama' => 'Kajian', 'satuan_1' => 'persen']);
+        app(SnapshotService::class)->buat('2026-09', terbit: true);
+
+        $this->actingAs($this->buatPengguna('Pimpinan'));
+        $html = $this->get(route('proyek.form-pengendalian', [$psn, 'jenis' => 'fisik']))->assertOk()->getContent();
+        $baris = substr($html, strpos($html, '<b>Output utama</b>'), 1500);
+        $this->assertMatchesRegularExpression('/<div>Unit<\/div><div>Orang<\/div>/', $baris);          // 2 KP/RO dulu, lalu 1 KP/RO
+        $this->assertMatchesRegularExpression('/<div>100<\/div><div>5\.000<\/div>/', $baris);       // target akhir
+        $this->assertMatchesRegularExpression('/<div>100<\/div><div>1\.000<\/div>/', $baris);       // target kumulatif 70 + 30
+        $this->assertMatchesRegularExpression('/<div>67,5<\/div><div>400<\/div>/', $baris);          // realisasi 55 + 12,5
+        $this->assertStringContainsString('jumlah Target/Realisasi Unit KP/RO per satuan', $baris);
+
+        $word = $this->get(route('proyek.form-pengendalian', [$psn, 'jenis' => 'fisik', 'format' => 'docx']))->assertOk();
+        $berkas = tempnam(sys_get_temp_dir(), 'fp');
+        file_put_contents($berkas, $word->getContent());
+        $zip = new \ZipArchive;
+        $zip->open($berkas);
+        $xml = $zip->getFromName('word/document.xml');
+        $zip->close();
+        @unlink($berkas);
+        $this->assertNotFalse(simplexml_load_string($xml));
+        $this->assertMatchesRegularExpression('/>Unit<.*?>Orang<.*?>67,5<.*?>400</s', $xml);
+        $this->assertStringNotContainsString('misal: km, unit, MW', $xml);
+    }
 }

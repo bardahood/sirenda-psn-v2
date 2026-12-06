@@ -166,9 +166,7 @@
             <tr><td><b>Progres fisik</b></td><td>%</td><td class="kanan">100</td><td class="kanan auto">{{ $n($b2['progres_rencana']) }}</td><td class="kanan auto">{{ $n($b2['progres_realisasi']) }}</td>
                 <td><span class="hint">Mengacu kurva-S / rencana kerja yang berlaku, detailkan milestone apa yang sudah dan/atau yang belum tercapai.</span>
                     @if ($b2['progres_realisasi'] !== null)<div class="auto kecil">SIRENDA: progres tertimbang KP/RO tahun {{ $cutoff->tanggal_cutoff->year }}; sesuaikan dengan kurva-S proyek.</div>@endif</td></tr>
-            <tr><td><b>Output utama</b> (sesuai output akhir A11)</td><td>.........<div class="hint">(misal: km, unit, MW, ha, dll.)</div></td><td></td><td></td><td></td>
-                <td><span class="hint">Detailkan output apa yang sudah dan/atau yang belum tercapai.</span>
-                    @if ($b2['ro'] && $b2['ro'][1])<div class="auto kecil">SIRENDA: {{ $b2['ro'][0] }} dari {{ $b2['ro'][1] }} KP/RO tercapai.</div>@endif</td></tr>
+            @include('proyek.partials.form-output', ['contohSatuan' => '(misal: km, unit, MW, ha, dll.)', 'petunjuk' => 'Detailkan output apa yang sudah dan/atau yang belum tercapai.'])
             @include('proyek.partials.form-pembiayaan')
             <tr><td><b>Perizinan</b></td><td>jumlah izin</td><td></td><td></td><td></td><td><span class="hint">Sebutkan izin kritis yang belum terbit.</span></td></tr>
             <tr><td><b>Pengadaan lahan</b></td><td>ha / bidang <span class="hint">(pilih yang sesuai)</span></td><td></td><td></td><td></td><td><span class="hint">Sebutkan bidang di jalur kritis yang belum bebas.</span></td></tr>
@@ -178,9 +176,7 @@
         <div class="u">B2.b PSN Non-Fisik</div>
         <table class="t">
             <tr><th style="width:18%">Aspek</th><th style="width:15%">Satuan</th><th style="width:11%">Target akhir program</th><th style="width:11%">Target kumulatif {{ $sdTw }}</th><th style="width:11%">Realisasi kumulatif {{ $sdTw }}</th><th>Keterangan / sumber data</th></tr>
-            <tr><td><b>Output utama</b> (sesuai output akhir A11)</td><td>.........<div class="hint">(misal: unit layanan, paket, lembaga atau orang, KK, wilayah)</div></td><td></td><td></td><td></td>
-                <td><span class="hint">Mengacu rencana kerja program; detailkan output yang sudah dan/atau belum tercapai.</span>
-                    @if ($b2['ro'] && $b2['ro'][1])<div class="auto kecil">SIRENDA: {{ $b2['ro'][0] }} dari {{ $b2['ro'][1] }} KP/RO tercapai.</div>@endif</td></tr>
+            @include('proyek.partials.form-output', ['contohSatuan' => '(misal: unit layanan, paket, lembaga atau orang, KK, wilayah)', 'petunjuk' => 'Mengacu rencana kerja program; detailkan output yang sudah dan/atau belum tercapai.'])
             @include('proyek.partials.form-pembiayaan')
             <tr><td><b>Regulasi dan petunjuk teknis</b></td><td>jumlah dokumen</td><td class="kanan auto">{{ $b2['regulasi_total'] ?: '' }}</td><td></td><td class="kanan auto">{{ $b2['regulasi_total'] ? $b2['regulasi_ditetapkan'] : '' }}</td>
                 <td><span class="hint">Sebutkan regulasi / juknis yang belum terbit.</span>

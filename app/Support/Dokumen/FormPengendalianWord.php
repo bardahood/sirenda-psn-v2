@@ -132,6 +132,25 @@ class FormPengendalianWord
         $n = fn ($v) => $v === null ? null : number_format($v, 2, ',', '.');
         $tahun = $d['cutoff']?->tanggal_cutoff->year;
         $ro = $b['ro'] && $b['ro'][1] ? "SIRENDA: {$b['ro'][0]} dari {$b['ro'][1]} KP/RO tercapai." : null;
+        $vol = fn ($v) => $v === null ? '–' : rtrim(rtrim(number_format($v, 2, ',', '.'), '0'), ',');
+        $out = $b['output']['baris'];
+        $catatanOutput = $out ? 'SIRENDA: jumlah Target/Realisasi Unit KP/RO per satuan, kumulatif s.d. '.$d['cutoff']?->tanggal_cutoff->translatedFormat('j F Y')
+            .($b['output']['lainnya'] ? "; {$b['output']['lainnya']} satuan lain tidak dicetak" : '').'.' : null;
+        $isiOutput = function (int $t) use ($out, $vol, $catatanOutput, $ro) {
+            if ($out) {
+                // Sel satuan templat berisi "........." + contoh: dikosongkan (paragraf pertama dipakai ulang).
+                if ($tc = $this->sel($t, 'Output utama', 1)) {
+                    foreach (iterator_to_array($this->xp->query('w:p', $tc)) as $i => $p) {
+                        $i === 0 ? array_map(fn ($r) => $p->removeChild($r), iterator_to_array($this->xp->query('w:r|w:sdt', $p))) : $tc->removeChild($p);
+                    }
+                }
+                $this->tulis($this->sel($t, 'Output utama', 1), array_map(fn ($r) => $r['satuan'] ?? '(satuan belum diisi)', $out));
+                foreach ([2 => 'target_akhir', 3 => 'target', 4 => 'realisasi'] as $kol => $k) {
+                    $this->tulis($this->sel($t, 'Output utama', $kol), array_map(fn ($r) => $vol($r[$k]), $out));
+                }
+            }
+            $this->tulis($this->sel($t, 'Output utama', 5), [$catatanOutput, $ro], tambah: true);
+        };
         $biaya = array_filter([
             $b['pembiayaan_target'] !== null || $b['pembiayaan_realisasi'] !== null
                 ? "SIRENDA (KP/RO tahun {$tahun}): pagu Rp ".($n($b['pembiayaan_target']) ?? '-').' miliar, realisasi Rp '.($n($b['pembiayaan_realisasi']) ?? '-').' miliar.' : null,
@@ -145,13 +164,13 @@ class FormPengendalianWord
         if ($b['progres_realisasi'] !== null) {
             $this->tulis($this->sel($t, 'Progres fisik', 5), ["SIRENDA: progres tertimbang KP/RO tahun {$tahun}; sesuaikan dengan kurva-S proyek."], tambah: true);
         }
-        $this->tulis($this->sel($t, 'Output utama', 5), [$ro], tambah: true);
+        $isiOutput($t);
         $this->tulis($this->sel($t, 'Pembiayaan', 2), [$n($b['pembiayaan_akhir'])]);
         $this->tulis($this->sel($t, 'Pembiayaan', 5), $biaya, tambah: true);
 
         // B2.b PSN Non-Fisik.
         $t = self::TABEL['B2B'];
-        $this->tulis($this->sel($t, 'Output utama', 5), [$ro], tambah: true);
+        $isiOutput($t);
         $this->tulis($this->sel($t, 'Pembiayaan', 2), [$n($b['pembiayaan_akhir'])]);
         $this->tulis($this->sel($t, 'Pembiayaan', 5), $biaya, tambah: true);
         if ($b['regulasi_total']) {

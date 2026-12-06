@@ -1213,6 +1213,10 @@
 | `pagu_rp` | decimal(24,2) | ya |  |  |
 | `rencana_anggaran_rp` | decimal(24,2) | ya |  | target anggaran kumulatif s.d. bulan cut-off (Rp) |
 | `realisasi_anggaran_rp` | decimal(24,2) | ya |  |  |
+| `satuan_unit` | varchar(100) | ya |  | satuan volume output KP/RO |
+| `target_akhir_unit` | decimal(24,4) | ya |  | target akhir volume output |
+| `target_unit` | decimal(24,4) | ya |  | target volume kumulatif s.d. cut-off |
+| `realisasi_unit` | decimal(24,4) | ya |  | realisasi volume kumulatif s.d. cut-off |
 | `is_tercapai` | tinyint(1) |  |  |  |
 | `created_at` | timestamp |  |  |  |
 
