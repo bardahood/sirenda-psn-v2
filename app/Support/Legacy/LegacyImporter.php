@@ -4,6 +4,7 @@ namespace App\Support\Legacy;
 
 use App\Support\Referensi\ReferensiImporter;
 use Illuminate\Database\Connection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -52,6 +53,9 @@ class LegacyImporter
 
     /** @var array<string,int> */
     protected array $userId = [];
+
+    /** Kolom FLOAT per tabel lama (cache per instans). */
+    protected array $kolomFloat = [];
 
     protected array $laporan = ['jumlah' => [], 'peringatan' => []];
 
@@ -118,12 +122,12 @@ class LegacyImporter
     protected function langkahReferensi(): void
     {
         $data = [];
-        foreach ($this->legacy->table('master')->get() as $r) {
+        foreach ($this->tabel('master')->get() as $r) {
             $tipe = $r->tipe_tabel === 'KABP1' ? 'KABP' : trim($r->tipe_tabel);
             $data[$tipe][trim($r->kode_tabel)] = ['kode' => trim($r->kode_tabel), 'nama' => $this->teks($r->keterangan) ?? '-'];
         }
         $data = array_map('array_values', $data);
-        $data['PETA'] = $this->legacy->table('peta')->get()->map(fn ($r) => ['kode' => trim($r->code), 'hc_key' => $r->{'hc-key'}])->all();
+        $data['PETA'] = $this->tabel('peta')->get()->map(fn ($r) => ['kode' => trim($r->code), 'hc_key' => $r->{'hc-key'}])->all();
 
         // Kriteria penilaian tetap dari berkas seeder (sudah dikodekan KU/KP/KK).
         $json = json_decode(file_get_contents(database_path('seeders/data/referensi.json')), true);
@@ -146,7 +150,7 @@ class LegacyImporter
         $dilihat = [];
         $emailDipakai = DB::table('users')->pluck('email')->map(fn ($e) => Str::lower($e))->flip()->all();
 
-        foreach ($this->legacy->table('users')->orderBy('username')->get() as $u) {
+        foreach ($this->tabel('users')->orderBy('username')->get() as $u) {
             $username = Str::lower(trim($u->username));
             if ($username === '' || isset($dilihat[$username])) {
                 $this->peringatan('pengguna', "username kosong/duplikat dilewati: {$u->username}");
@@ -202,7 +206,7 @@ class LegacyImporter
 
         // ID eksplisit: PSN lama memakai ID sebelumnya, PSN baru melanjutkan setelah ID terbesar.
         $idBerikut = max([0, ...array_values($this->idPsnTetap), (int) DB::table('psn')->max('id')]) + 1;
-        foreach ($this->legacy->table('psn')->orderBy('id')->get() as $p) {
+        foreach ($this->tabel('psn')->orderBy('id')->get() as $p) {
             $nilai = $this->rupiah($p->nilai_investasi);
             $anomali = $nilai !== null && $nilai > 0 && ($nilai < $min || $nilai > $max);
             if ($anomali) {
@@ -254,7 +258,7 @@ class LegacyImporter
         }
 
         // psn_penanggung_jawab (kode PJWB) -- tambahan di luar kolom psn.penanggung_jawab.
-        foreach ($this->legacy->table('psn_penanggung_jawab')->whereNull('deleted_at')->get() as $r) {
+        foreach ($this->tabel('psn_penanggung_jawab')->whereNull('deleted_at')->get() as $r) {
             if (! $psn = $this->psnId($r->psn_id, 'psn_penanggung_jawab')) {
                 continue;
             }
@@ -267,7 +271,7 @@ class LegacyImporter
             }
         }
 
-        foreach ($this->legacy->table('unit_pengampu')->whereNull('deleted_at')->get() as $r) {
+        foreach ($this->tabel('unit_pengampu')->whereNull('deleted_at')->get() as $r) {
             $psn = $this->psnId($r->psn_id, 'unit_pengampu');
             $unit = $this->kode('ref_unit_kerja', $r->unit, 'unit_pengampu');
             if ($psn && $unit) {
@@ -276,7 +280,7 @@ class LegacyImporter
             }
         }
 
-        foreach ($this->legacy->table('lokasi_psn')->orderBy('id')->get() as $r) {
+        foreach ($this->tabel('lokasi_psn')->orderBy('id')->get() as $r) {
             if (! $psn = $this->psnId($r->psn_id, 'lokasi_psn')) {
                 continue;
             }
@@ -298,7 +302,7 @@ class LegacyImporter
 
         $dirinci = []; // [psn][dana] => baris psn_pendanaan sudah dicatat (beberapa baris sumber sama dijumlahkan)
         // Urut tanpa kolom id: struktur lama psn_pendanaan berkunci (psn_id, pendanaan) tanpa id/nilai.
-        foreach ($this->legacy->table('psn_pendanaan')->whereNull('deleted_at')->orderBy('psn_id')->orderBy('pendanaan')->get() as $r) {
+        foreach ($this->tabel('psn_pendanaan')->whereNull('deleted_at')->orderBy('psn_id')->orderBy('pendanaan')->get() as $r) {
             $psn = $this->psnId($r->psn_id, 'psn_pendanaan');
             $dana = $this->kode('ref_sumber_dana', $r->pendanaan, 'psn_pendanaan');
             if ($psn && $dana) {
@@ -320,7 +324,7 @@ class LegacyImporter
             }
         }
 
-        foreach ($this->legacy->table('psn_sdgs')->whereNull('deleted_at')->get() as $r) {
+        foreach ($this->tabel('psn_sdgs')->whereNull('deleted_at')->get() as $r) {
             $psn = $this->psnId($r->psn_id, 'psn_sdgs');
             $sdgs = $this->refKode('SDGS', $r->sdgs, 'psn_sdgs');
             if ($psn && $sdgs) {
@@ -374,7 +378,7 @@ class LegacyImporter
         $this->muatRef();
         $tahun = range(2026, 2030);
 
-        foreach ($this->legacy->table('psn_indikator')->orderBy('id')->get() as $r) {
+        foreach ($this->tabel('psn_indikator')->orderBy('id')->get() as $r) {
             if (! ($psn = $this->psnId($r->psn_id, 'psn_indikator')) || ! ($u = $this->teks($r->indikator))) {
                 continue;
             }
@@ -386,7 +390,7 @@ class LegacyImporter
             $this->targetTahunan('indikator_target', 'indikator_id', $id, $r, $tahun);
         }
 
-        foreach ($this->legacy->table('psn_penerima')->orderBy('id')->get() as $r) {
+        foreach ($this->tabel('psn_penerima')->orderBy('id')->get() as $r) {
             if (! ($psn = $this->psnId($r->psn_id, 'psn_penerima')) || ! ($u = $this->teks($r->penerima))) {
                 continue;
             }
@@ -398,7 +402,7 @@ class LegacyImporter
             $this->targetTahunan('penerima_manfaat_target', 'penerima_manfaat_id', $id, $r, $tahun);
         }
 
-        foreach ($this->legacy->table('psn_trisula')->orderBy('id')->get() as $r) {
+        foreach ($this->tabel('psn_trisula')->orderBy('id')->get() as $r) {
             if (! $psn = $this->psnId($r->psn_id, 'psn_trisula')) {
                 continue;
             }
@@ -414,7 +418,7 @@ class LegacyImporter
 
         // Satu indikator Trisula dapat punya lebih dari satu baris triwulan untuk tahun yang sama (isian ganda di PEKS3):
         // baris yang paling akhir diperbarui yang dipakai, ganda dicatat di laporan ETL.
-        foreach ($this->legacy->table('psn_trisula_triwulan')->whereNull('deleted_at')
+        foreach ($this->tabel('psn_trisula_triwulan')->whereNull('deleted_at')
             ->orderByRaw('COALESCE(updated_at, created_at) IS NULL DESC')->orderByRaw('COALESCE(updated_at, created_at)')->orderBy('id')->get() as $r) {
             if (! ($tid = $this->peta['trisula'][$r->trisula_id] ?? null) || ! ($th = $this->tahun($r->tahun))) {
                 $this->peringatan('trisula_triwulan', "baris#{$r->id} tanpa trisula/tahun valid");
@@ -444,7 +448,7 @@ class LegacyImporter
     {
         $this->muatRef();
 
-        foreach ($this->legacy->table('psn_kegiatan')->orderBy('id')->get() as $r) {
+        foreach ($this->tabel('psn_kegiatan')->orderBy('id')->get() as $r) {
             if (! $psn = $this->psnId($r->psn_id, 'psn_kegiatan')) {
                 continue;
             }
@@ -467,7 +471,7 @@ class LegacyImporter
         }
 
         // Critical path: turunan dari KP/RO (kegiatan_id) -- baris tanpa induk tetap diimpor sebagai CP mandiri.
-        foreach ($this->legacy->table('psn_kegiatan_cp')->orderBy('id')->get() as $r) {
+        foreach ($this->tabel('psn_kegiatan_cp')->orderBy('id')->get() as $r) {
             if (! $psn = $this->psnId($r->psn_id, 'psn_kegiatan_cp')) {
                 continue;
             }
@@ -495,7 +499,7 @@ class LegacyImporter
         }
 
         foreach (['psn_kegiatan_detil' => ['kegiatan_id', 'kegiatan'], 'psn_kegiatan_detil_cp' => ['cp_id', 'kegiatan_cp']] as $tabel => [$fk, $peta]) {
-            foreach ($this->legacy->table($tabel)->orderBy('id')->get() as $r) {
+            foreach ($this->tabel($tabel)->orderBy('id')->get() as $r) {
                 $kid = $this->peta[$peta][$r->{$fk}] ?? null;
                 if (! $kid || ! ($th = $this->tahun($r->tahun))) {
                     $this->peringatan('kegiatan_detil', "{$tabel}#{$r->id}: kegiatan/tahun tidak valid");
@@ -545,7 +549,7 @@ class LegacyImporter
     {
         $this->muatRef();
 
-        foreach ($this->legacy->table('psn_risiko')->orderBy('id')->get() as $r) {
+        foreach ($this->tabel('psn_risiko')->orderBy('id')->get() as $r) {
             if (! ($psn = $this->psnId($r->psn_id, 'psn_risiko')) || ! ($u = $this->teks($r->risiko))) {
                 continue;
             }
@@ -585,7 +589,7 @@ class LegacyImporter
             }
         }
 
-        foreach ($this->legacy->table('psn_pj_perlakuan')->whereNull('deleted_at')->get() as $r) {
+        foreach ($this->tabel('psn_pj_perlakuan')->whereNull('deleted_at')->get() as $r) {
             if (! $rid = $this->peta['risiko'][$r->risk_id] ?? null) {
                 $this->peringatan('risiko_perlakuan', "pj_perlakuan#{$r->id}: risiko#{$r->risk_id} tidak ditemukan");
 
@@ -597,7 +601,7 @@ class LegacyImporter
             $this->hitung('risiko_perlakuan');
         }
 
-        foreach ($this->legacy->table('psn_regulasi')->orderBy('id')->get() as $r) {
+        foreach ($this->tabel('psn_regulasi')->orderBy('id')->get() as $r) {
             if (! ($psn = $this->psnId($r->psn_id, 'psn_regulasi'))) {
                 continue;
             }
@@ -624,7 +628,7 @@ class LegacyImporter
         $this->muatRef();
         $jenis = [1 => 'PENGENDALIAN', 2 => 'PERENCANAAN'];
 
-        foreach ($this->legacy->table('monev_header')->orderBy('id')->get() as $r) {
+        foreach ($this->tabel('monev_header')->orderBy('id')->get() as $r) {
             if (! $psn = $this->psnId($r->psn_id, 'monev_header')) {
                 continue;
             }
@@ -660,7 +664,7 @@ class LegacyImporter
                 'tindak_lanjut' => $this->teks($r->tindak_lanjut), 'status_pengendalian' => $this->teks($r->status_pengendalian)],
         ];
         foreach ($anak as $tabel => $map) {
-            foreach ($this->legacy->table($tabel)->whereNull('deleted_at')->get() as $r) {
+            foreach ($this->tabel($tabel)->whereNull('deleted_at')->get() as $r) {
                 if (! $mid = $this->peta['monev'][$r->monev_id] ?? null) {
                     $this->peringatan('monev', "{$tabel}#{$r->id}: monev#{$r->monev_id} tidak ditemukan");
 
@@ -671,7 +675,7 @@ class LegacyImporter
             }
         }
 
-        $detil = $this->legacy->table('monev_detil')->count();
+        $detil = $this->tabel('monev_detil')->count();
         $detil && $this->peringatan('monev', "{$detil} baris monev_detil (jawaban kriteria) belum dipetakan ke penilaian_skor");
     }
 
@@ -684,7 +688,7 @@ class LegacyImporter
 
             return;
         }
-        foreach ($this->legacy->table('psn_2027')->orderBy('id')->get() as $r) {
+        foreach ($this->tabel('psn_2027')->orderBy('id')->get() as $r) {
             if (! $nama = $this->teks($r->proyek_psn)) {
                 continue;
             }
@@ -719,7 +723,7 @@ class LegacyImporter
 
         foreach ($tabelBaru as $lama => [$baru, $peta]) {
             $sebelumnya = [];
-            $rows = $this->legacy->table($lama)->get()
+            $rows = $this->tabel($lama)->get()
                 ->sortBy(fn ($r) => ($r->updated_at ?? $r->created_at ?? $r->deleted_at ?? '').'|'.str_pad((string) ($r->id ?? 0), 10, '0', STR_PAD_LEFT));
             $batch = [];
             foreach ($rows as $r) {
@@ -765,7 +769,7 @@ class LegacyImporter
         }
 
         $batch = [];
-        foreach ($this->legacy->table('user_logs')->orderBy('logged_at')->get() as $r) {
+        foreach ($this->tabel('user_logs')->orderBy('logged_at')->get() as $r) {
             $batch[] = ['user_id' => $this->userId[Str::lower(trim((string) $r->username))] ?? null, 'username' => $r->username,
                 'aktivitas' => Str::upper((string) $r->aktivitas), 'ip_address' => $this->potong($r->ip_address, 45), 'created_at' => $r->logged_at];
         }
@@ -814,7 +818,7 @@ class LegacyImporter
 
     protected function salinPerPsn(string $lama, string $baru, \Closure $map): void
     {
-        foreach ($this->legacy->table($lama)->orderBy('id')->get() as $r) {
+        foreach ($this->tabel($lama)->orderBy('id')->get() as $r) {
             if (! ($psn = $this->psnId($r->psn_id, $lama)) || ! ($v = $map($r))) {
                 continue;
             }
@@ -1046,6 +1050,27 @@ class LegacyImporter
         $this->peringatan('klaster_koreksi', "psn#{$p->id} ({$p->kode_psn}): klaster '{$kode}' di luar 14 klaster resmi dan tidak dapat dibaca dari kode PSN; mohon dikoreksi di SIRENDA");
 
         return $kode;
+    }
+
+    /**
+     * Query tabel lama. Kolom FLOAT (target/realisasi/anggaran SIRENDA) dibaca sebagai DOUBLE (`kolom + 0E0`):
+     * MySQL mengirim FLOAT sebagai teks 6 digit bermakna, sehingga 17.574.884 terbaca 17.574.900.
+     */
+    protected function tabel(string $t): Builder
+    {
+        $this->kolomFloat[$t] ??= array_column($this->legacy->select(
+            'SELECT column_name AS c FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND data_type = ? ORDER BY ordinal_position',
+            [$t, 'float']), 'c');
+        $q = $this->legacy->table($t);
+        if ($this->kolomFloat[$t]) {
+            $q->select("{$t}.*");
+            foreach ($this->kolomFloat[$t] as $k) {
+                $k = str_replace('`', '``', $k);
+                $q->selectRaw("`{$k}` + 0E0 AS `{$k}`");
+            }
+        }
+
+        return $q;
     }
 
     protected function jutaRupiah($v, string $asal): ?float

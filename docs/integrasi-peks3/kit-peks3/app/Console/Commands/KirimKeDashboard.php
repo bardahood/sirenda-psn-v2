@@ -67,6 +67,9 @@ class KirimKeDashboard extends Command
     /** Cache Schema::hasTable: cek information_schema sekali per tabel, bukan sekali per PSN (lambat di hosting bersama). */
     protected $ada = [];
 
+    /** Kolom FLOAT per tabel (cache). */
+    protected $float = [];
+
     public function handle()
     {
         foreach (['url', 'client_id', 'rahasia'] as $k) {
@@ -157,13 +160,13 @@ class KirimKeDashboard extends Command
         $tabel = [];
         foreach (self::TABEL_PSN as $t => $kunci) {
             if ($this->ada($t)) {
-                $tabel[$t] = $this->baris(DB::table($t)->where($kunci, $id)->get());
+                $tabel[$t] = $this->baris($this->tabel($t)->where($kunci, $id)->get());
             }
         }
         $monev = array_column($tabel['monev_header'] ?? [], 'id');
         foreach (self::TABEL_MONEV as $t) {
             if ($this->ada($t)) {
-                $tabel[$t] = $monev ? $this->baris(DB::table($t)->whereIn('monev_id', $monev)->get()) : [];
+                $tabel[$t] = $monev ? $this->baris($this->tabel($t)->whereIn('monev_id', $monev)->get()) : [];
             }
         }
 
@@ -292,6 +295,29 @@ class KirimKeDashboard extends Command
         return array_map(function ($r) {
             return (array) $r;
         }, $rows instanceof Collection ? $rows->all() : (array) $rows);
+    }
+
+    /**
+     * Query tabel PSN. Kolom FLOAT dibaca sebagai DOUBLE (`kolom + 0E0`): MySQL mengirim FLOAT sebagai teks
+     * 6 digit bermakna, sehingga 17.574.884 terkirim 17.574.900.
+     */
+    protected function tabel(string $t)
+    {
+        if (! isset($this->float[$t])) {
+            $this->float[$t] = array_map(function ($r) {
+                return $r->c;
+            }, DB::select('SELECT column_name AS c FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND data_type = ? ORDER BY ordinal_position', [$t, 'float']));
+        }
+        $q = DB::table($t);
+        if ($this->float[$t]) {
+            $q->select($t.'.*');
+            foreach ($this->float[$t] as $k) {
+                $k = str_replace('`', '``', $k);
+                $q->selectRaw("`{$k}` + 0E0 AS `{$k}`");
+            }
+        }
+
+        return $q;
     }
 
     protected function ada(string $t): bool

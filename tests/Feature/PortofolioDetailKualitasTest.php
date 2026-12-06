@@ -41,7 +41,7 @@ class PortofolioDetailKualitasTest extends TestCase
                 DB::table('psn_sumber_dana')->insert(['psn_id' => $p->id, 'sumber_dana_id' => $this->ref('ref_sumber_dana', $k)]);
             }
         }
-        $ro = $this->buatKegiatan($a, [['periode' => 'BULANAN', 'periode_ke' => 9, 'target_persen' => 60, 'realisasi_persen' => 30, 'pagu_rp' => 1e9, 'dilaporkan_at' => '2026-09-20', 'bukti_path' => 'https://contoh.go.id/bukti.pdf']], ['is_critical_path' => true, 'nama' => 'RO Alfa']);
+        $ro = $this->buatKegiatan($a, [['periode' => 'BULANAN', 'periode_ke' => 9, 'target_persen' => 60, 'realisasi_persen' => 30, 'pagu_rp' => 1e9, 'dilaporkan_at' => '2026-09-20', 'bukti_path' => 'https://contoh.go.id/bukti.pdf']], ['is_critical_path' => true, 'nama' => 'RO Alfa', 'satuan_1' => 'persen', 'satuan_2' => 'KPM']);
         DB::table('kegiatan')->insert(['psn_id' => $a->id, 'parent_id' => $ro->id, 'nama' => 'CP turunan Alfa', 'is_critical_path' => true]);
         $this->buatKegiatan($b, [['periode' => 'BULANAN', 'periode_ke' => 9, 'target_persen' => 50, 'realisasi_persen' => 52, 'pagu_rp' => 1e9, 'dilaporkan_at' => '2026-09-20']]);
         DB::table('risiko')->insert(['psn_id' => $c->id, 'uraian' => 'R', 'level_harapan' => 'Tinggi']);
@@ -170,6 +170,8 @@ class PortofolioDetailKualitasTest extends TestCase
         $this->assertEquals([60.0, 30.0, -30.0, 'TERLAMBAT', 1e9], [$tw['psn'][2]['rencana_persen'], $tw['psn'][2]['realisasi_persen'], $tw['psn'][2]['deviasi_pp'], $tw['psn'][2]['status'], $tw['psn'][2]['target_anggaran_rp']]);
         $this->assertSame([9, 'https://contoh.go.id/bukti.pdf'], [$tw['ro'][0]['tw'][3]['bulan'], $tw['ro'][0]['tw'][3]['bukti']]);
         $this->assertNull($tw['psn'][0]['rencana_persen']);
+        // Kolom unit memakai satuan output (satuan2), bukan satuan persen progres (satuan1).
+        $this->assertSame('KPM', $tw['ro'][0]['satuan']);
     }
 
     public function test_perubahan_lewat_aplikasi_muncul_di_riwayat_detail(): void

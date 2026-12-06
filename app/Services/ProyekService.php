@@ -172,13 +172,18 @@ class ProyekService
      */
     public function triwulan(Psn $psn, int $tahun): array
     {
-        $kegiatan = Kegiatan::where('psn_id', $psn->id)->orderByDesc('is_critical_path')->orderBy('id')->get(['id', 'nama', 'is_critical_path', 'satuan_1']);
+        $kegiatan = Kegiatan::where('psn_id', $psn->id)->orderByDesc('is_critical_path')->orderBy('id')->get(['id', 'nama', 'is_critical_path', 'satuan_1', 'satuan_2']);
         $target = DB::table('kegiatan_target')->whereIn('kegiatan_id', $kegiatan->pluck('id'))->where('tahun', $tahun)
             ->whereIn('periode', ['BULANAN', 'TRIWULAN', 'TAHUNAN'])->get()->groupBy('kegiatan_id');
         $angka = fn ($v) => $v === null ? null : (float) $v;
         $kolom = ['target_persen', 'realisasi_persen', 'target_1', 'realisasi_1', 'pagu_rp', 'realisasi_anggaran_rp'];
 
-        $ro = $kegiatan->map(function ($k) use ($target, $angka, $kolom) {
+        // Satuan kolom unit: form SIRENDA memakai satuan1 untuk persen progres dan satuan2 untuk volume output.
+        $persen = fn ($v) => in_array(mb_strtolower(trim((string) $v)), config('psn_dashboard.snapshot.satuan_persen'), true);
+        $satuan = fn ($k) => trim((string) $k->satuan_2) !== '' && ! $persen($k->satuan_2) ? trim($k->satuan_2)
+            : (trim((string) $k->satuan_1) !== '' && ! $persen($k->satuan_1) ? trim($k->satuan_1) : null);
+
+        $ro = $kegiatan->map(function ($k) use ($target, $angka, $kolom, $satuan) {
             $t = $target[$k->id] ?? collect();
             $tahunan = $t->firstWhere('periode', 'TAHUNAN');
             $tw = [];
@@ -198,7 +203,7 @@ class ProyekService
             }
             $paguAkhir = $angka($tahunan?->pagu_rp) ?: collect($tw)->max('pagu_rp');
 
-            return ['id' => $k->id, 'nama' => $k->nama, 'is_critical_path' => (bool) $k->is_critical_path, 'satuan' => $k->satuan_1,
+            return ['id' => $k->id, 'nama' => $k->nama, 'is_critical_path' => (bool) $k->is_critical_path, 'satuan' => $satuan($k),
                 'pagu_akhir' => $paguAkhir, 'tw' => $tw];
         })->filter(fn ($r) => collect($r['tw'])->contains(fn ($v) => $v['target_persen'] !== null || $v['target_1'] !== null || $v['pagu_rp'] !== null))->values();
 
