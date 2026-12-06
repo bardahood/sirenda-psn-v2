@@ -7,8 +7,11 @@ use App\Exports\RegisterRisikoExport;
 use App\Exports\RekapPengisianExport;
 use App\Models\PeriodeCutoff;
 use App\Services\DashboardService;
+use App\Services\LaporanPresidenService;
 use App\Support\Dashboard\FilterGlobal;
 use App\Support\Dashboard\KamusIndikator;
+use App\Support\Dokumen\LaporanPresidenWord;
+use App\Support\Dokumen\PetaGelembung;
 use App\Support\Referensi\Kementerian;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -17,8 +20,38 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class LaporanController extends Controller
 {
+    /** Laporan Presiden: pratinjau per cut-off & filter global, dengan unduhan PDF dan Word. */
+    public function index(Request $r, DashboardService $d, LaporanPresidenService $lp)
+    {
+        $f = FilterGlobal::fromRequest($r);
+        $c = $d->cutoff($f);
+
+        return view('laporan.index', $c ? $this->dataPresiden($r, $f, $c, $d, $lp) : ['cutoff' => null]);
+    }
+
+    public function presidenPdf(Request $r, DashboardService $d, LaporanPresidenService $lp)
+    {
+        $f = FilterGlobal::fromRequest($r);
+        $c = $d->cutoff($f) ?? abort(404, 'Belum ada cut-off yang diterbitkan.');
+
+        return Pdf::loadView('laporan.presiden.pdf', $this->dataPresiden($r, $f, $c, $d, $lp))->setPaper('a4', 'portrait')
+            ->download("laporan-presiden-psn_{$c->kode}.pdf");
+    }
+
+    public function presidenDocx(Request $r, DashboardService $d, LaporanPresidenService $lp)
+    {
+        $f = FilterGlobal::fromRequest($r);
+        $c = $d->cutoff($f) ?? abort(404, 'Belum ada cut-off yang diterbitkan.');
+        $x = $this->dataPresiden($r, $f, $c, $d, $lp);
+
+        return response(LaporanPresidenWord::buat($x['d'], $c, $x['sebelumnya'], $x['filter'], $x['cfg']), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'Content-Disposition' => "attachment; filename=\"laporan-presiden-psn_{$c->kode}.docx\"",
+        ]);
+    }
+
     /** Arsip laporan per cut-off terbit (nasional, tanpa filter). */
-    public function index()
+    public function arsip()
     {
         $periode = PeriodeCutoff::where('status', 'TERBIT')->orderByDesc('tanggal_cutoff')->get();
         $jumlah = fn (string $t) => DB::table($t)->whereIn('periode_cutoff_id', $periode->pluck('id'))->groupBy('periode_cutoff_id')
@@ -26,7 +59,7 @@ class LaporanController extends Controller
         $pengisian = DB::table('pengisian_psn')->whereIn('periode_cutoff_id', $periode->pluck('id'))->groupBy('periode_cutoff_id', 'status')
             ->selectRaw('periode_cutoff_id, status, COUNT(*) AS n')->get()->groupBy('periode_cutoff_id');
 
-        return view('laporan.index', ['periode' => $periode, 'psn' => $jumlah('snapshot_psn'), 'risiko' => $jumlah('snapshot_risiko'), 'pengisian' => $pengisian]);
+        return view('laporan.arsip', ['periode' => $periode, 'psn' => $jumlah('snapshot_psn'), 'risiko' => $jumlah('snapshot_risiko'), 'pengisian' => $pengisian]);
     }
 
     public function risikoXlsx(Request $r, DashboardService $d)
@@ -71,6 +104,18 @@ class LaporanController extends Controller
             ->download("ringkasan-eksekutif-psn_{$c->kode}.pdf");
     }
 
+    protected function dataPresiden(Request $r, FilterGlobal $f, PeriodeCutoff $c, DashboardService $d, LaporanPresidenService $lp): array
+    {
+        $cfg = config('psn_dashboard.laporan_presiden');
+        $data = $lp->susun($c, $f);
+
+        return [
+            'd' => $data, 'cutoff' => $c, 'sebelumnya' => $c->sebelumnya(), 'filter' => $this->labelFilter($f, $d), 'cfg' => $cfg,
+            'peta' => PetaGelembung::dataUri($data['provinsi']['baris'], $cfg['peta_label_top_n']),
+            'dibuat' => now(), 'oleh' => $r->user()->name,
+        ];
+    }
+
     /** @return array<string,string> label filter yang aktif untuk dicetak di laporan */
     protected function labelFilter(FilterGlobal $f, DashboardService $d): array
     {
@@ -82,7 +127,8 @@ class LaporanController extends Controller
             'Direktorat' => $f->dit ? $nama('ref_unit_kerja', 'id', $f->dit) : null,
             'Kementerian/Lembaga' => $f->kl ? collect($f->kl)->map(fn ($s) => Kementerian::daftar()[$s]['label'] ?? $s)->implode(', ') : null,
             'Tahun target selesai' => $f->thn ? implode(', ', $f->thn) : null,
-            'Status' => $f->status ? implode(', ', array_map(fn ($s) => StatusProgres::from($s)->label(), $f->status)) : null,
+            'Status PSN' => $f->stat ? $nama('ref_status_psn', 'id', $f->stat) : null,
+            'Status progres' => $f->status ? implode(', ', array_map(fn ($s) => StatusProgres::from($s)->label(), $f->status)) : null,
             'Sumber PSN' => $f->sumber ? config('psn_dashboard.label_sumber_psn')[$f->sumber] : null,
             'Kategori' => $f->kat,
             'PSN' => $f->psn ? DB::table('psn')->whereIn('id', $f->psn)->orderBy('nama')->pluck('nama')->implode('; ') : null,

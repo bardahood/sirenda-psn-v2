@@ -29,7 +29,7 @@ class LaporanTest extends TestCase
     {
         Excel::fake();
         $this->actingAs($this->buatPengguna('Pimpinan'));
-        $this->get('/laporan')->assertOk()->assertSeeInOrder(['2026-09', '2026-08'])->assertSee('periode=2026-08', false);
+        $this->get('/laporan/arsip')->assertOk()->assertSeeInOrder(['2026-09', '2026-08'])->assertSee('periode=2026-08', false);
 
         $this->get('/laporan/risiko.xlsx?periode=2026-08')->assertOk();
         Excel::assertDownloaded('register-risiko-psn_2026-08.xlsx', fn ($e) => $e->query()->count() === 1);

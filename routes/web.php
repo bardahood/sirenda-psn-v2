@@ -60,6 +60,9 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::view('/risiko', 'risiko.index')->middleware('can:risiko.lihat')->name('risiko');
     Route::get('/peta', [PetaController::class, 'index'])->middleware('can:ringkasan.lihat')->name('peta');
     Route::get('/laporan', [LaporanController::class, 'index'])->middleware('can:laporan.lihat')->name('laporan.index');
+    Route::get('/laporan/arsip', [LaporanController::class, 'arsip'])->middleware('can:laporan.lihat')->name('laporan.arsip');
+    Route::get('/laporan/presiden.pdf', [LaporanController::class, 'presidenPdf'])->middleware(['can:laporan.lihat', 'proses.berat'])->name('laporan.presiden-pdf');
+    Route::get('/laporan/presiden.docx', [LaporanController::class, 'presidenDocx'])->middleware(['can:laporan.lihat', 'proses.berat'])->name('laporan.presiden-docx');
     Route::get('/laporan/risiko.xlsx', [LaporanController::class, 'risikoXlsx'])->middleware(['can:risiko.lihat', 'proses.berat'])->name('laporan.risiko-xlsx');
     Route::get('/laporan/pengisian.xlsx', [LaporanController::class, 'pengisianXlsx'])->middleware(['can:laporan.lihat', 'proses.berat'])->name('laporan.pengisian-xlsx');
     Route::get('/laporan/ringkasan.pdf', [LaporanController::class, 'ringkasanPdf'])->middleware(['can:ringkasan.lihat', 'proses.berat'])->name('laporan.ringkasan-pdf');

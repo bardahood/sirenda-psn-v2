@@ -412,6 +412,24 @@ return [
     // Peta sebaran. GeoJSON provinsi belum ditetapkan (Q-12): bila berkas berikut ada,
     // halaman /peta menampilkan choropleth (properti kode provinsi = 'kode_prop');
     // jika tidak, simbol lingkaran proporsional di titik tengah provinsi.
+    // Laporan Presiden (menu Laporan): ringkasan eksekutif 1–2 halaman per cut-off + lampiran per PSN prioritas.
+    // Unduh PDF (/laporan/presiden.pdf) dan Word (/laporan/presiden.docx). Angka dibaca dari snapshot cut-off.
+    'laporan_presiden' => [
+        'judul' => 'Laporan Perkembangan Proyek Strategis Nasional',
+        'kepada' => 'Presiden Republik Indonesia',
+        'dari' => 'Menteri PPN/Kepala Bappenas',
+        'tempat' => 'Jakarta',
+        'keputusan_top_n' => 10,      // isu yang membutuhkan keputusan pimpinan (hanya isu yang mencantumkan kebutuhan dukungan)
+        'keputusan_per_psn_maks' => 1, // isu teratas per PSN pada daftar keputusan (isu lain tetap di lampiran PSN)
+        'peresmian_top_n' => 10,      // daftar PSN selesai/siap diresmikan
+        'siap_resmi_persen' => 90,    // progres fisik ≥ nilai ini (belum berstatus selesai) = siap diresmikan
+        'lampiran_maks' => 10,        // lampiran per PSN prioritas (PSN kritis K4, indikasi pendanaan terbesar dulu)
+        'lampiran_isu_maks' => 5,
+        'lintas_kl_min' => 2,         // kategori hambatan dianggap lintas K/L bila dialami ≥ n K/L
+        'teks_maks' => 200,           // pemotongan uraian isu/dukungan agar ringkasan tetap 1–2 halaman
+        'peta_label_top_n' => 8,      // provinsi berlabel pada peta gelembung
+    ],
+
     'peta' => [
         'geojson' => 'geo/provinsi.geojson',
         'kode_prop' => 'kode',
