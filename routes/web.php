@@ -23,6 +23,8 @@ use App\Http\Controllers\PetaController;
 use App\Http\Controllers\PlenoController;
 use App\Http\Controllers\ProyekController;
 use App\Http\Controllers\RekomendasiController;
+use App\Support\MenuAplikasi;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -35,7 +37,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::get('/ganti-password', [LoginController::class, 'editPassword'])->name('password.edit');
     Route::put('/ganti-password', [LoginController::class, 'updatePassword'])->name('password.update');
 
-    Route::redirect('/', '/dashboard');
+    Route::get('/', fn (Request $r) => redirect(MenuAplikasi::halamanAwal($r->user())))->name('beranda');
     Route::view('/dashboard', 'dashboard.ikhtisar')->middleware('can:ringkasan.lihat')->name('dashboard');
     Route::view('/dashboard/pelaksanaan', 'dashboard.index')->middleware('can:ringkasan.lihat')->name('dashboard.pelaksanaan');
     Route::get('/proyek', [ProyekController::class, 'index'])->middleware('can:portofolio.lihat')->name('proyek.index');

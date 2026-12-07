@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\MenuAplikasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -46,7 +47,10 @@ class LoginController extends Controller
         $user->forceFill(['last_login_at' => now(), 'jumlah_login' => $user->jumlah_login + 1])->saveQuietly();
         $this->log($user->id, $user->username, 'LOGIN', $request);
 
-        return redirect()->intended(route('dashboard'));
+        // Tujuan sebelum login hanya dipakai bila boleh dibuka peran ini; selain itu menu pertama yang diizinkan.
+        $tujuan = $request->session()->pull('url.intended');
+
+        return redirect($tujuan && MenuAplikasi::bolehDibuka($user, $tujuan) ? $tujuan : MenuAplikasi::halamanAwal($user));
     }
 
     public function destroy(Request $request)
@@ -75,7 +79,7 @@ class LoginController extends Controller
 
         $request->user()->forceFill(['password' => Hash::make($request->password), 'wajib_ganti_password' => false])->save();
 
-        return redirect()->route('dashboard')->with('status', 'Kata sandi berhasil diganti.');
+        return redirect(MenuAplikasi::halamanAwal($request->user()))->with('status', 'Kata sandi berhasil diganti.');
     }
 
     protected function log(?int $userId, string $username, string $aktivitas, Request $request): void
