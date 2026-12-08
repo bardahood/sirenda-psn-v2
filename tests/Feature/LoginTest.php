@@ -22,23 +22,36 @@ class LoginTest extends TestCase
         $this->user = User::create(['username' => 'dit.sda', 'name' => 'Dit SDA', 'email' => 'sda@bappenas.go.id', 'password' => 'KataSandi-123'])->assignRole('Pimpinan');
     }
 
+    /** Login via POST dengan jawaban captcha yang sudah disiapkan di sesi. */
+    protected function postLogin(array $data): \Illuminate\Testing\TestResponse
+    {
+        return $this->withSession(['captcha_jawaban' => 10])->post('/login', array_merge(['captcha' => '10'], $data));
+    }
+
     public function test_login_dengan_username_atau_email_dan_tercatat(): void
     {
-        $this->post('/login', ['login' => 'dit.sda', 'password' => 'KataSandi-123'])->assertRedirect('/dashboard');
+        $this->postLogin(['login' => 'dit.sda', 'password' => 'KataSandi-123'])->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($this->user);
         $this->post('/logout');
-        $this->post('/login', ['login' => 'SDA@bappenas.go.id', 'password' => 'KataSandi-123'])->assertRedirect('/dashboard');
+        $this->postLogin(['login' => 'SDA@bappenas.go.id', 'password' => 'KataSandi-123'])->assertRedirect('/dashboard');
 
         $this->assertSame(['LOGIN', 'LOGOUT', 'LOGIN'], DB::table('login_log')->orderBy('id')->pluck('aktivitas')->all());
         $this->assertSame(2, $this->user->fresh()->jumlah_login);
     }
 
+    public function test_captcha_salah_ditolak(): void
+    {
+        $this->withSession(['captcha_jawaban' => 10])->post('/login', ['login' => 'dit.sda', 'password' => 'KataSandi-123', 'captcha' => '999'])
+            ->assertSessionHasErrors('captcha');
+        $this->assertGuest();
+    }
+
     public function test_kata_sandi_salah_dan_pembatasan_percobaan(): void
     {
         for ($i = 0; $i < 5; $i++) {
-            $this->post('/login', ['login' => 'dit.sda', 'password' => 'salah'])->assertSessionHasErrors('login');
+            $this->postLogin(['login' => 'dit.sda', 'password' => 'salah'])->assertSessionHasErrors('login');
         }
-        $this->post('/login', ['login' => 'dit.sda', 'password' => 'KataSandi-123'])->assertSessionHasErrors('login');
+        $this->postLogin(['login' => 'dit.sda', 'password' => 'KataSandi-123'])->assertSessionHasErrors('login');
         $this->assertGuest();
         $this->assertSame(5, DB::table('login_log')->where('aktivitas', 'GAGAL')->count());
     }
@@ -46,7 +59,7 @@ class LoginTest extends TestCase
     public function test_akun_nonaktif_ditolak_dan_dikeluarkan(): void
     {
         $this->user->update(['is_active' => false]);
-        $this->post('/login', ['login' => 'dit.sda', 'password' => 'KataSandi-123'])->assertSessionHasErrors('login');
+        $this->postLogin(['login' => 'dit.sda', 'password' => 'KataSandi-123'])->assertSessionHasErrors('login');
 
         // Dinonaktifkan saat sesi berjalan.
         $this->actingAs($this->user)->get('/dashboard')->assertRedirect('/login');
