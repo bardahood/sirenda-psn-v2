@@ -7,6 +7,7 @@ use Database\Seeders\PeranSeeder;
 use Database\Seeders\ReferensiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class LoginTest extends TestCase
@@ -23,7 +24,7 @@ class LoginTest extends TestCase
     }
 
     /** Login via POST dengan jawaban captcha yang sudah disiapkan di sesi. */
-    protected function postLogin(array $data): \Illuminate\Testing\TestResponse
+    protected function postLogin(array $data): TestResponse
     {
         return $this->withSession(['captcha_jawaban' => 10])->post('/login', array_merge(['captcha' => '10'], $data));
     }
