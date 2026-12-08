@@ -6,8 +6,11 @@
     <title>{{ $judul ?? 'Masuk' }} · {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="flex min-h-screen items-center justify-center bg-primer px-4">
-    <main class="w-full max-w-sm">
+<body class="relative flex min-h-screen items-center justify-center overflow-hidden bg-primer px-4">
+    <div x-data="latarLogin" class="pointer-events-none fixed inset-0" aria-hidden="true">
+        <canvas x-ref="kanvas" class="block"></canvas>
+    </div>
+    <main class="relative w-full max-w-sm">
         <div class="mb-6 text-center text-white">
             <span class="mx-auto flex h-24 w-48 items-center justify-center overflow-hidden rounded-xl bg-white shadow">
                 <img src="{{ asset('img/logo-bappenas.jpg') }}" alt="Logo Kementerian PPN/Bappenas" class="h-32 w-auto max-w-none">
