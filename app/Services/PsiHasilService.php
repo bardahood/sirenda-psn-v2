@@ -14,8 +14,8 @@ use Throwable;
 
 /**
  * Hasil proses SIRENDA untuk satu usulan PSI (kontrak "sirenda.hasil.v1"): penilaian FINAL,
- * catatan/keputusan pleno, dan rekomendasi resmi. Dikirim ke SIF lewat POST /{kode_usulan}/penilaian
- * (payloadSif), dan tetap dapat diambil lewat API masuk SIRENDA GET /api/integrasi/psi/v1/usulan/{psi_id}/hasil.
+ * catatan/keputusan pleno, dan rekomendasi resmi. Dikirim ke SIF lewat POST /{kode_usulan}/penilaian, /pleno,
+ * dan /rekomendasi (payloadSif), dan tetap dapat diambil lewat API masuk SIRENDA GET /api/integrasi/psi/v1/usulan/{psi_id}/hasil.
  */
 class PsiHasilService
 {
@@ -71,8 +71,10 @@ class PsiHasilService
     }
 
     /**
-     * Body POST /{kode_usulan}/penilaian SIF: satu skor 0-100 (nilai akhir penilaian FINAL) dan catatan PMO
-     * yang merangkum rekomendasi resmi, keputusan pleno, komponen skor, dan temuan per kriteria.
+     * Isi kiriman ke SIF ("Payload API dari PMO ke SIF"), dikirim berurutan:
+     * POST /{kode}/penilaian -> POST /{kode}/pleno (per keputusan pleno) -> POST /{kode}/rekomendasi.
+     *
+     * @return array{penilaian: array, pleno: list<array>, rekomendasi: ?array}
      */
     public function payloadSif(UsulanPsn $u): array
     {
@@ -80,14 +82,6 @@ class PsiHasilService
         $p = $h['penilaian'];
         $angka = fn ($v) => $v === null ? '-' : number_format((float) $v, 2, ',', '.');
         $baris = [];
-        if ($r = $h['rekomendasi']) {
-            $baris[] = "Rekomendasi PMO: {$r['label']}".($r['nomor_dokumen'] ? " (No. {$r['nomor_dokumen']})" : '').", ditetapkan {$r['tanggal']}.";
-            $r['catatan'] && $baris[] = "Catatan rekomendasi: {$r['catatan']}";
-        }
-        foreach ($h['pleno'] as $pl) {
-            $baris[] = "Keputusan pleno {$pl['nama']} ({$pl['tanggal']}): {$pl['keputusan_label']}."
-                .($pl['catatan'] ? " Catatan: {$pl['catatan']}" : '').($pl['tindak_lanjut'] ? " Tindak lanjut: {$pl['tindak_lanjut']}" : '');
-        }
         if ($p) {
             $baris[] = 'Nilai akhir '.$angka($p['nilai_akhir']).'; gate KU1-KU3 '.($p['gate_lulus'] === false ? 'tidak lulus ('.implode(', ', $p['gate_gagal']).')' : 'lulus').'.';
             $baris[] = 'Skor komponen: '.collect($p['skor_komponen'])->map(fn ($v, $k) => Str::headline(Str::lower($k)).' '.$angka($v))->implode('; ').'.';
@@ -95,11 +89,46 @@ class PsiHasilService
             $temuan = collect($p['kriteria'])->filter(fn ($k) => $k['berlaku'] && filled($k['temuan']))->map(fn ($k) => "{$k['kode']}: {$k['temuan']}");
             $temuan->isNotEmpty() && $baris[] = "Temuan per kriteria:\n".$temuan->implode("\n");
         }
+        $teks = fn (?string $s) => blank($s) ? null : Str::limit($s, 10000, '');
 
-        return ['skor_pmo' => $p['nilai_akhir'] ?? null, 'catatan_pmo' => Str::limit(implode("\n", $baris), 10000, '')];
+        // pleno_id = id baris pleno_usulan: unik per usulan, sesuai syarat SIF (id tidak boleh dipakai usulan lain).
+        $pleno = $u->plenoUsulan->filter(fn ($pu) => $pu->keputusan)
+            ->sortBy(fn ($pu) => [$pu->pleno->tanggal->toDateString(), $pu->id])->values()
+            ->map(fn ($pu) => array_filter([
+                'pleno_id' => $pu->id,
+                'tanggal' => $pu->pleno->tanggal->toDateString(),
+                'keputusan' => $pu->keputusan,
+                'catatan' => $teks($pu->catatan),
+                'tindak_lanjut' => $teks($pu->tindak_lanjut),
+                'penilaian_id' => $pu->penilaian_id,
+            ], fn ($v) => $v !== null))->all();
+
+        $rek = $u->rekomendasiFinal;
+        $plenoTerkirim = array_column($pleno, 'pleno_id');
+
+        return [
+            'penilaian' => array_filter([
+                'skor_pmo' => $p['nilai_akhir'] ?? null,
+                'catatan_pmo' => $baris ? Str::limit(implode("\n", $baris), 10000, '') : null,
+                'penilaian_id' => $p['id'] ?? null,
+            ], fn ($v) => $v !== null),
+            'pleno' => $pleno,
+            'rekomendasi' => $rek ? array_filter([
+                'rekomendasi_id' => $rek->id,
+                'rekomendasi' => $rek->rekomendasi,
+                'pleno_id' => in_array($rek->pleno_usulan_id, $plenoTerkirim, true) ? $rek->pleno_usulan_id : null,
+                'status' => 'FINAL',
+                'catatan' => $teks($rek->catatan),
+                'nomor_dokumen' => $rek->nomor_dokumen,
+                'tanggal' => $rek->tanggal->toDateString(),
+            ], fn ($v) => $v !== null) : null,
+        ];
     }
 
-    /** Kirim hasil ke SIF. Melempar RuntimeException bila gagal; setiap percobaan dicatat. */
+    /**
+     * Kirim penilaian, keputusan pleno, dan rekomendasi resmi ke SIF secara berurutan. Berhenti pada langkah
+     * pertama yang ditolak (langkah berikutnya bergantung status pmo_assessed / pleno_id di SIF). Setiap langkah dicatat.
+     */
     public function kirim(UsulanPsn $u): array
     {
         $psi = $u->psi ?? throw new RuntimeException('Usulan ini tidak berasal dari aplikasi PSI.');
@@ -110,27 +139,37 @@ class PsiHasilService
             throw new RuntimeException($k);
         }
         $payload = $this->payloadSif($u);
-        if ($payload['skor_pmo'] === null) {
+        if (! isset($payload['penilaian']['skor_pmo'])) {
             throw new RuntimeException('Nilai akhir penilaian FINAL belum tersedia, sehingga skor PMO belum dapat dikirim.');
         }
         $psi->increment('kirim_percobaan');
 
-        try {
-            $r = $this->sif->kirimPenilaian($psi->psi_id, $payload);
-            $ok = true;
-            $this->impor->log('KIRIM_HASIL', $psi->psi_id, $u->id, 200, true, 'Hasil penilaian terkirim ke SIF (skor '.($r['data']['skor_pmo'] ?? $payload['skor_pmo']).').', $payload, null, 'KELUAR', json_encode($r['data'] ?? null));
-        } catch (Throwable $e) {
-            $ok = false;
-            $this->impor->log('KIRIM_HASIL', $psi->psi_id, $u->id, $e instanceof SifException ? $e->getCode() : null, false, 'Gagal mengirim ke SIF: '.$e->getMessage(), $payload, null, 'KELUAR');
+        $langkah = [['KIRIM_PENILAIAN', 'Hasil penilaian', fn ($b) => $this->sif->kirimPenilaian($psi->psi_id, $b), $payload['penilaian']]];
+        foreach ($payload['pleno'] as $pl) {
+            $langkah[] = ['KIRIM_PLENO', "Hasil pleno #{$pl['pleno_id']} ({$pl['keputusan']})", fn ($b) => $this->sif->kirimPleno($psi->psi_id, $b), $pl];
+        }
+        $langkah[] = ['KIRIM_REKOMENDASI', "Rekomendasi {$payload['rekomendasi']['rekomendasi']}", fn ($b) => $this->sif->kirimRekomendasi($psi->psi_id, $b), $payload['rekomendasi']];
+
+        $gagal = null;
+        foreach ($langkah as [$aksi, $judul, $kirim, $body]) {
+            try {
+                $r = $kirim($body);
+                $this->impor->log($aksi, $psi->psi_id, $u->id, 200, true, "{$judul} terkirim ke SIF.", $body, null, 'KELUAR', json_encode($r['data'] ?? null));
+            } catch (Throwable $e) {
+                $gagal = "{$judul}: ".$e->getMessage();
+                $this->impor->log($aksi, $psi->psi_id, $u->id, $e instanceof SifException ? $e->getCode() : null, false, 'Gagal mengirim ke SIF: '.$e->getMessage(), $body, null, 'KELUAR');
+                break;
+            }
         }
 
+        $ok = $gagal === null;
         $psi->forceFill(['kirim_status' => $ok ? 'TERKIRIM' : 'GAGAL', 'kirim_terakhir_at' => now()])->save();
         AuditLog::create(['user_id' => Auth::id(), 'user_label' => Auth::user()?->username ?? 'sistem', 'tabel' => 'usulan_psi', 'record_id' => $psi->id,
-            'psn_id' => $u->psn_id, 'aksi' => 'PUBLISH', 'nilai_baru' => ['kirim_status' => $ok ? 'TERKIRIM' : 'GAGAL', 'skor_pmo' => $payload['skor_pmo'],
-                'rekomendasi' => $u->rekomendasiFinal->rekomendasi]]);
+            'psn_id' => $u->psn_id, 'aksi' => 'PUBLISH', 'nilai_baru' => ['kirim_status' => $ok ? 'TERKIRIM' : 'GAGAL', 'skor_pmo' => $payload['penilaian']['skor_pmo'],
+                'pleno' => array_column($payload['pleno'], 'keputusan', 'pleno_id'), 'rekomendasi' => $u->rekomendasiFinal->rekomendasi]]);
 
         if (! $ok) {
-            throw new RuntimeException('Pengiriman ke SIF gagal. Lihat tab Riwayat untuk rinciannya; coba kirim ulang.');
+            throw new RuntimeException("Pengiriman ke SIF gagal pada langkah {$gagal}. Lihat tab Riwayat untuk rinciannya; coba kirim ulang.");
         }
 
         return $payload;
