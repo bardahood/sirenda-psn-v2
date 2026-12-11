@@ -15,6 +15,15 @@
     .tombol { @apply inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-isi font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-aksen; }
     .tombol-primer { @apply tombol bg-primer text-white hover:bg-primer-700; }
     .tombol-garis { @apply tombol border border-slate-300 bg-white text-slate-700 hover:bg-slate-50; }
+    /* Paginasi seragam (Tailwind UI): server = vendor/pagination/tailwind, Alpine = <x-paginasi-alpine>. */
+    .paginasi { @apply flex items-center justify-between gap-3 border-t border-slate-200 pt-3; }
+    .paginasi-info { @apply text-isi text-slate-600; }
+    .paginasi-grup { @apply isolate inline-flex -space-x-px rounded-lg shadow-sm; }
+    .paginasi-item { @apply relative inline-flex min-w-[2.5rem] items-center justify-center bg-white px-3 py-2 text-isi font-semibold text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus:outline-none focus-visible:ring-2 focus-visible:ring-aksen; }
+    .paginasi-aktif { @apply relative z-10 inline-flex min-w-[2.5rem] items-center justify-center bg-primer px-3 py-2 text-isi font-semibold text-white ring-1 ring-inset ring-primer; }
+    .paginasi-celah { @apply relative inline-flex items-center bg-white px-3 py-2 text-isi font-semibold text-slate-500 ring-1 ring-inset ring-slate-300; }
+    .paginasi-panah { @apply relative inline-flex items-center bg-white px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus:outline-none focus-visible:ring-2 focus-visible:ring-aksen disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white; }
+    .paginasi-panah-mati { @apply relative inline-flex cursor-not-allowed items-center bg-white px-2 py-2 text-slate-300 ring-1 ring-inset ring-slate-300; }
     /* Kotak filter header (label kecil + nilai). */
     .kotak-filter { @apply flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 py-1 text-left shadow-sm hover:border-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-aksen; }
     /* Layar lebar: kotak filter lebih lega; di bawah 1700 px dipadatkan agar judul + 8 filter tetap satu baris. */

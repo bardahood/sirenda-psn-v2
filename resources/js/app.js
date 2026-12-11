@@ -11,6 +11,7 @@ import { petaSebaran } from './peta';
 import { halamanRisiko } from './risiko';
 import { grafikStatusHarian, kertasKerja } from './evaluasi';
 import { latarLogin } from './latar-login';
+import { daftarHalaman } from './paginasi';
 
 window.Alpine = Alpine;
 Alpine.store('filter', filterStore());
@@ -29,4 +30,5 @@ Alpine.data('halamanRisiko', halamanRisiko);
 Alpine.data('grafikStatusHarian', grafikStatusHarian);
 Alpine.data('kertasKerja', kertasKerja);
 Alpine.data('latarLogin', latarLogin);
+Alpine.magic('halaman', () => daftarHalaman);
 Alpine.start();

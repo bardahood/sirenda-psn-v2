@@ -98,15 +98,7 @@
                 <p x-show="!memuat && meta?.cutoff && !baris.length" class="py-8 text-center text-slate-600">Tidak ada PSN yang sesuai filter.</p>
             </div>
 
-            <nav class="mt-4 flex flex-wrap items-center justify-between gap-2" aria-label="Paginasi" x-show="meta?.halaman_terakhir > 1">
-                <span class="label" x-text="'Halaman ' + meta?.halaman + ' dari ' + meta?.halaman_terakhir"></span>
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" class="tombol-garis py-1.5" @click="ke(1)" :disabled="o.page <= 1">Pertama</button>
-                    <button type="button" class="tombol-garis py-1.5" @click="ke(o.page - 1)" :disabled="o.page <= 1">Sebelumnya</button>
-                    <button type="button" class="tombol-garis py-1.5" @click="ke(o.page + 1)" :disabled="o.page >= meta?.halaman_terakhir">Berikutnya</button>
-                    <button type="button" class="tombol-garis py-1.5" @click="ke(meta.halaman_terakhir)" :disabled="o.page >= meta?.halaman_terakhir">Terakhir</button>
-                </div>
-            </nav>
+            <x-paginasi-alpine class="mt-4" meta="meta" ke="ke" label="Halaman portofolio" />
         </section>
     </div>
 </x-app-layout>

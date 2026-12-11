@@ -77,11 +77,7 @@
                         </tbody>
                     </table>
                 </div>
-                <nav class="mt-3 flex items-center justify-end gap-2" aria-label="Halaman register">
-                    <span class="label" x-text="'Halaman ' + (metaReg?.halaman ?? 1) + ' dari ' + (metaReg?.halaman_terakhir ?? 1)"></span>
-                    <button type="button" class="rounded-lg border border-slate-300 px-2 py-1 disabled:opacity-40" :disabled="(metaReg?.halaman ?? 1) <= 1" @click="keReg(o.page - 1)">Sebelumnya</button>
-                    <button type="button" class="rounded-lg border border-slate-300 px-2 py-1 disabled:opacity-40" :disabled="(metaReg?.halaman ?? 1) >= (metaReg?.halaman_terakhir ?? 1)" @click="keReg(o.page + 1)">Berikutnya</button>
-                </nav>
+                <x-paginasi-alpine class="mt-3" meta="metaReg" ke="keReg" label="Halaman register" />
             </section>
 
             {{-- Isu & debottlenecking --}}
@@ -113,11 +109,7 @@
                         </tbody>
                     </table>
                 </div>
-                <nav class="mt-3 flex items-center justify-end gap-2" aria-label="Halaman isu">
-                    <span class="label" x-text="'Halaman ' + (metaIsu?.halaman ?? 1) + ' dari ' + (metaIsu?.halaman_terakhir ?? 1)"></span>
-                    <button type="button" class="rounded-lg border border-slate-300 px-2 py-1 disabled:opacity-40" :disabled="(metaIsu?.halaman ?? 1) <= 1" @click="keIsu(o.isuPage - 1)">Sebelumnya</button>
-                    <button type="button" class="rounded-lg border border-slate-300 px-2 py-1 disabled:opacity-40" :disabled="(metaIsu?.halaman ?? 1) >= (metaIsu?.halaman_terakhir ?? 1)" @click="keIsu(o.isuPage + 1)">Berikutnya</button>
-                </nav>
+                <x-paginasi-alpine class="mt-3" meta="metaIsu" ke="keIsu" label="Halaman isu" />
             </section>
 
             {{-- Pipeline regulasi --}}
