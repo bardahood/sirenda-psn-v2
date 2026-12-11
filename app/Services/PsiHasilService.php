@@ -156,8 +156,12 @@ class PsiHasilService
                 $r = $kirim($body);
                 $this->impor->log($aksi, $psi->psi_id, $u->id, 200, true, "{$judul} terkirim ke SIF.", $body, null, 'KELUAR', json_encode($r['data'] ?? null));
             } catch (Throwable $e) {
-                $gagal = "{$judul}: ".$e->getMessage();
-                $this->impor->log($aksi, $psi->psi_id, $u->id, $e instanceof SifException ? $e->getCode() : null, false, 'Gagal mengirim ke SIF: '.$e->getMessage(), $body, null, 'KELUAR');
+                $pesan = $e->getMessage();
+                if ($e instanceof SifException && $e->getCode() === 404) {
+                    $pesan .= ' '.$this->jelaskan404($psi->psi_id, $aksi);
+                }
+                $gagal = "{$judul}: {$pesan}";
+                $this->impor->log($aksi, $psi->psi_id, $u->id, $e instanceof SifException ? $e->getCode() : null, false, 'Gagal mengirim ke SIF: '.$pesan, $body, null, 'KELUAR');
                 break;
             }
         }
@@ -173,5 +177,34 @@ class PsiHasilService
         }
 
         return $payload;
+    }
+
+    /**
+     * HTTP 404 dari SIF bisa berarti usulan tidak dapat diakses PMO atau endpoint kirim belum dipasang di server SIF.
+     * Bedakan dengan membaca detail usulan (GET /{kode}): bila terbaca, yang belum ada adalah alamat kirimnya.
+     */
+    public function jelaskan404(string $kode, string $aksi): string
+    {
+        $alamat = match ($aksi) {
+            'KIRIM_PLENO' => 'pleno',
+            'KIRIM_REKOMENDASI' => 'rekomendasi',
+            default => 'penilaian',
+        };
+        try {
+            $d = $this->sif->detail($kode);
+            $status = $d['status'] ?? 'tidak diketahui';
+
+            return "Diagnosis: usulan {$kode} terbaca di SIF (status {$status}), tetapi alamat POST /{$kode}/{$alamat} tidak ditemukan. "
+                .'Endpoint kirim belum dipasang/diaktifkan di server SIF untuk client ini; mohon Dit. PSI memeriksanya.';
+        } catch (SifException $e) {
+            if ($e->getCode() === 404) {
+                return "Diagnosis: usulan {$kode} tidak dapat diakses PMO di SIF (tidak ada, belum diteruskan staf Bappenas ke PMO, atau statusnya bukan submitted/under_review/pmo_assessed). "
+                    ."Mohon Dit. PSI memeriksa status usulan {$kode}.";
+            }
+
+            return 'Diagnosis lanjutan gagal: '.$e->getMessage();
+        } catch (Throwable $e) {
+            return 'Diagnosis lanjutan gagal: '.$e->getMessage();
+        }
     }
 }
