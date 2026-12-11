@@ -53,9 +53,15 @@
                     @foreach (App\Models\UsulanMonitoring::STATUS_PLENO as $k => $l)
                         <a href="{{ $tautanFilter(['pleno' => ($filter['pleno'] ?? null) === $k ? null : $k, 'page' => null]) }}" @class(['text-isi hover:underline', 'font-bold text-aksen-700' => ($filter['pleno'] ?? null) === $k])>{{ $l }} <b class="angka">{{ $monitoring['pleno'][$k] ?? 0 }}</b></a>
                     @endforeach
-                    <span class="text-isi">Penilaian MCA selesai <b class="angka">{{ $monitoring['mca_selesai'] }}</b></span>
-                    <span class="text-isi">Gagal kriteria utama <b class="angka text-red-700">{{ $monitoring['ku_gagal'] }}</b></span>
-                    <span class="text-isi">Kunjungan lapangan <b class="angka">{{ $monitoring['kunjungan'] }}</b></span>
+                    @foreach ([
+                        ['mca', 'SELESAI', 'Penilaian MCA selesai', $monitoring['mca_selesai'], ''],
+                        ['ku', 'GAGAL', 'Gagal kriteria utama', $monitoring['ku_gagal'], 'text-red-700'],
+                        ['kunjungan', '1', 'Kunjungan lapangan', $monitoring['kunjungan'], ''],
+                    ] as [$param, $nilai, $teks, $jumlah, $warna])
+                        @php($aktif = (string) ($filter[$param] ?? '') === $nilai)
+                        <a href="{{ $tautanFilter([$param => $aktif ? null : $nilai, 'page' => null]) }}" aria-pressed="{{ $aktif ? 'true' : 'false' }}"
+                           @class(['text-isi hover:underline', 'font-bold text-aksen-700' => $aktif])>{{ $teks }} <b @class(['angka', $warna])>{{ $jumlah }}</b></a>
+                    @endforeach
                 </div>
             </section>
         @endif
@@ -96,7 +102,9 @@
         <section class="kartu" aria-labelledby="h-usulan">
             <form method="GET" class="mb-4 flex flex-wrap items-end gap-3">
                 <h2 id="h-usulan" class="judul-panel mr-auto">Daftar Usulan PSN <span class="label font-normal">{{ $usulan->total() }} usulan · {{ $jumlahPsi }} dari aplikasi PSI</span></h2>
-                @isset($filter['tahap'])<input type="hidden" name="tahap" value="{{ $filter['tahap'] }}">@endisset
+                @foreach (['tahap', 'mca', 'ku', 'kunjungan'] as $tersembunyi)
+                    @isset($filter[$tersembunyi])<input type="hidden" name="{{ $tersembunyi }}" value="{{ $filter[$tersembunyi] }}">@endisset
+                @endforeach
                 <label class="text-isi"><span class="label block">Cari</span>
                     <input type="search" name="q" value="{{ $filter['q'] ?? '' }}" maxlength="100" class="mt-1 w-56 rounded-lg border-slate-300 py-1.5 text-isi focus:border-aksen focus:ring-aksen" placeholder="Nama usulan…">
                 </label>
