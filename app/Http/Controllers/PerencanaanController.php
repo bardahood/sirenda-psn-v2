@@ -45,6 +45,10 @@ class PerencanaanController extends Controller
             'kelompok' => ['nullable', Rule::in(array_keys(config('psn_dashboard.lembar_monitoring.label_kelompok')))],
             'kloter' => ['nullable', 'string', 'max:30'],
             'pleno' => ['nullable', Rule::in(array_keys(UsulanMonitoring::STATUS_PLENO))],
+            // Tautan ringkasan Lembar Monitoring.
+            'mca' => ['nullable', Rule::in(['SELESAI'])],
+            'ku' => ['nullable', Rule::in(['GAGAL'])],
+            'kunjungan' => ['nullable', Rule::in(['1'])],
         ]);
 
         // Penilaian terakhir per usulan untuk pengurutan berdasarkan nilai akhir.
@@ -70,7 +74,10 @@ class PerencanaanController extends Controller
             ->when($f['sumber'] ?? null, fn ($q, $v) => $v === 'PSI' ? $q->whereNotNull('ps.id') : $q->whereNull('ps.id'))
             ->when($f['kelompok'] ?? null, fn ($q, $v) => $q->where('um.kelompok', $v))
             ->when($f['kloter'] ?? null, fn ($q, $v) => $q->where('um.kloter', $v))
-            ->when($f['pleno'] ?? null, fn ($q, $v) => $q->where('um.status_pleno', $v));
+            ->when($f['pleno'] ?? null, fn ($q, $v) => $q->where('um.status_pleno', $v))
+            ->when($f['mca'] ?? null, fn ($q, $v) => $q->where('um.status_mca', $v))
+            ->when($f['ku'] ?? null, fn ($q, $v) => $q->where('um.kriteria_utama', $v))
+            ->when($f['kunjungan'] ?? null, fn ($q) => $q->where('um.kunjungan_lapangan', true));
 
         // Rekap per tahap alur dihitung sebelum filter tahap, agar kartu alur tetap menunjukkan seluruh sebaran.
         $rekap = $this->alur->rekap($dasar);

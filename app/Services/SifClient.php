@@ -9,7 +9,7 @@ use RuntimeException;
 
 /**
  * Klien API SIF (Portal PSN dan KPBU, Dit. PSI) untuk PMO: daftar & detail usulan, unduh berkas,
- * dan kirim hasil penilaian. Setiap request memakai kunci sesi AES-256 baru yang dibungkus RSA-OAEP
+ * dan kirim hasil penilaian, sidang pleno, serta rekomendasi resmi. Setiap request memakai kunci sesi AES-256 baru yang dibungkus RSA-OAEP
  * (X-Session-Key); body dan field `data` respons terenkripsi AES-256-GCM. Lihat docs/integrasi-psi.md §2.
  */
 class SifClient
@@ -51,6 +51,18 @@ class SifClient
     public function kirimPenilaian(string $kode, array $body): array
     {
         return $this->panggil('POST', '/'.rawurlencode($kode).'/penilaian', [], $body);
+    }
+
+    /** POST /{kode_usulan}/pleno (pleno_id sama dikirim ulang = memperbarui). */
+    public function kirimPleno(string $kode, array $body): array
+    {
+        return $this->panggil('POST', '/'.rawurlencode($kode).'/pleno', [], $body);
+    }
+
+    /** POST /{kode_usulan}/rekomendasi (rekomendasi_id sama dikirim ulang = memperbarui). */
+    public function kirimRekomendasi(string $kode, array $body): array
+    {
+        return $this->panggil('POST', '/'.rawurlencode($kode).'/rekomendasi', [], $body);
     }
 
     /** Unduh berkas (PDF/lampiran) dari URL SIF; biner, tidak melalui amplop enkripsi. */

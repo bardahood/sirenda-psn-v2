@@ -75,7 +75,7 @@
             <div class="flex flex-wrap items-start gap-4">
                 <div class="mr-auto">
                     <h3 id="h-kirim" class="judul-panel">Kirim Hasil ke Aplikasi PSI</h3>
-                    <p class="label font-normal text-slate-500">Skor PMO (nilai akhir penilaian FINAL) dan catatan PMO (rekomendasi resmi, keputusan pleno, temuan per kriteria) dikirim ke SIF untuk usulan <b>{{ $psi->psi_id }}</b>. Catatan ini bersifat internal Bappenas dan tidak ditampilkan kepada pengusul.</p>
+                    <p class="label font-normal text-slate-500">Data dikirim ke SIF untuk usulan <b>{{ $psi->psi_id }}</b> dalam tiga langkah berurutan: (1) hasil penilaian (skor PMO dan catatan), (2) setiap keputusan sidang pleno, dan (3) rekomendasi resmi FINAL. Rekomendasi <b>Direkomendasikan</b> membuka persetujuan staf Bappenas di SIF. Kiriman ulang memperbarui data yang sama.</p>
                 </div>
                 <div class="text-right text-isi">
                     <span @class(['badge', 'bg-emerald-100 text-emerald-900 ring-emerald-700/40' => $psi->kirim_status === 'TERKIRIM', 'bg-red-50 text-red-800 ring-red-600/40' => $psi->kirim_status === 'GAGAL', 'bg-slate-100 text-slate-700 ring-slate-400/40' => $psi->kirim_status === 'BELUM'])>

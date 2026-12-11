@@ -18,7 +18,7 @@ Acuan dari Dit. PSI:
 | 4 | Penilaian usulan diinput | SIRENDA | `/perencanaan/{id}?tab=penilaian` (gate KU1–KU3, skor kriteria, finalisasi) |
 | 5 | Hasil penilaian dibahas dan dicatat di pleno | SIRENDA | `/perencanaan/pleno` |
 | 6 | Rekomendasi PSN dientri | SIRENDA | `/perencanaan/{id}?tab=rekomendasi`: draf, lalu tetapkan FINAL |
-| 7 | Hasil penilaian, catatan pleno, dan rekomendasi dikirim ke SIF | SIRENDA → SIF | `POST /{kode_usulan}/penilaian` berisi `skor_pmo` dan `catatan_pmo` (tombol **Kirim ke PSI**) |
+| 7 | Hasil penilaian, catatan pleno, dan rekomendasi dikirim ke SIF | SIRENDA → SIF | `POST /{kode_usulan}/penilaian`, `/pleno`, lalu `/rekomendasi` (tombol **Kirim ke PSI**, §4) |
 
 Status akhir usulan (disetujui, ditolak, atau perlu revisi) tetap diputuskan staf Bappenas di SIF. Skor dan catatan PMO bersifat internal Bappenas dan tidak ditampilkan kepada pengusul.
 
@@ -100,17 +100,49 @@ Contoh detail lengkap ada di `docs/contoh/sif-usulan-detail.json`.
 
 ## 4. Pengiriman hasil (SIRENDA → SIF)
 
-`POST /{kode_usulan}/penilaian` (`PsiHasilService::payloadSif`), dikirim setelah rekomendasi resmi FINAL melalui tombol **Kirim ke PSI**:
+Mengikuti dokumen "Payload API dari PMO ke SIF" (Dit. PSI, Des 2026). Tombol **Kirim ke PSI** aktif setelah rekomendasi resmi FINAL dan mengirim tiga langkah berurutan (`PsiHasilService::kirim`). Bila satu langkah ditolak, langkah berikutnya tidak dicoba, karena `/pleno` dan `/rekomendasi` baru diterima SIF setelah status usulan menjadi `pmo_assessed`.
+
+### 4.1 `POST /{kode_usulan}/penilaian`
 
 | Field SIF | Isi dari SIRENDA |
 |---|---|
 | `skor_pmo` | Nilai akhir penilaian FINAL (0–100) |
-| `catatan_pmo` | Ringkasan rekomendasi resmi (label, nomor dokumen, tanggal, catatan); keputusan pleno beserta catatan dan tindak lanjut; nilai akhir dan status gate; skor komponen; catatan penilaian; temuan per kriteria. Maksimal 10.000 karakter |
-| `field_notes`, `attachment_reviews` | Belum dikirim, karena kunci `field_key` SIF belum dipetakan ke kriteria SIRENDA (Q-29) |
+| `catatan_pmo` | Nilai akhir dan status gate KU1–KU3, skor komponen, catatan penilaian, dan temuan per kriteria. Maksimal 10.000 karakter |
+| `penilaian_id` | `penilaian.id` (penilaian FINAL terbaru) |
+| `field_notes`, `attachment_reviews` | Belum dikirim, karena kunci `field_key` SIF belum dipetakan ke kriteria SIRENDA dan SIRENDA belum mencatat review per lampiran (Q-29) |
 
-- Mengirim ulang akan menimpa skor dan catatan sebelumnya di SIF.
-- Status kiriman (Belum, Terkirim, Gagal) dan jumlah percobaan tampil di tab Rekomendasi & Kirim. Setiap percobaan tercatat di tab Riwayat dan di jejak audit (`PUBLISH`).
-- Bila usulan di SIF sudah tidak berstatus `submitted`/`under_review`, SIF menolak dengan 422 dan status kiriman menjadi Gagal.
+Setelah diterima, status usulan di SIF menjadi `pmo_assessed`. Kiriman ulang menimpa skor dan catatan sebelumnya.
+
+### 4.2 `POST /{kode_usulan}/pleno` (satu kiriman per keputusan pleno)
+
+| Field SIF | Isi dari SIRENDA |
+|---|---|
+| `pleno_id` | `pleno_usulan.id`. Id ini unik per usulan; satu sidang pleno yang membahas beberapa usulan menghasilkan id berbeda untuk tiap usulan |
+| `tanggal` | `pleno.tanggal` |
+| `keputusan` | `pleno_usulan.keputusan` (`DISETUJUI`, `DISETUJUI_CATATAN`, `DITUNDA`, `DITOLAK`; kodenya sama dengan SIF) |
+| `catatan`, `tindak_lanjut` | Catatan dan tindak lanjut keputusan pleno |
+| `penilaian_id` | Penilaian yang dibahas dalam pleno |
+
+Hanya agenda pleno yang sudah berisi keputusan yang dikirim, diurutkan menurut tanggal sidang. `pleno_id` yang sama dikirim ulang akan memperbarui data di SIF.
+
+### 4.3 `POST /{kode_usulan}/rekomendasi`
+
+| Field SIF | Isi dari SIRENDA |
+|---|---|
+| `rekomendasi_id` | `usulan_rekomendasi.id` (rekomendasi FINAL terbaru) |
+| `rekomendasi` | `DIREKOMENDASIKAN`, `DIPERTIMBANGKAN`, `TIDAK_DIREKOMENDASIKAN`, atau `DITOLAK` (kodenya sama dengan SIF) |
+| `pleno_id` | `pleno_usulan_id` dasar rekomendasi. Hanya diisi bila pleno tersebut ikut terkirim pada langkah 4.2 |
+| `status` | `FINAL` |
+| `catatan`, `nomor_dokumen`, `tanggal` | Dari rekomendasi resmi |
+
+Rekomendasi `DIREKOMENDASIKAN` membuka persetujuan staf Bappenas di SIF agar usulan dapat menjadi proyek PSN.
+
+### 4.4 Status dan pencatatan
+
+- Status kiriman (Belum, Terkirim, Gagal) dan jumlah percobaan tampil di tab Rekomendasi & Kirim. Status menjadi Terkirim hanya bila ketiga langkah berhasil.
+- Setiap langkah tercatat di tab Riwayat (`KIRIM_PENILAIAN`, `KIRIM_PLENO`, `KIRIM_REKOMENDASI`) beserta payload dan respons. Setiap pengiriman juga tercatat di jejak audit (`PUBLISH`).
+- Penetapan rekomendasi FINAL baru mengembalikan status kiriman menjadi Belum agar hasil terbaru dikirim ulang.
+- SIF menolak dengan 422 bila status usulan tidak sesuai (mis. sudah diputus staf Bappenas), bila `pleno_id` belum pernah dikirim, atau bila `pleno_id`/`rekomendasi_id` sudah dipakai usulan lain. Status kiriman menjadi Gagal dan pesan SIF ditampilkan.
 
 ## 5. Tampilan dan hak akses di SIRENDA
 
@@ -153,7 +185,7 @@ php artisan psi:contoh --hapus
 
 Data SIF produksi tidak selalu mengikuti contoh dokumen: sebagian objek dikirim sebagai string JSON atau teks polos (mis. `kriteria_utama` berupa kalimat). `SifSinkronService` menormalkan keduanya: string JSON didekode, teks polos ditampilkan sebagai paragraf pada bagian yang sama, dan item daftar berupa teks tetap dipertahankan. Hapus folder `sif-mentah` setelah diagnosis selesai karena berisi data usulan.
 
-`psi:cek` menandai setiap butir `[OK]`/`[GAGAL]` dan menjelaskan arti status HTTP (401 API key, 403 client/kunci/IP, 404 alamat, 429 batas request). Opsi `--kunci-privat=<path>` (hanya di komputer lokal) memastikan pasangan kunci cocok; opsi `--tanpa-jaringan` melewati panggilan ke SIF. Bila berkas `SIF_KUNCI_PUBLIK` ternyata berisi kunci privat, perintah menolak dan meminta kunci privat dihapus dari server.
+`psi:cek` menandai setiap butir `[OK]`/`[GAGAL]` dan menjelaskan arti status HTTP (401 API key, 403 client/kunci/IP, 404 alamat, 429 batas request). Opsi `--kode=USL-YYYYMMDD-NNNN` membaca detail satu usulan lalu menguji `POST /{kode}/penilaian`, `/pleno`, dan `/rekomendasi` dengan body kosong (SIF wajib menolak dengan 422 tanpa mengubah data): 422 berarti alamat tersedia, 404 berarti endpoint belum dipasang di SIF atau usulan tidak dapat diakses PMO. Saat **Kirim ke PSI** mendapat 404, SIRENDA otomatis membaca detail usulan dan menuliskan diagnosisnya di tab Riwayat. Opsi `--kunci-privat=<path>` (hanya di komputer lokal) memastikan pasangan kunci cocok; opsi `--tanpa-jaringan` melewati panggilan ke SIF. Bila berkas `SIF_KUNCI_PUBLIK` ternyata berisi kunci privat, perintah menolak dan meminta kunci privat dihapus dari server.
 
 Kunci publik client `konsultan-psn-snkv93` yang diterima: RSA 2048 bit, fingerprint SHA-256 `AC:6F:FF:1B:DE:71:D9:E5:68:3F:57:3D:1E:46:A3:82:42:9B:B3:EC:45:F8:F5:19:39:F4:7E:50:80:A3:F5:17`. Pembungkusan kunci sesi SIRENDA dengan kunci ini terbukti dapat dibuka oleh kunci privat pasangannya (diverifikasi juga dengan `openssl pkeyutl` OAEP-SHA256).
 
@@ -169,7 +201,7 @@ Tes otomatis memakai server SIF tiruan yang benar-benar mendekripsi dan mengenkr
 | Q-22 | Direktorat pengampu: ditentukan PSI atau PMO SIRENDA? | Ditetapkan PMO di SIRENDA |
 
 | Q-28 | SIF tidak mengirim tahun RKP usulan | Tahun `submitted_at` + 1 (mis. diajukan 2026 → RKP 2027); dapat ditimpa `SIF_TAHUN_RKP` |
-| Q-29 | Daftar `field_key` untuk `field_notes` dan apakah PMO perlu mengisi `attachment_reviews` | Belum dikirim; temuan per kriteria masuk `catatan_pmo` |
+| Q-29 | Daftar `field_key` untuk `field_notes` dan apakah PMO perlu mengisi `attachment_reviews` (id lampiran SIF) | Belum dikirim; temuan per kriteria masuk `catatan_pmo` |
 | Q-30 | Kunci untuk membungkus kunci sesi: dokumen Portal menyebut kunci publik **server**, dokumen Integrasi menyebut kunci publik **client** | Memakai kunci publik client (`konsultan-psn-public.pem`) sesuai dokumen Integrasi v1.3; cukup ganti berkas `SIF_KUNCI_PUBLIK` bila ternyata kunci server |
 | Q-31 | `X-API-Key` dan alamat host SIF (uji coba & produksi) | Belum diterima; integrasi siap begitu keduanya diisi di `.env` |
 | Q-32 | Kunci privat client ikut dikirim melalui kanal biasa, padahal dokumen Portal §7 melarangnya | Kunci privat tidak dipakai SIRENDA; sebaiknya Dit. PSI membuat pasangan kunci baru untuk produksi |
