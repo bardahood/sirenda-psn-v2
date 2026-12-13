@@ -1,5 +1,6 @@
 // ECharts dimuat terpisah (code-split) hanya di halaman bergrafik.
 import { LABEL_STATUS } from '../label';
+import { csv, namaBerkas, simpanBlob } from '../unduh';
 
 const grafik = () => import('./grafik');
 
@@ -306,20 +307,14 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
 
         async unduhPng(ref, kode) {
             const { png } = await grafik();
-            png(this.$refs[ref], `${kode}_${this.meta?.cutoff?.kode ?? ''}`);
+            if (!png(this.$refs[ref], namaBerkas(kode, this.meta?.cutoff?.kode))) alert('Grafik belum tampil sehingga belum dapat diunduh. Coba lagi setelah grafik dimuat.');
         },
 
         unduhCsv(kode) {
-            const baris = this.barisCsv(kode);
-            if (!baris.length) return;
-            const kolom = Object.keys(baris[0]);
-            const esc = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
-            const isi = [kolom.join(';'), ...baris.map((b) => kolom.map((k) => esc(b[k])).join(';'))].join('\r\n');
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(new Blob(['﻿' + isi], { type: 'text/csv;charset=utf-8' }));
-            a.download = `${kode}_${this.meta?.cutoff?.kode ?? ''}.csv`;
-            a.click();
-            URL.revokeObjectURL(a.href);
+            let berkas = null;
+            try { berkas = csv(this.barisCsv(kode)); } catch (e) { console.error(e); }
+            if (!berkas) { alert('Tidak ada data untuk diunduh pada panel ini.'); return; }
+            simpanBlob(berkas, `${namaBerkas(kode, this.meta?.cutoff?.kode)}.csv`);
         },
 
         barisCsv(kode) {

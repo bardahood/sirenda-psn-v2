@@ -5,6 +5,7 @@ import * as echarts from 'echarts/core';
 import { BarChart, LineChart, HeatmapChart, PieChart, ScatterChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, MarkPointComponent, MarkAreaComponent, VisualMapComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
+import { dataUrlKeBlob, simpanBlob } from '../unduh';
 
 echarts.use([BarChart, LineChart, HeatmapChart, PieChart, ScatterChart, GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, MarkPointComponent, MarkAreaComponent, VisualMapComponent, CanvasRenderer]);
 
@@ -48,11 +49,8 @@ export function render(el, opsi, onKlik) {
 
 export function png(el, nama) {
     const c = instans.get(el);
-    if (!c) return;
-    const a = document.createElement('a');
-    a.href = c.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' });
-    a.download = `${nama}.png`;
-    a.click();
+    if (!c || !el.clientWidth || !el.clientHeight) return false; // grafik tersembunyi -> kanvas kosong
+    return simpanBlob(dataUrlKeBlob(c.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' })), `${nama}.png`);
 }
 
 /** Batang horizontal satu seri; kategori dengan nilai terbesar di atas. */
