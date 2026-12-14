@@ -131,7 +131,7 @@ return [
                 'lihat' => 'Melihat usulan dan penilaian', 'input' => 'Membuat usulan dan mengisi penilaian', 'verifikasi' => 'Memverifikasi penilaian', 'kelola' => 'Memfinalkan, pleno, dan rekomendasi']],
             'evaluasi' => ['label' => 'Evaluasi Status PSN', 'menu' => ['Evaluasi Status PSN'], 'aksi' => [
                 'lihat' => 'Melihat pemantauan evaluasi', 'input' => 'Mengisi formulir dan kertas kerja', 'verifikasi' => 'Pengecekan dan analisis', 'kelola' => 'Menetapkan indikasi status']],
-            'risiko' => ['label' => 'Risiko, Isu & Regulasi', 'menu' => ['Risiko, Isu & Regulasi'], 'aksi' => ['lihat' => 'Melihat register risiko dan isu', 'input' => 'Memperbarui pemantauan risiko dan isu']],
+            'risiko' => ['label' => 'Risiko, Isu & Regulasi', 'menu' => ['Risiko, Isu & Regulasi'], 'aksi' => ['lihat' => 'Melihat register risiko dan isu', 'input' => 'Memperbarui pemantauan risiko, isu, dan debottlenecking (analisis & tindak lanjut)']],
             'kualitas' => ['label' => 'Kualitas Data', 'menu' => ['Kualitas Data'], 'aksi' => ['lihat' => 'Melihat keterisian dan kualitas data']],
             'laporan' => ['label' => 'Laporan', 'menu' => ['Laporan'], 'aksi' => ['lihat' => 'Melihat dan mengunduh laporan']],
             'info' => ['label' => 'Info PSN', 'menu' => ['Info PSN (berita, galeri foto, video)'], 'aksi' => ['lihat' => 'Membaca info PSN', 'kelola' => 'Menulis, menerbitkan, dan menghapus info']],
@@ -439,6 +439,13 @@ return [
         'lintas_kl_min' => 2,         // kategori hambatan dianggap lintas K/L bila dialami ≥ n K/L
         'teks_maks' => 200,           // pemotongan uraian isu/dukungan agar ringkasan tetap 1–2 halaman
         'peta_label_top_n' => 8,      // provinsi berlabel pada peta gelembung
+    ],
+
+    // Debottlenecking (konsep §6.5.4, BR-10): rantai Isu → Akar Masalah → Dampak → Rekomendasi → PIC → Target → Status → Penyelesaian.
+    'debottlenecking' => [
+        'status_tindak_lanjut' => ['RENCANA' => 'Rencana', 'PROSES' => 'Dalam proses', 'SELESAI' => 'Selesai', 'BATAL' => 'Dibatalkan'],
+        'tindak_lanjut_maks' => 20,    // aksi per isu
+        'teks_maks' => 2000,           // panjang maksimum isian teks
     ],
 
     // Matriks Daftar PSN (konsep §6.10): kolom waktu, biaya, manfaat, isu, tindak lanjut, keberlanjutan di Portofolio & ekspornya.

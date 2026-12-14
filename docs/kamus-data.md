@@ -276,13 +276,39 @@
 | `kegiatan_id` | bigint(20) unsigned | ya | → `kegiatan.id` |  |
 | `uraian` | text |  |  |  |
 | `kebutuhan_dukungan` | text | ya |  |  |
+| `akar_masalah` | text | ya |  | Root cause |
+| `dampak` | text | ya |  | Dampak terhadap jadwal/biaya/manfaat PSN |
+| `rekomendasi` | text | ya |  | Recommended action / rekomendasi penyelesaian |
 | `pic_unit_kerja_id` | bigint(20) unsigned | ya | → `ref_unit_kerja.id` |  |
 | `pic_nama` | varchar(255) | ya |  |  |
 | `tenggat` | date | ya |  |  |
 | `status` | varchar(20) |  |  | TERBUKA\|PROSES\|SELESAI |
 | `tanggal_selesai` | date | ya |  |  |
+| `penyelesaian` | text | ya |  | Resolution: uraian hasil penyelesaian isu |
 | `tindak_lanjut` | text | ya |  |  |
 | `file_bukti` | varchar(500) | ya |  |  |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+| `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `deleted_at` | timestamp | ya |  |  |
+
+## `isu_tindak_lanjut`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `isu_id` | bigint(20) unsigned |  | → `isu.id` |  |
+| `psn_id` | bigint(20) unsigned |  | → `psn.id` |  |
+| `uraian` | text |  |  | Aksi tindak lanjut |
+| `pic_unit_kerja_id` | bigint(20) unsigned | ya | → `ref_unit_kerja.id` |  |
+| `pic_nama` | varchar(255) | ya |  |  |
+| `target_tanggal` | date | ya |  |  |
+| `status` | varchar(10) |  |  | RENCANA\|PROSES\|SELESAI\|BATAL |
+| `tanggal_selesai` | date | ya |  |  |
+| `hasil` | text | ya |  | Hasil/keluaran aksi |
+| `tautan_bukti` | varchar(500) | ya |  |  |
 | `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `created_at` | timestamp | ya |  |  |

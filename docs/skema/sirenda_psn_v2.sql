@@ -412,11 +412,15 @@ CREATE TABLE `isu` (
   `kegiatan_id` bigint(20) unsigned DEFAULT NULL,
   `uraian` text NOT NULL,
   `kebutuhan_dukungan` text DEFAULT NULL,
+  `akar_masalah` text DEFAULT NULL COMMENT 'Root cause',
+  `dampak` text DEFAULT NULL COMMENT 'Dampak terhadap jadwal/biaya/manfaat PSN',
+  `rekomendasi` text DEFAULT NULL COMMENT 'Recommended action / rekomendasi penyelesaian',
   `pic_unit_kerja_id` bigint(20) unsigned DEFAULT NULL,
   `pic_nama` varchar(255) DEFAULT NULL,
   `tenggat` date DEFAULT NULL,
   `status` varchar(20) NOT NULL DEFAULT 'TERBUKA' COMMENT 'TERBUKA|PROSES|SELESAI',
   `tanggal_selesai` date DEFAULT NULL,
+  `penyelesaian` text DEFAULT NULL COMMENT 'Resolution: uraian hasil penyelesaian isu',
   `tindak_lanjut` text DEFAULT NULL,
   `file_bukti` varchar(500) DEFAULT NULL,
   `created_by` bigint(20) unsigned DEFAULT NULL,
@@ -440,6 +444,42 @@ CREATE TABLE `isu` (
   CONSTRAINT `isu_pic_unit_kerja_id_foreign` FOREIGN KEY (`pic_unit_kerja_id`) REFERENCES `ref_unit_kerja` (`id`) ON DELETE SET NULL,
   CONSTRAINT `isu_psn_id_foreign` FOREIGN KEY (`psn_id`) REFERENCES `psn` (`id`) ON DELETE CASCADE,
   CONSTRAINT `isu_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `isu_tindak_lanjut` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `isu_id` bigint(20) unsigned NOT NULL,
+  `psn_id` bigint(20) unsigned NOT NULL,
+  `uraian` text NOT NULL COMMENT 'Aksi tindak lanjut',
+  `pic_unit_kerja_id` bigint(20) unsigned DEFAULT NULL,
+  `pic_nama` varchar(255) DEFAULT NULL,
+  `target_tanggal` date DEFAULT NULL,
+  `status` varchar(10) NOT NULL DEFAULT 'RENCANA' COMMENT 'RENCANA|PROSES|SELESAI|BATAL',
+  `tanggal_selesai` date DEFAULT NULL,
+  `hasil` text DEFAULT NULL COMMENT 'Hasil/keluaran aksi',
+  `tautan_bukti` varchar(500) DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `isu_tindak_lanjut_psn_id_foreign` (`psn_id`),
+  KEY `isu_tindak_lanjut_pic_unit_kerja_id_foreign` (`pic_unit_kerja_id`),
+  KEY `isu_tindak_lanjut_created_by_foreign` (`created_by`),
+  KEY `isu_tindak_lanjut_updated_by_foreign` (`updated_by`),
+  KEY `isu_tindak_lanjut_deleted_by_foreign` (`deleted_by`),
+  KEY `isu_tindak_lanjut_isu_id_status_index` (`isu_id`,`status`),
+  KEY `isu_tindak_lanjut_status_target_tanggal_index` (`status`,`target_tanggal`),
+  CONSTRAINT `isu_tindak_lanjut_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `isu_tindak_lanjut_deleted_by_foreign` FOREIGN KEY (`deleted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `isu_tindak_lanjut_isu_id_foreign` FOREIGN KEY (`isu_id`) REFERENCES `isu` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `isu_tindak_lanjut_pic_unit_kerja_id_foreign` FOREIGN KEY (`pic_unit_kerja_id`) REFERENCES `ref_unit_kerja` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `isu_tindak_lanjut_psn_id_foreign` FOREIGN KEY (`psn_id`) REFERENCES `psn` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `isu_tindak_lanjut_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

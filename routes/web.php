@@ -11,6 +11,7 @@ use App\Http\Controllers\EvaluasiStatusController;
 use App\Http\Controllers\FormPengendalianController;
 use App\Http\Controllers\InfoController;
 use App\Http\Controllers\IntegrasiSifController;
+use App\Http\Controllers\IsuController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\Pengaturan\CutoffController;
 use App\Http\Controllers\Pengaturan\IntegrasiController;
@@ -60,6 +61,15 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::get('/form-pengendalian/lama/{id}', [FormPengendalianController::class, 'dariIdLama'])->middleware('can:detail.lihat')->whereNumber('id')->name('form-pengendalian.lama');
     Route::view('/kualitas-data', 'kualitas-data.index')->middleware('can:kualitas.lihat')->name('kualitas-data');
     Route::view('/risiko', 'risiko.index')->middleware('can:risiko.lihat')->name('risiko');
+    Route::middleware('can:risiko.lihat')->prefix('isu')->name('isu.')->controller(IsuController::class)->group(function () {
+        Route::get('/{isu}', 'show')->whereNumber('isu')->name('show');
+        Route::middleware('can:risiko.input')->group(function () {
+            Route::put('/{isu}', 'update')->whereNumber('isu')->name('update');
+            Route::post('/{isu}/tindak-lanjut', 'simpanAksi')->whereNumber('isu')->name('aksi.store');
+            Route::put('/{isu}/tindak-lanjut/{aksi}', 'simpanAksi')->whereNumber(['isu', 'aksi'])->name('aksi.update');
+            Route::delete('/{isu}/tindak-lanjut/{aksi}', 'hapusAksi')->whereNumber(['isu', 'aksi'])->name('aksi.destroy');
+        });
+    });
     Route::get('/peta', [PetaController::class, 'index'])->middleware('can:ringkasan.lihat')->name('peta');
     Route::get('/laporan', [LaporanController::class, 'index'])->middleware('can:laporan.lihat')->name('laporan.index');
     Route::get('/laporan/arsip', [LaporanController::class, 'arsip'])->middleware('can:laporan.lihat')->name('laporan.arsip');

@@ -127,7 +127,8 @@ class MatriksPsnService
         return DB::table('isu')->whereIn('psn_id', $ids)->whereNull('deleted_at')->groupBy('psn_id')
             ->selectRaw("psn_id, COUNT(*) AS total, SUM(status <> 'SELESAI') AS terbuka,
                 SUM(status <> 'SELESAI' AND tenggat IS NOT NULL AND tenggat < ?) AS lewat_tenggat,
-                SUM(status <> 'SELESAI' AND (status = 'PROSES' OR (tindak_lanjut IS NOT NULL AND TRIM(tindak_lanjut) <> ''))) AS ditindaklanjuti", [$hariIni])
+                SUM(status <> 'SELESAI' AND (status = 'PROSES' OR (tindak_lanjut IS NOT NULL AND TRIM(tindak_lanjut) <> '')
+                    OR EXISTS (SELECT 1 FROM isu_tindak_lanjut t WHERE t.isu_id = isu.id AND t.deleted_at IS NULL AND t.status <> 'BATAL'))) AS ditindaklanjuti", [$hariIni])
             ->get()->keyBy('psn_id')->all();
     }
 
@@ -146,7 +147,7 @@ class MatriksPsnService
         return compact('total', 'terbuka', 'kode', 'label', 'nada') + ['lewat_tenggat' => $lewat];
     }
 
-    /** Isu terbuka yang sudah ditindaklanjuti (status Proses atau uraian tindak lanjut terisi). */
+    /** Isu terbuka yang sudah ditindaklanjuti: status Proses, catatan tindak lanjut terisi, atau punya aksi tindak lanjut (selain Batal). */
     protected function statusTindakLanjut(?object $i): array
     {
         $terbuka = (int) ($i->terbuka ?? 0);
