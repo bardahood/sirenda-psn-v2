@@ -16,6 +16,7 @@ use App\Http\Controllers\IntegrasiSifController;
 use App\Http\Controllers\IsuController;
 use App\Http\Controllers\KunjunganLapanganController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\PanduanController;
 use App\Http\Controllers\Pengaturan\CutoffController;
 use App\Http\Controllers\Pengaturan\IntegrasiController;
 use App\Http\Controllers\Pengaturan\MasterDataController;
@@ -108,6 +109,8 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::get('/laporan/ringkasan.pdf', [LaporanController::class, 'ringkasanPdf'])->middleware(['can:ringkasan.lihat', 'proses.berat'])->name('laporan.ringkasan-pdf');
 
     Route::view('/kamus-indikator', 'kamus.index')->name('kamus');
+    Route::get('/panduan', [PanduanController::class, 'index'])->name('panduan.index');
+    Route::get('/panduan/{dokumen}', [PanduanController::class, 'show'])->where('dokumen', '[a-z0-9-]+')->name('panduan.show');
 
     // Info PSN: berita, galeri foto, video sematan.
     Route::middleware('can:info.lihat')->prefix('info')->name('info.')->controller(InfoController::class)->group(function () {

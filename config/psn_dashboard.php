@@ -542,6 +542,32 @@ return [
         'tahun_mundur' => 5,
     ],
 
+    // Panduan & SOP (halaman /panduan): dokumen serah terima dibaca dari folder docs/. 'izin' null = semua pengguna.
+    'panduan' => [
+        'dokumen' => [
+            'sop-penggunaan' => ['judul' => 'SOP Penggunaan Dashboard', 'berkas' => 'docs/sop-penggunaan.md', 'ringkas' => 'Pemanfaatan dashboard per peran: pimpinan, PMO, direktorat sektor, operator K/L.', 'izin' => null],
+            'sop-pemutakhiran-data' => ['judul' => 'SOP Pemutakhiran Data', 'berkas' => 'docs/sop-pemutakhiran-data.md', 'ringkas' => 'Siklus bulanan pengisian, verifikasi, cut-off, penerbitan, dan koreksi data.', 'izin' => null],
+            'tata-kelola-data' => ['judul' => 'Tata Kelola Data', 'berkas' => 'docs/tata-kelola-data.md', 'ringkas' => 'Prinsip, peran tata kelola (Data Owner s.d. Decision Maker), RACI, dan dimensi kualitas data.', 'izin' => null],
+            'akses-peran' => ['judul' => 'Panduan Akses per Peran', 'berkas' => 'docs/panduan-akses-peran.md', 'ringkas' => 'Cara masuk, menu, dan alamat halaman yang dapat dibuka setiap peran.', 'izin' => null],
+            'kamus-indikator' => ['judul' => 'Kamus Indikator', 'berkas' => 'docs/kamus-indikator.md', 'ringkas' => 'Definisi, rumus, dan sumber setiap indikator dashboard.', 'izin' => null],
+            'dokumen-lapangan' => ['judul' => 'Bukti Dokumen & Monitoring Lapangan', 'berkas' => 'docs/dokumen-monitoring-lapangan.md', 'ringkas' => 'Unggah bukti berjenis dan alur kunjungan lapangan → temuan → isu.', 'izin' => null],
+            'debottlenecking' => ['judul' => 'Debottlenecking Isu', 'berkas' => 'docs/debottlenecking.md', 'ringkas' => 'Alur analisis isu dan aksi tindak lanjut.', 'izin' => null],
+            'panduan-administrator' => ['judul' => 'Panduan Administrator', 'berkas' => 'docs/panduan-administrator.md', 'ringkas' => 'Pengguna & peran, cut-off, integrasi, cadangan, pembaruan, dan penanganan masalah.', 'izin' => 'pengaturan.kelola'],
+        ],
+    ],
+
+    // Pemetaan peran tata kelola data (Bab 6 §6.18.2) ke peran aplikasi; ditampilkan di Pengaturan → Peran & Hak Akses.
+    'tata_kelola' => [
+        'peran' => [
+            'Data Owner' => ['tugas' => 'Pemilik informasi; menetapkan kebenaran substansi dan menyetujui koreksi material', 'pelaksana' => 'Pimpinan K/L penanggung jawab PSN; Kedeputian Sarana dan Prasarana Bappenas', 'peran_aplikasi' => []],
+            'Data Steward' => ['tugas' => 'Pengelola kualitas data; memantau keterisian, konsistensi, ketepatan waktu', 'pelaksana' => 'Tim Koordinasi/PMO PSN', 'peran_aplikasi' => ['Tim Koordinasi/PMO']],
+            'Data Provider' => ['tugas' => 'Penyedia data; mengisi dan memutakhirkan data beserta bukti', 'pelaksana' => 'Unit pengampu di K/L', 'peran_aplikasi' => ['Operator K/L']],
+            'Verifier' => ['tugas' => 'Memverifikasi atau mengembalikan isian dengan catatan', 'pelaksana' => 'Direktorat sektor pengampu Bappenas', 'peran_aplikasi' => ['Direktorat Sektor']],
+            'Dashboard Administrator' => ['tugas' => 'Administrasi sistem: akun, peran, cut-off, integrasi, cadangan', 'pelaksana' => 'Pengelola TI/Pusdatin Bappenas', 'peran_aplikasi' => ['Super Admin']],
+            'Decision Maker' => ['tugas' => 'Pemanfaatan informasi untuk keputusan dan arahan tindak lanjut', 'pelaksana' => 'Pimpinan Bappenas dan Kemenko terkait', 'peran_aplikasi' => ['Pimpinan']],
+        ],
+    ],
+
     'laporan_semester' => [
         'judul' => 'Laporan Semester Proyek Strategis Nasional',
         'penyusun' => 'Kementerian PPN/Bappenas',

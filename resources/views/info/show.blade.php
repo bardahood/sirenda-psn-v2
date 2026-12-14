@@ -11,7 +11,7 @@
         <a href="{{ route('info.index') }}" class="tombol-garis py-1.5">← Semua info</a>
         @if ($kelola)
             <a href="{{ route('info.edit', $k) }}" class="tombol-garis py-1.5">Ubah</a>
-            <form method="POST" action="{{ route('info.destroy', $k) }}" onsubmit="return confirm('Hapus info ini?')">@csrf @method('DELETE')
+            <form method="POST" action="{{ route('info.destroy', $k) }}" x-data @submit="confirm('Hapus info ini?') || $event.preventDefault()">@csrf @method('DELETE')
                 <button class="tombol-garis border-red-300 py-1.5 text-red-700 hover:bg-red-50">Hapus</button></form>
         @endif
     </x-slot:aksi>
