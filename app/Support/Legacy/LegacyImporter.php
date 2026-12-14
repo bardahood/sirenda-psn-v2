@@ -9,6 +9,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -44,6 +45,18 @@ class LegacyImporter
 
     /** @var array<int,int> legacy psn.id -> psn.id v2 dari impor sebelumnya (diisi kosongkan()). */
     protected array $idPsnTetap = [];
+
+    /**
+     * Data milik dashboard pada tabel yang diimpor ulang (diisi kosongkan(), dipakai pulihkanMilikDashboard()):
+     * 'isu' = baris isu lama (id lama => baris), 'opIsu' = id isu lama => id operasi ISU_BARU peks3_keluar.
+     */
+    protected array $milikDashboard = ['isu' => [], 'opIsu' => []];
+
+    /** Kolom isu yang hanya diisi di dashboard (debottlenecking) dan tidak dikirim balik ke PEKS3. */
+    public const KOLOM_ISU_DASHBOARD = ['akar_masalah', 'dampak', 'rekomendasi', 'penyelesaian', 'pic_unit_kerja_id'];
+
+    /** Tabel yang menautkan ke isu.id dan dipetakan ulang setelah isu diimpor ulang. */
+    public const TAUTAN_ISU = ['isu_tindak_lanjut', 'kunjungan_lapangan', 'psn_dokumen'];
 
     /** @var array<string, array<string,int>> peta kode -> id per tabel referensi */
     protected array $ref = [];
@@ -88,16 +101,98 @@ class LegacyImporter
             // Usulan hasil impor (psn_2027): hapus dengan FK aktif agar penilaian/pleno terkait ikut terhapus (cascade).
             DB::table('usulan_psn')->whereNotNull('legacy_id')->delete();
         }
+        // Jejak aksi aplikasi pada isu & dokumen (debottlenecking, unggahan) dipertahankan; record_id isu dipetakan ulang.
         DB::table('audit_log')->where(fn ($q) => $q->where('sumber', 'IMPOR_LEGACY')
-            ->orWhereIn('tabel', array_diff(self::TABEL_DATA, self::TABEL_DIPERTAHANKAN)))->delete();
+            ->orWhereIn('tabel', array_diff(self::TABEL_DATA, self::TABEL_DIPERTAHANKAN, ['isu', 'psn_dokumen'])))->delete();
+
+        // Isu diimpor ulang dengan id baru: simpan baris lama agar isian debottlenecking, isu buatan dashboard,
+        // dan tautan (aksi tindak lanjut, kunjungan lapangan, bukti dokumen) dapat dipulihkan.
+        $this->milikDashboard = [
+            'isu' => DB::table('isu')->orderBy('id')->get()->mapWithKeys(fn ($r) => [(int) $r->id => (array) $r])->all(),
+            'opIsu' => Schema::hasTable('peks3_keluar')
+                ? DB::table('peks3_keluar')->where('jenis', 'ISU_BARU')->whereNotNull('v2_id')->pluck('id', 'v2_id')->map(fn ($v) => (int) $v)->all()
+                : [],
+        ];
 
         // Mode transaksional (sinkron PEKS3): DELETE alih-alih TRUNCATE (TRUNCATE memicu commit implisit),
         // sehingga pembaca tetap melihat data lama sampai seluruh impor & snapshot selesai di-commit.
         DB::statement('SET FOREIGN_KEY_CHECKS=0');
         foreach (array_diff(self::TABEL_DATA, self::TABEL_DIPERTAHANKAN) as $tabel) {
+            if ($tabel === 'psn_dokumen') {
+                // Hanya dokumen hasil impor (tanpa jenis); unggahan dashboard (berjenis) dipertahankan.
+                DB::table($tabel)->whereNull('jenis')->delete();
+
+                continue;
+            }
             $transaksional ? DB::table($tabel)->delete() : DB::table($tabel)->truncate();
         }
         DB::statement('SET FOREIGN_KEY_CHECKS=1');
+    }
+
+    /**
+     * Setelah impor ulang (dan pemulihan isian Pengisian oleh Peks3KeluarService::pulihkan()):
+     *  - isu hasil impor dicocokkan lewat legacy_id, isu baru dari menu Pengisian lewat operasi ISU_BARU;
+     *  - isu yang lahir di dashboard (mis. dari temuan kunjungan lapangan) dimasukkan kembali, dengan id lama bila masih bebas;
+     *  - kolom debottlenecking dipulihkan bila hasil impor mengosongkannya;
+     *  - tautan isu_id di aksi tindak lanjut, kunjungan lapangan, bukti dokumen, dan jejak audit dipetakan ke id baru.
+     * Isu yang sudah dihapus di PEKS3 tidak dipulihkan; tautannya di kunjungan & dokumen dikosongkan.
+     *
+     * @return array{dipetakan:int, dibuat_ulang:int, hilang:int}
+     */
+    public function pulihkanMilikDashboard(): array
+    {
+        $hasil = ['dipetakan' => 0, 'dibuat_ulang' => 0, 'hilang' => 0];
+        $peta = [];
+        $hilang = [];
+        foreach ($this->milikDashboard['isu'] as $lama => $baris) {
+            $baru = null;
+            if ($baris['legacy_id'] !== null) {
+                $baru = DB::table('isu')->where('legacy_id', $baris['legacy_id'])->value('id');
+            } elseif ($op = $this->milikDashboard['opIsu'][$lama] ?? null) {
+                $v2 = DB::table('peks3_keluar')->where('id', $op)->value('v2_id');
+                $baru = $v2 && DB::table('isu')->where('id', $v2)->exists() ? $v2 : null;
+            } elseif (DB::table('psn')->where('id', $baris['psn_id'])->exists()) {
+                // Isu buatan dashboard yang tidak dikirim ke PEKS3: masukkan kembali utuh.
+                $baru = DB::table('isu')->where('id', $lama)->exists()
+                    ? DB::table('isu')->insertGetId(array_diff_key($baris, ['id' => 1]))
+                    : DB::table('isu')->insertGetId($baris);
+                $hasil['dibuat_ulang']++;
+            }
+            if (! $baru) {
+                $hilang[] = $lama;
+
+                continue;
+            }
+            $baru = (int) $baru;
+            $isi = array_filter(array_intersect_key($baris, array_flip(self::KOLOM_ISU_DASHBOARD)), fn ($v) => $v !== null);
+            $kini = (array) DB::table('isu')->where('id', $baru)->first(self::KOLOM_ISU_DASHBOARD);
+            $isi = array_filter($isi, fn ($v, $k) => $kini[$k] === null, ARRAY_FILTER_USE_BOTH);
+            $isi && DB::table('isu')->where('id', $baru)->update($isi);
+            if ($baru !== $lama) {
+                $peta[$lama] = $baru;
+            }
+            $hasil['dipetakan']++;
+        }
+
+        // Satu UPDATE ... CASE per tabel (tanpa dipecah): setiap baris dibaca dari nilai lamanya, sehingga id lama
+        // & baru yang bertukar tempat tidak saling menimpa.
+        if ($peta) {
+            $kasus = 'CASE '.implode(' ', array_map(fn ($l, $b) => 'WHEN '.(int) $l.' THEN '.(int) $b, array_keys($peta), $peta)).' END';
+            $ids = array_keys($peta);
+            foreach (self::TAUTAN_ISU as $tabel) {
+                DB::table($tabel)->whereIn('isu_id', $ids)->update(['isu_id' => DB::raw(str_replace('CASE ', 'CASE isu_id ', $kasus))]);
+            }
+            DB::table('audit_log')->where('tabel', 'isu')->whereIn('record_id', $ids)->update(['record_id' => DB::raw(str_replace('CASE ', 'CASE record_id ', $kasus))]);
+        }
+        if ($hilang) {
+            DB::table('kunjungan_lapangan')->whereIn('isu_id', $hilang)->update(['isu_id' => null]);
+            DB::table('psn_dokumen')->whereIn('isu_id', $hilang)->update(['isu_id' => null]);
+            $this->peringatan('isu', count($hilang).' isu dashboard tidak ditemukan lagi di PEKS3; tautan kunjungan/dokumen dikosongkan, aksi tindak lanjutnya tidak tampil.');
+        }
+        $hasil['hilang'] = count($hilang);
+        $this->milikDashboard = ['isu' => [], 'opIsu' => []];
+
+        return $hasil;
     }
 
     /** @param string[] $langkah */

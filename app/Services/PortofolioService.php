@@ -114,7 +114,7 @@ class PortofolioService
         return [
             ['ID', fn ($b) => $b['id']], ['Kode', fn ($b) => $b['kode']], ['Nama PSN', fn ($b) => $b['nama']], ['Sub proyek', fn ($b) => $b['sub_proyek']],
             ['Klaster', fn ($b) => $b['klaster']], ['Tahap', fn ($b) => $b['tahap']], ['Status PSN', fn ($b) => $b['status_psn']], ['Kategori', fn ($b) => $b['kategori']],
-            ['Provinsi', fn ($b) => implode(', ', $b['provinsi'])],
+            ['Provinsi', fn ($b) => implode(', ', $b['provinsi'])], ['Kabupaten/Kota', fn ($b) => implode(', ', $b['kabupaten'] ?? [])],
             ['Indikasi pendanaan (Rp triliun)', fn ($b) => $b['indikasi_triliun']], ['Nilai investasi (Rp triliun)', fn ($b) => $b['nilai_investasi_triliun']],
             ['Investasi anomali', fn ($b) => $ya($b['investasi_anomali'])],
             ['Rencana (%)', fn ($b) => $b['rencana_persen']], ['Realisasi (%)', fn ($b) => $b['realisasi_persen']], ['Deviasi (pp)', fn ($b) => $b['deviasi_pp']],

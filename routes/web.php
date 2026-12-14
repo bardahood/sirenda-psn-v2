@@ -27,6 +27,7 @@ use App\Http\Controllers\PerencanaanController;
 use App\Http\Controllers\PetaController;
 use App\Http\Controllers\PlenoController;
 use App\Http\Controllers\ProyekController;
+use App\Http\Controllers\PsnTitikController;
 use App\Http\Controllers\RekomendasiController;
 use App\Support\MenuAplikasi;
 use Illuminate\Http\Request;
@@ -54,6 +55,9 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::delete('/proyek/{psn}/dampak/{dampak}', [DampakPsnController::class, 'hapus'])->middleware('can:evaluasi.input')->whereNumber(['psn', 'dampak'])->name('proyek.dampak.hapus');
     Route::post('/proyek/{psn}/dokumen', [DokumenPsnController::class, 'store'])->middleware('can:detail.lihat')->whereNumber('psn')->name('proyek.dokumen.store');
     Route::delete('/proyek/{psn}/dokumen/{dokumen}', [DokumenPsnController::class, 'destroy'])->middleware('can:detail.lihat')->whereNumber(['psn', 'dokumen'])->name('proyek.dokumen.destroy');
+    Route::post('/proyek/{psn}/titik', [PsnTitikController::class, 'simpan'])->middleware('can:detail.lihat')->whereNumber('psn')->name('proyek.titik.store');
+    Route::put('/proyek/{psn}/titik/{titik}', [PsnTitikController::class, 'simpan'])->middleware('can:detail.lihat')->whereNumber(['psn', 'titik'])->name('proyek.titik.update');
+    Route::delete('/proyek/{psn}/titik/{titik}', [PsnTitikController::class, 'hapus'])->middleware('can:detail.lihat')->whereNumber(['psn', 'titik'])->name('proyek.titik.destroy');
     Route::get('/dokumen/{dokumen}', [DokumenPsnController::class, 'unduh'])->middleware('can:detail.lihat')->whereNumber('dokumen')->name('dokumen.unduh');
     Route::get('/proyek/{psn}/form-pengendalian', [FormPengendalianController::class, 'show'])->middleware('can:detail.lihat')->whereNumber('psn')->name('proyek.form-pengendalian');
     // Evaluasi keberlanjutan status PSN (docs/evaluasi-status-psn.md).

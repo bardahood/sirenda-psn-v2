@@ -6,6 +6,8 @@ use App\Models\Isu;
 use App\Models\KunjunganLapangan;
 use App\Models\Psn;
 use App\Models\PsnDokumen;
+use App\Models\PsnTitik;
+use App\Models\RefWilayah;
 use App\Services\DashboardService;
 use App\Services\EwsService;
 use App\Services\ProyekService;
@@ -43,7 +45,14 @@ class ProyekController extends Controller
         $c = $dashboard->cutoff($f);
 
         $data = match ($tab) {
-            'profil' => $proyek->profil($psn),
+            'profil' => $proyek->profil($psn) + [
+                // Titik lokasi (kab/kota + koordinat) milik dashboard; pilihan kab/kota dibatasi provinsi lokasi PSN.
+                'titik' => PsnTitik::where('psn_id', $psn->id)->with('kabupaten:kode,nama')->orderBy('nama')->orderBy('id')->get(),
+                'kabPilihan' => RefWilayah::where('level', 2)
+                    ->when(($prov = $psn->lokasi->pluck('provinsi_kode')->unique()->values())->isNotEmpty(), fn ($q) => $q->whereIn('induk_kode', $prov))
+                    ->orderBy('nama')->pluck('nama', 'kode'),
+                'bolehTitik' => PsnTitik::bolehDiubah($r->user(), $psn->id),
+            ],
             'perencanaan' => $proyek->perencanaan($psn),
             'risiko' => $proyek->risikoIsu($psn),
             'regulasi' => $proyek->regulasi($psn),

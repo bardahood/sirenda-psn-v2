@@ -107,7 +107,7 @@
                 <table class="w-full min-w-[1600px] text-left text-isi">
                     <thead class="border-b border-slate-200 text-label text-slate-600">
                         <tr>
-                            @foreach ([['sirenda', 'No.', 'text-right'], ['nama', 'Proyek', ''], ['klaster', 'Sektor (klaster)', ''], [null, 'Wilayah', ''], [null, 'Status PSN', ''], ['progres', 'Progres', 'text-right'], [null, 'Waktu (target · proyeksi Evaluasi)', ''], [null, 'Biaya (realisasi / pagu)', 'text-right'], [null, 'Manfaat', ''], ['risiko', 'Risiko', ''], [null, 'Isu', ''], [null, 'Tindak lanjut', ''], [null, 'Keberlanjutan', ''], [null, 'Peringatan (EWS)', '']] as [$kunci, $label, $rata])
+                            @foreach ([['sirenda', 'No.', 'text-right'], ['nama', 'Proyek', ''], ['klaster', 'Sektor (klaster)', ''], [null, 'Wilayah (provinsi · kab/kota)', ''], [null, 'Status PSN', ''], ['progres', 'Progres', 'text-right'], [null, 'Waktu (target · proyeksi Evaluasi)', ''], [null, 'Biaya (realisasi / pagu)', 'text-right'], [null, 'Manfaat', ''], ['risiko', 'Risiko', ''], [null, 'Isu', ''], [null, 'Tindak lanjut', ''], [null, 'Keberlanjutan', ''], [null, 'Peringatan (EWS)', '']] as [$kunci, $label, $rata])
                                 <th scope="col" class="py-2 pr-3 align-bottom {{ $rata }}" @if ($kunci) :aria-sort="ariaSort('{{ $kunci }}')" @endif>
                                     @if ($kunci)
                                         <button type="button" class="inline-flex items-center gap-1 hover:text-slate-900" @click="urutkan('{{ $kunci }}')">
@@ -130,7 +130,8 @@
                                     <div class="text-label text-slate-500" x-text="r.kode ?? ''"></div>
                                 </td>
                                 <td class="max-w-[10rem] py-2 pr-3"><span class="line-clamp-2" :title="r.klaster" x-text="r.klaster ?? '–'"></span></td>
-                                <td class="max-w-[9rem] py-2 pr-3"><span class="line-clamp-2" :title="r.provinsi.join(', ')" x-text="r.provinsi.length ? r.provinsi.join(', ') : '–'"></span></td>
+                                <td class="max-w-[9rem] py-2 pr-3"><span class="line-clamp-2" :title="r.provinsi.join(', ')" x-text="r.provinsi.length ? r.provinsi.join(', ') : '–'"></span>
+                                    <span x-show="r.kabupaten?.length" class="line-clamp-2 text-label text-slate-500" :title="(r.kabupaten ?? []).join(', ')" x-text="(r.kabupaten ?? []).join(', ')"></span></td>
                                 <td class="max-w-[9rem] py-2 pr-3 text-label">
                                     <div x-text="r.status_psn ?? '–'"></div>
                                 </td>

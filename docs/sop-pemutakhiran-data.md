@@ -30,7 +30,7 @@ Ruang lingkup:
 |---|---|---|
 | **A. SIRENDA PEKS3 (utama)** | Profil, KP/RO, progres, anggaran, risiko, isu, regulasi, indikator, pendanaan, monev | Dikirim otomatis lewat API sinkronisasi. Dashboard menerapkan kiriman dan membangun ulang snapshot semua cut-off (`docs/integrasi-peks3.md`) |
 | **B. Menu Pengisian dashboard** | Progres, anggaran, risiko, dan isu per cut-off | Isi → Ajukan → Verifikasi; isian dikirim balik ke SIRENDA PEKS3 bila arah balik aktif |
-| **C. Isian langsung di dashboard** | Debottlenecking isu & aksi tindak lanjut, dampak ekonomi/sosial, kunjungan lapangan, bukti dokumen, evaluasi status PSN | Tersimpan langsung dan tercatat di audit log; tampil pada cut-off berjalan |
+| **C. Isian langsung di dashboard** | Debottlenecking isu & aksi tindak lanjut, dampak ekonomi/sosial, kunjungan lapangan, bukti dokumen, titik lokasi kabupaten/kota, evaluasi status PSN | Tersimpan langsung dan tercatat di audit log; tampil pada cut-off berjalan. Data ini **tidak ditimpa** sinkron PEKS3 |
 | **D. SIF Dit. PSI** | Usulan PSN baru | Tombol **Ambil usulan dari PSI** atau sinkron tiap jam (`docs/integrasi-psi.md`) |
 
 ## 4. Kalender bulanan

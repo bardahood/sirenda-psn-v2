@@ -1027,6 +1027,24 @@
 | `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `deleted_at` | timestamp | ya |  |  |
 
+## `psn_titik`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `psn_id` | bigint(20) unsigned |  | → `psn.id` |  |
+| `nama` | varchar(255) |  |  | Nama titik, mis. Bendung utama, Seksi 2, Dermaga |
+| `kabupaten_kode` | varchar(13) | ya | → `ref_wilayah.kode` | ref_wilayah level 2 (kab/kota) |
+| `lat` | decimal(10,7) |  |  |  |
+| `lng` | decimal(10,7) |  |  |  |
+| `keterangan` | varchar(500) | ya |  |  |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+| `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `deleted_at` | timestamp | ya |  |  |
+
 ## `psn_unit_pengampu`
 
 | Kolom | Tipe | Null | Relasi | Keterangan |

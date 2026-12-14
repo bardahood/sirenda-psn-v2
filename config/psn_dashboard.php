@@ -551,6 +551,7 @@ return [
             'akses-peran' => ['judul' => 'Panduan Akses per Peran', 'berkas' => 'docs/panduan-akses-peran.md', 'ringkas' => 'Cara masuk, menu, dan alamat halaman yang dapat dibuka setiap peran.', 'izin' => null],
             'kamus-indikator' => ['judul' => 'Kamus Indikator', 'berkas' => 'docs/kamus-indikator.md', 'ringkas' => 'Definisi, rumus, dan sumber setiap indikator dashboard.', 'izin' => null],
             'dokumen-lapangan' => ['judul' => 'Bukti Dokumen & Monitoring Lapangan', 'berkas' => 'docs/dokumen-monitoring-lapangan.md', 'ringkas' => 'Unggah bukti berjenis dan alur kunjungan lapangan → temuan → isu.', 'izin' => null],
+            'kabupaten-kota' => ['judul' => 'Tingkat Kabupaten/Kota', 'berkas' => 'docs/kabupaten-kota.md', 'ringkas' => 'Titik lokasi proyek, peta titik, daftar kab/kota, dan kolom wilayah di matriks.', 'izin' => null],
             'debottlenecking' => ['judul' => 'Debottlenecking Isu', 'berkas' => 'docs/debottlenecking.md', 'ringkas' => 'Alur analisis isu dan aksi tindak lanjut.', 'izin' => null],
             'panduan-administrator' => ['judul' => 'Panduan Administrator', 'berkas' => 'docs/panduan-administrator.md', 'ringkas' => 'Pengguna & peran, cut-off, integrasi, cadangan, pembaruan, dan penanganan masalah.', 'izin' => 'pengaturan.kelola'],
         ],
@@ -579,6 +580,14 @@ return [
         'kode_prop' => 'kode',
         'tile_url' => env('PETA_TILE_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
         'tile_atribusi' => env('PETA_TILE_ATRIBUSI', '&copy; kontributor OpenStreetMap'),
+        // Titik lokasi PSN (tabel psn_titik, tingkat kabupaten/kota): batas koordinat wilayah Indonesia untuk validasi
+        // isian, jumlah titik maksimum per PSN, dan jumlah titik maksimum yang dikirim ke peta.
+        'titik' => [
+            'lat' => [-11.5, 6.5],
+            'lng' => [94.0, 141.5],
+            'maks_per_psn' => 50,
+            'maks_peta' => 5000,
+        ],
     ],
 
     // TTL cache dalam detik. Cache per cut-off dibatalkan saat snapshot baru diterbitkan.

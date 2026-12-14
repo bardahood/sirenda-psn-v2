@@ -33,10 +33,12 @@ class MatriksPsnService
         $isu = $this->isu($ids);
         $evaluasi = $this->evaluasi($ids);
         $ews = $this->ewsLayanan->untukIds($ids, $c);
+        $kabupaten = $this->kabupaten($ids);
 
-        return array_map(function ($b) use ($tahun, $manfaat, $isu, $evaluasi, $ews) {
+        return array_map(function ($b) use ($tahun, $manfaat, $isu, $evaluasi, $ews, $kabupaten) {
             $id = (int) $b['id'];
             $e = $evaluasi[$id] ?? null;
+            $b['kabupaten'] = $kabupaten[$id] ?? [];
 
             $b['matriks'] = [
                 'waktu' => $this->waktu($b, $tahun, $e),
@@ -50,6 +52,22 @@ class MatriksPsnService
 
             return $b;
         }, $baris);
+    }
+
+    // ------------------------------------------------------------------ wilayah
+
+    /**
+     * Nama kabupaten/kota lokasi per PSN (psn_lokasi → ref_wilayah level 2), urut nama agar deterministik.
+     *
+     * @return array<int, list<string>>
+     */
+    protected function kabupaten(array $ids): array
+    {
+        return DB::table('psn_lokasi as l')
+            ->join('ref_wilayah as w', 'w.kode', '=', 'l.kabupaten_kode')
+            ->whereIn('l.psn_id', $ids)->whereNull('l.deleted_at')->where('w.level', 2)
+            ->select('l.psn_id', 'w.nama')->distinct()->orderBy('w.nama')->get()
+            ->groupBy('psn_id')->map(fn ($g) => $g->pluck('nama')->all())->all();
     }
 
     // ------------------------------------------------------------------ waktu

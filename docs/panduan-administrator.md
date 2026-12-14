@@ -97,6 +97,7 @@ Hasil wajib **0 selisih**. Bila ada selisih:
 - Pantau di **Pengaturan → Integrasi Data**: kiriman terakhir, antrean, dan operasi arah balik yang gagal (tombol **Ulang**/**Abaikan**).
 - Penerapan manual bila antrean tertahan: `php artisan peks3:terapkan --paksa`.
 - Periksa satu PSN: `php artisan psn:cek-sinkron <kode_psn>`.
+- **Data milik dashboard dipertahankan saat sinkron.** Penerapan kiriman PEKS3 mengganti data inti, tetapi tidak menghapus: kolom debottlenecking isu (akar masalah, dampak, rekomendasi, penyelesaian, PIC), isu yang dibuat di dashboard (termasuk dari temuan kunjungan), aksi tindak lanjut, bukti dokumen yang diunggah, kunjungan lapangan, dampak ekonomi/sosial, dan titik lokasi kabupaten/kota. Ringkasan pemetaan tercatat di laporan penerapan (`milik_dashboard`: dipetakan/dibuat ulang/hilang). Isu yang PSN-nya sudah tidak ada dilaporkan sebagai peringatan, dan tautannya dilepas.
 - Kunci rahasia `PEKS3_RAHASIA` hanya ada di `.env` kedua server. Jangan dikirim lewat surel/chat. Ganti bila diduga bocor.
 
 **SIF Dit. PSI** (`docs/integrasi-psi.md`):

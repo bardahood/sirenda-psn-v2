@@ -1597,6 +1597,35 @@ CREATE TABLE `psn_target_tahunan` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `psn_titik` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `psn_id` bigint(20) unsigned NOT NULL,
+  `nama` varchar(255) NOT NULL COMMENT 'Nama titik, mis. Bendung utama, Seksi 2, Dermaga',
+  `kabupaten_kode` varchar(13) DEFAULT NULL COMMENT 'ref_wilayah level 2 (kab/kota)',
+  `lat` decimal(10,7) NOT NULL,
+  `lng` decimal(10,7) NOT NULL,
+  `keterangan` varchar(500) DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `psn_titik_created_by_foreign` (`created_by`),
+  KEY `psn_titik_updated_by_foreign` (`updated_by`),
+  KEY `psn_titik_deleted_by_foreign` (`deleted_by`),
+  KEY `psn_titik_kabupaten_kode_foreign` (`kabupaten_kode`),
+  KEY `psn_titik_psn_id_index` (`psn_id`),
+  CONSTRAINT `psn_titik_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `psn_titik_deleted_by_foreign` FOREIGN KEY (`deleted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `psn_titik_kabupaten_kode_foreign` FOREIGN KEY (`kabupaten_kode`) REFERENCES `ref_wilayah` (`kode`),
+  CONSTRAINT `psn_titik_psn_id_foreign` FOREIGN KEY (`psn_id`) REFERENCES `psn` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `psn_titik_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `psn_unit_pengampu` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `psn_id` bigint(20) unsigned NOT NULL,
