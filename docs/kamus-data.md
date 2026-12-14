@@ -20,6 +20,28 @@
 | `sumber` | varchar(20) |  |  | APLIKASI\|IMPOR_LEGACY |
 | `created_at` | timestamp | ya |  | null = riwayat sistem lama tanpa stempel waktu |
 
+## `dampak_psn`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `psn_id` | bigint(20) unsigned |  | → `psn.id` |  |
+| `tahun` | smallint(5) unsigned |  |  | Tahun penilaian dampak |
+| `dampak_ekonomi` | text | ya |  | Dampak ekonomi (PDRB, investasi ikutan, biaya logistik, dll.) |
+| `dampak_sosial` | text | ya |  | Dampak sosial (akses layanan, kesejahteraan, pengurangan kemiskinan, dll.) |
+| `kontribusi_nasional` | text | ya |  | Kontribusi terhadap sasaran pembangunan nasional (RPJMN/RKP) |
+| `prioritas_wilayah` | text | ya |  | Keterkaitan dengan prioritas pembangunan wilayah |
+| `tenaga_kerja_konstruksi` | int(10) unsigned | ya |  | Tenaga kerja terserap tahap konstruksi (orang) |
+| `tenaga_kerja_operasi` | int(10) unsigned | ya |  | Tenaga kerja terserap tahap operasi (orang) |
+| `penilaian_manfaat` | varchar(10) | ya |  | Hasil sampling penilaian manfaat thd Trisula: TINGGI\|SEDANG\|RENDAH |
+| `sumber` | varchar(500) | ya |  | Sumber data/kajian/kunjungan lapangan |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+| `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `deleted_at` | timestamp | ya |  |  |
+
 ## `evaluasi_psn`
 
 | Kolom | Tipe | Null | Relasi | Keterangan |

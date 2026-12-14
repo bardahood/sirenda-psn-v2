@@ -57,6 +57,37 @@ CREATE TABLE `cache_locks` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `dampak_psn` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `psn_id` bigint(20) unsigned NOT NULL,
+  `tahun` smallint(5) unsigned NOT NULL COMMENT 'Tahun penilaian dampak',
+  `dampak_ekonomi` text DEFAULT NULL COMMENT 'Dampak ekonomi (PDRB, investasi ikutan, biaya logistik, dll.)',
+  `dampak_sosial` text DEFAULT NULL COMMENT 'Dampak sosial (akses layanan, kesejahteraan, pengurangan kemiskinan, dll.)',
+  `kontribusi_nasional` text DEFAULT NULL COMMENT 'Kontribusi terhadap sasaran pembangunan nasional (RPJMN/RKP)',
+  `prioritas_wilayah` text DEFAULT NULL COMMENT 'Keterkaitan dengan prioritas pembangunan wilayah',
+  `tenaga_kerja_konstruksi` int(10) unsigned DEFAULT NULL COMMENT 'Tenaga kerja terserap tahap konstruksi (orang)',
+  `tenaga_kerja_operasi` int(10) unsigned DEFAULT NULL COMMENT 'Tenaga kerja terserap tahap operasi (orang)',
+  `penilaian_manfaat` varchar(10) DEFAULT NULL COMMENT 'Hasil sampling penilaian manfaat thd Trisula: TINGGI|SEDANG|RENDAH',
+  `sumber` varchar(500) DEFAULT NULL COMMENT 'Sumber data/kajian/kunjungan lapangan',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `dampak_psn_created_by_foreign` (`created_by`),
+  KEY `dampak_psn_updated_by_foreign` (`updated_by`),
+  KEY `dampak_psn_deleted_by_foreign` (`deleted_by`),
+  KEY `dampak_psn_psn_id_tahun_index` (`psn_id`,`tahun`),
+  CONSTRAINT `dampak_psn_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `dampak_psn_deleted_by_foreign` FOREIGN KEY (`deleted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `dampak_psn_psn_id_foreign` FOREIGN KEY (`psn_id`) REFERENCES `psn` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `dampak_psn_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `evaluasi_psn` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `tahun_rkp` smallint(5) unsigned NOT NULL COMMENT 'RKP yang diputuskan, mis. 2027',

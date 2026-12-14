@@ -456,6 +456,23 @@ return [
         'manfaat_waspada_min' => 60,   // ≥ nilai ini = kuning; di bawahnya merah
     ],
 
+    // Dashboard > Manfaat & Dampak (konsep §6.11.5–6.11.6, BR-07). Ambang capaian memakai 'matriks' di atas.
+    'manfaat_dampak' => [
+        'terendah_top_n' => 8,         // PSN dengan capaian manfaat terendah yang ditampilkan
+        'klaster_top_n' => 8,          // klaster teratas (jumlah PSN) di panel capaian per klaster
+        'teks_maks' => 3000,           // panjang maksimum isian uraian dampak
+        'tahun_mundur' => 5,           // pilihan tahun penilaian: tahun berjalan - n s.d. tahun berjalan
+        // Aspek KPI Dampak: kolom dampak_psn => label
+        'aspek' => [
+            'dampak_ekonomi' => 'Dampak ekonomi',
+            'dampak_sosial' => 'Dampak sosial',
+            'kontribusi_nasional' => 'Kontribusi pembangunan nasional',
+            'prioritas_wilayah' => 'Keterkaitan prioritas wilayah',
+        ],
+        // Hasil sampling penilaian manfaat PSN terhadap Trisula pembangunan
+        'penilaian' => ['TINGGI' => 'Tinggi', 'SEDANG' => 'Sedang', 'RENDAH' => 'Rendah'],
+    ],
+
     // Laporan Semester PSN (konsep §6.5.5/§6.22/§6.29): rekap kinerja Semester I (Jan–Jun) / II (Jul–Des).
     // Posisi akhir = cut-off terbit terakhir dalam semester; pembanding = cut-off terbit terakhir sebelum semester.
     'laporan_semester' => [

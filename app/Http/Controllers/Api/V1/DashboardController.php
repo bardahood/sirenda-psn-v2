@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PeriodeCutoff;
 use App\Services\DashboardService;
 use App\Services\IkhtisarPortofolioService;
+use App\Services\ManfaatDampakService;
 use App\Services\PemantauanPelaksanaanService;
 use App\Support\Dashboard\FilterGlobal;
 use Illuminate\Http\JsonResponse;
@@ -91,6 +92,12 @@ class DashboardController extends Controller
     public function pelaksanaan(Request $r, PemantauanPelaksanaanService $pelaksanaan): JsonResponse
     {
         return $this->jawab($r, fn ($c, $f) => $pelaksanaan->ringkasan($c, $f));
+    }
+
+    /** GET /api/v1/dashboard/manfaat -- seluruh panel Manfaat & Dampak dalam satu permintaan. */
+    public function manfaat(Request $r, ManfaatDampakService $manfaat): JsonResponse
+    {
+        return $this->jawab($r, fn ($c, $f) => $manfaat->ringkasan($c, $f));
     }
 
     public function aktivitas(Request $r): JsonResponse

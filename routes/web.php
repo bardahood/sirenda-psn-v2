@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\ReferensiController;
 use App\Http\Controllers\Api\V1\RisikoController;
 use App\Http\Controllers\Api\V1\UsulanController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\DampakPsnController;
 use App\Http\Controllers\EvaluasiStatusController;
 use App\Http\Controllers\FormPengendalianController;
 use App\Http\Controllers\InfoController;
@@ -41,8 +42,12 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::get('/', fn (Request $r) => redirect(MenuAplikasi::halamanAwal($r->user())))->name('beranda');
     Route::view('/dashboard', 'dashboard.ikhtisar')->middleware('can:ringkasan.lihat')->name('dashboard');
     Route::view('/dashboard/pelaksanaan', 'dashboard.index')->middleware('can:ringkasan.lihat')->name('dashboard.pelaksanaan');
+    Route::view('/dashboard/manfaat', 'dashboard.manfaat')->middleware('can:ringkasan.lihat')->name('dashboard.manfaat');
     Route::get('/proyek', [ProyekController::class, 'index'])->middleware('can:portofolio.lihat')->name('proyek.index');
     Route::get('/proyek/{psn}', [ProyekController::class, 'show'])->middleware('can:detail.lihat')->whereNumber('psn')->name('proyek.show');
+    // Dampak ekonomi/sosial & sampling penilaian manfaat per PSN per tahun (docs/manfaat-dampak.md).
+    Route::put('/proyek/{psn}/dampak', [DampakPsnController::class, 'simpan'])->middleware('can:evaluasi.input')->whereNumber('psn')->name('proyek.dampak.simpan');
+    Route::delete('/proyek/{psn}/dampak/{dampak}', [DampakPsnController::class, 'hapus'])->middleware('can:evaluasi.input')->whereNumber(['psn', 'dampak'])->name('proyek.dampak.hapus');
     Route::get('/proyek/{psn}/form-pengendalian', [FormPengendalianController::class, 'show'])->middleware('can:detail.lihat')->whereNumber('psn')->name('proyek.form-pengendalian');
     // Evaluasi keberlanjutan status PSN (docs/evaluasi-status-psn.md).
     Route::get('/evaluasi-status', [EvaluasiStatusController::class, 'index'])->middleware('can:evaluasi.lihat')->name('evaluasi.index');
@@ -194,6 +199,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
             Route::get('/aktivitas', 'aktivitas')->name('aktivitas');
             Route::get('/ikhtisar', 'ikhtisar')->name('ikhtisar');
             Route::get('/pelaksanaan', 'pelaksanaan')->name('pelaksanaan');
+            Route::get('/manfaat', 'manfaat')->name('manfaat');
         });
     });
 });

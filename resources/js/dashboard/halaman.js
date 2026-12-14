@@ -12,6 +12,9 @@ const ENDPOINT = { kpi: 'dashboard/kpi', statusData: 'dashboard/status-data', pe
 // Ikhtisar Portofolio: kartu memakai K1-K4 yang sama + seluruh panel paparan dalam satu endpoint.
 const ENDPOINT_IKHTISAR = { kpi: 'dashboard/kpi', kpiTren: 'dashboard/kpi-tren', statusData: 'dashboard/status-data', ikhtisar: 'dashboard/ikhtisar' };
 
+// Manfaat & Dampak: kartu & seluruh panel dalam satu endpoint; kpi dipakai untuk meta cut-off.
+const ENDPOINT_MANFAAT = { kpi: 'dashboard/kpi', statusData: 'dashboard/status-data', manfaat: 'dashboard/manfaat' };
+
 // Warna identitas kartu KPI (ikon & sparkline) mengikuti rancangan; K4 merah = risiko; K5 ungu = PKPN.
 export const WARNA_KPI = { K1: '#1F6FD1', K2: '#16a34a', K3: '#f59e0b', K4: '#dc2626', K5: '#7c3aed' };
 // Skema pendanaan 3 kelompok (paparan): palet kategori tervalidasi yang sama, urutan tetap.
@@ -34,7 +37,7 @@ const KARTU_PL = [
 const BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
-    const endpoint = mode === 'ikhtisar' ? ENDPOINT_IKHTISAR : ENDPOINT;
+    const endpoint = { ikhtisar: ENDPOINT_IKHTISAR, manfaat: ENDPOINT_MANFAAT }[mode] ?? ENDPOINT;
     return {
         kamus,
         mode,
@@ -82,7 +85,7 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
         },
 
         async gambar() {
-            if (!this.meta?.cutoff) return;
+            if (!this.meta?.cutoff || this.mode === 'manfaat') return;
             const { render, garisMini, donat, petaWilayah, kurvaProyeksi, kuadran } = await grafik();
             if (this.mode !== 'ikhtisar') {
                 const p = this.pl;
@@ -117,6 +120,55 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
         persen(n, total = this.totalPsn) {
             return total ? (n / total) * 100 : 0;
         },
+        // ---- Manfaat & Dampak
+        get mf() {
+            return this.d.manfaat;
+        },
+        persenAtau(v) {
+            return v === null || v === undefined ? '–' : `${angka(v)}%`;
+        },
+        get kartuMf() {
+            const m = this.mf?.kpi;
+            if (!m) return [];
+            const f = this.$store.filter;
+            const matriks = f.tautan('/proyek') + (f.qs() ? '&' : '?') + 'tampil=matriks&aktif=1';
+            const th = this.mf.tahun;
+            const tk = m.tenaga_kerja.konstruksi + m.tenaga_kerja.operasi;
+            return [
+                { kode: 'trisula', judul: `Capaian Trisula ${th}`, warna: WARNA_KPI.K2, info: 'MD_TRISULA', ikon: 'M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8L12 3Z',
+                    nilai: this.persenAtau(m.trisula.capaian), status: m.trisula.nada === 'TANPA_DATA' ? null : m.trisula.nada,
+                    keterangan: `${angka(m.trisula.berdata, 0)} dari ${angka(m.trisula.indikator, 0)} indikator berdata · ${angka(m.trisula.psn, 0)} PSN` },
+                { kode: 'penerima', judul: `Penerima Manfaat ${th}`, warna: WARNA_KPI.K1, info: 'MD_PENERIMA', ikon: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm14 10v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+                    nilai: this.persenAtau(m.penerima.capaian), status: m.penerima.nada === 'TANPA_DATA' ? null : m.penerima.nada,
+                    keterangan: `${angka(m.penerima.berdata, 0)} dari ${angka(m.penerima.indikator, 0)} indikator berdata · ${angka(m.penerima.psn, 0)} PSN` },
+                { kode: 'baik', judul: 'PSN Capaian Manfaat Baik', warna: WARNA_KPI.K3, info: 'MD_BAIK', ikon: 'M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+                    nilai: angka(m.psn_baik.jumlah, 0), keterangan: `dari ${angka(m.psn_baik.berdata, 0)} PSN berdata manfaat (≥ ${angka(this.mf.ambang.baik, 0)}%)` },
+                { kode: 'dampak', judul: 'PSN dengan Data Dampak', warna: WARNA_KPI.K5, info: 'MD_DAMPAK', ikon: 'M3 3v18h18M7 14l4-4 4 4 5-5',
+                    nilai: angka(m.psn_dampak.jumlah, 0), keterangan: `dari ${angka(m.psn_dampak.aktif, 0)} PSN aktif (${angka(m.psn_dampak.aktif ? m.psn_dampak.jumlah / m.psn_dampak.aktif * 100 : 0)}%)` },
+                { kode: 'tenaga', judul: 'Tenaga Kerja Terserap', warna: '#0e7490', info: 'MD_TENAGA_KERJA', ikon: 'M20 7H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1ZM16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2',
+                    nilai: m.tenaga_kerja.psn ? angka(tk, 0) : '–', keterangan: m.tenaga_kerja.psn ? `orang dari ${angka(m.tenaga_kerja.psn, 0)} PSN · ${angka(m.tenaga_kerja.konstruksi, 0)} konstruksi, ${angka(m.tenaga_kerja.operasi, 0)} operasi` : 'belum ada isian tenaga kerja' },
+            ].map((k) => ({ ...k, tautan: matriks }));
+        },
+        /** Lebar batang sebaran / aspek relatif terhadap PSN aktif. */
+        lebarPsn(n) {
+            const total = this.mf?.kpi.aktif ?? 0;
+            return `${total ? Math.max(n ? 2 : 0, (n / total) * 100) : 0}%`;
+        },
+        warnaNada(nada) {
+            return WARNA_STATUS[nada] ?? (nada === 'BELUM' ? '#94a3b8' : WARNA_STATUS.TANPA_DATA);
+        },
+        labelCapaian(nada) {
+            return { ON_TRACK: 'Baik', BERISIKO: 'Perlu perhatian', TERLAMBAT: 'Rendah', TANPA_DATA: 'Belum ada data' }[nada] ?? nada;
+        },
+        /** Detail proyek tab Perencanaan (Trisula, penerima manfaat, dampak) dengan filter terbawa. */
+        tautanPsn(id) {
+            const f = this.$store.filter;
+            return f.tautan('/proyek/' + id) + (f.qs() ? '&' : '?') + 'tab=perencanaan';
+        },
+        nadaPenilaian(kode) {
+            return { TINGGI: 'ON_TRACK', SEDANG: 'BERISIKO', RENDAH: 'TERLAMBAT' }[kode] ?? 'TANPA_DATA';
+        },
+
         // ---- Pemantauan Pelaksanaan
         get pl() {
             return this.d.pelaksanaan;
@@ -337,6 +389,13 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
                 case 'IKH_SELESAI': return d.ikhtisar.selesai.kategori.flatMap((k) => k.psn.map((p) => ({ kategori: k.label, kode_psn: p.kode, psn: p.nama, sumber_isian: p.sumber ?? '', isian_kebutuhan_status: p.isian ?? '' })));
                 case 'IKH_STATUS': return [...d.ikhtisar.status.tahap.map((r) => ({ kelompok: 'Tahapan', label: r.label, jumlah_psn: r.jumlah })), { kelompok: 'Tahapan', label: 'Keluar dari PSN', jumlah_psn: d.ikhtisar.status.keluar },
                     ...d.ikhtisar.status.target.map((r) => ({ kelompok: 'Target selesai (PSN belum selesai)', label: r.label, jumlah_psn: r.jumlah }))];
+                case 'MD_KPI': return this.kartuMf.map((k) => ({ indikator: k.judul, nilai: k.nilai, keterangan: k.keterangan }));
+                case 'MD_KATEGORI': return d.manfaat.kategori.map((r) => ({ tahun: d.manfaat.tahun, kategori: r.label, indikator: r.indikator, indikator_berdata: r.berdata, jumlah_psn: r.psn, capaian_persen: r.capaian }));
+                case 'MD_SEBARAN': return d.manfaat.sebaran.map((r) => ({ tahun: d.manfaat.tahun, kelompok: r.label, jumlah_psn: r.jumlah }));
+                case 'MD_DAMPAK_ASPEK': return [...d.manfaat.dampak.aspek.map((r) => ({ kelompok: 'Aspek dampak terisi', label: r.label, jumlah_psn: r.jumlah })),
+                    ...d.manfaat.dampak.penilaian.map((r) => ({ kelompok: 'Sampling penilaian manfaat', label: r.label, jumlah_psn: r.jumlah }))];
+                case 'MD_TERENDAH': return d.manfaat.terendah.map((r, i) => ({ peringkat: i + 1, psn: r.nama, capaian_manfaat_persen: r.capaian, capaian_trisula_persen: r.trisula, capaian_penerima_persen: r.penerima, indikator: r.indikator, penilaian_manfaat: r.penilaian ?? '' }));
+                case 'MD_KLASTER': return d.manfaat.klaster.map((r) => ({ klaster: r.label, jumlah_psn: r.jumlah, psn_berdata_manfaat: r.berdata, capaian_persen: r.capaian, psn_data_dampak: r.dampak }));
                 default: return [];
             }
         },

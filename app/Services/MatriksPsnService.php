@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\DB;
  */
 class MatriksPsnService
 {
+    public function __construct(protected ManfaatDampakService $manfaatDampak) {}
+
     /**
      * @param  array<int, array>  $baris  baris PortofolioService::baris() (+ pagu_rp, realisasi_anggaran_rp, status_psn_kode)
      * @return array<int, array> baris yang sama + kunci 'matriks'
@@ -85,35 +87,18 @@ class MatriksPsnService
 
     /**
      * Indikator manfaat (Trisula + penerima manfaat) dan capaian rata-rata tahun cut-off:
-     * rata-rata realisasi ÷ target per indikator bertarget, dibatasi config matriks.manfaat_capaian_maks.
+     * rata-rata realisasi ÷ target tahunan per indikator bertarget (ManfaatDampakService::indikator; Trisula hanya periode TAHUNAN).
      *
      * @return array<int, array>
      */
     protected function manfaat(array $ids, int $tahun): array
     {
-        $cfg = config('psn_dashboard.matriks');
-        $trisula = DB::table('trisula as t')->leftJoin('trisula_target as g', fn ($j) => $j->on('g.trisula_id', '=', 't.id')->where('g.tahun', $tahun))
-            ->whereIn('t.psn_id', $ids)->whereNull('t.deleted_at')
-            ->groupBy('t.id', 't.psn_id')
-            ->selectRaw('t.psn_id, t.id, SUM(g.target) AS target, SUM(g.realisasi) AS realisasi')->get();
-        $penerima = DB::table('penerima_manfaat as m')->leftJoin('penerima_manfaat_target as g', fn ($j) => $j->on('g.penerima_manfaat_id', '=', 'm.id')->where('g.tahun', $tahun))
-            ->whereIn('m.psn_id', $ids)->whereNull('m.deleted_at')
-            ->groupBy('m.id', 'm.psn_id')
-            ->selectRaw('m.psn_id, m.id, SUM(g.target) AS target, SUM(g.realisasi) AS realisasi')->get();
+        return $this->manfaatDampak->indikator($ids, $tahun)->groupBy('psn_id')->map(function ($g) use ($tahun) {
+            $capaian = ManfaatDampakService::rerata($g);
 
-        return $trisula->concat($penerima)->groupBy('psn_id')->map(function ($g) use ($cfg, $tahun) {
-            $berdata = $g->filter(fn ($r) => (float) $r->target > 0 && $r->realisasi !== null);
-            $capaian = $berdata->isNotEmpty()
-                ? round($berdata->avg(fn ($r) => min((float) $cfg['manfaat_capaian_maks'], (float) $r->realisasi / (float) $r->target * 100)), 1) : null;
-            $nada = match (true) {
-                $capaian === null => 'TANPA_DATA',
-                $capaian >= $cfg['manfaat_baik_min'] => 'ON_TRACK',
-                $capaian >= $cfg['manfaat_waspada_min'] => 'BERISIKO',
-                default => 'TERLAMBAT',
-            };
-
-            return ['indikator' => $g->count(), 'berdata' => $berdata->count(), 'capaian_persen' => $capaian,
-                'label' => $capaian === null ? "Belum ada realisasi {$tahun}" : number_format($capaian, 1, ',', '.').'% dari target '.$tahun, 'nada' => $nada];
+            return ['indikator' => $g->count(), 'berdata' => $g->whereNotNull('capaian')->count(), 'capaian_persen' => $capaian,
+                'label' => $capaian === null ? "Belum ada realisasi {$tahun}" : number_format($capaian, 1, ',', '.').'% dari target '.$tahun,
+                'nada' => ManfaatDampakService::nada($capaian)];
         })->all();
     }
 

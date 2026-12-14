@@ -85,6 +85,21 @@ Tampilan pengambilan keputusan pimpinan atas PSN aktif. Endpoint `GET /api/v1/da
 | PL_HAMBATAN | Hambatan Utama | isu status ≠ SELESAI milik PSN aktif terfilter, dikategorikan dengan pola `pelaksanaan.kategori_isu` atas uraian + kebutuhan dukungan (pola pertama yang cocok; tidak cocok = Lainnya), dipisah pada PSN kritis (K4) dan PSN lain. **Dibaca dari register isu terkini**, tidak dibekukan per cut-off | `isu` |
 | PL_PERGERAKAN | Pergerakan Status | status progres tiap PSN aktif dibanding cut-off terbit sebelumnya: Membaik/Memburuk (On Track > Berisiko > Terlambat), Tetap, Mulai melapor (dari TANPA_DATA), Berhenti melapor (ke TANPA_DATA), Baru tercatat. Sorotan: memburuk lalu berhenti melapor, investasi terbesar dulu, `pergerakan_top_n` | `snapshot_psn` dua cut-off |
 
+## Manfaat & Dampak (Dashboard, tab ketiga)
+
+Endpoint `GET /api/v1/dashboard/manfaat`, layanan `App\Services\ManfaatDampakService`, rincian di `docs/manfaat-dampak.md`. Seluruh filter global berlaku.
+
+| Kode | Indikator | Rumus | Sumber |
+|---|---|---|---|
+| MD_TRISULA | Capaian Trisula | rata-rata min(realisasi ÷ target tahunan × 100, 100) indikator Trisula berdata pada tahun data | `trisula`, `trisula_target` (TAHUNAN) |
+| MD_PENERIMA | Capaian Penerima Manfaat | rumus sama untuk indikator penerima manfaat | `penerima_manfaat`, `penerima_manfaat_target` |
+| MD_BAIK | PSN capaian manfaat baik | PSN dengan rata-rata capaian ≥ 90% ÷ PSN berdata | idem |
+| MD_DAMPAK | PSN dengan data dampak | PSN aktif dengan isian dampak (tahun ≤ tahun cut-off) | `dampak_psn` |
+| MD_TENAGA_KERJA | Tenaga kerja terserap | Σ tenaga kerja konstruksi + operasi isian dampak terbaru | `dampak_psn` |
+| MD_KATEGORI, MD_SEBARAN, MD_DAMPAK_ASPEK, MD_TERENDAH, MD_KLASTER | Panel | lihat `docs/manfaat-dampak.md` | |
+
+Tahun data = tahun terbaru ≤ tahun cut-off yang sudah memiliki realisasi manfaat. Kelas capaian: Baik ≥ 90%, Perlu perhatian 60–<90%, Rendah < 60% (`psn_dashboard.matriks`).
+
 ## Komponen lain
 
 - **RO Critical Path Berisiko:** 10 KP/RO dengan `is_critical_path` dan deviasi terburuk (`snapshot_kegiatan`).

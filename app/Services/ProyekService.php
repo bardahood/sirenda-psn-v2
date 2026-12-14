@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\LevelRisiko;
 use App\Models\AuditLog;
+use App\Models\DampakPsn;
 use App\Models\Kegiatan;
 use App\Models\PeriodeCutoff;
 use App\Models\Psn;
@@ -323,6 +324,7 @@ class ProyekService
                 ->map(fn ($g, $nama) => ['nama' => $nama, 'tahun' => $g->pluck('tahun')->filter()->unique()->values()->all(), 'keterangan' => $g->pluck('keterangan')->filter()->unique()->implode('; ')])->values()->all(),
             'usulan' => $usulan->unique('id')->map(fn ($u) => (array) $u)->values()->all(),
             'evaluasi' => $evaluasi ? (array) $evaluasi : null,
+            'dampak' => DampakPsn::where('psn_id', $psn->id)->orderByDesc('tahun')->get()->all(),
         ];
     }
 
