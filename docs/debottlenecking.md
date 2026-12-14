@@ -22,7 +22,7 @@ Definisi juga ada di Kamus Indikator (`IS_PENYELESAIAN`, `IS_ANALISIS`, `IS_AKSI
 ## Hak akses
 - Melihat: izin `risiko.lihat`; Operator K/L hanya isu PSN yang diampu (isu lain 404).
 - Mengubah analisis & aksi: izin `risiko.input`; Operator K/L dan Direktorat Sektor hanya PSN yang diampu.
-- Bawaan baru: peran **Tim Koordinasi/PMO** mendapat `risiko.input`. Pada instalasi yang sudah berjalan, ubah lewat **Pengaturan → Peran & Hak Akses** (seeder tidak menimpa peran yang sudah ada).
+- Bawaan baru: peran **Tim Koordinasi/PMO** mendapat `risiko.input`. Pada instalasi yang sudah berjalan, izin ini ditambahkan otomatis oleh migrasi `2026_12_18_100000_beri_pmo_izin_risiko_input` (`php artisan migrate --force`); bila perlu dapat juga diatur lewat **Pengaturan → Peran & Hak Akses** (seeder tidak menimpa peran yang sudah ada).
 - Setiap perubahan tercatat di `audit_log`; perubahan status/PIC/tenggat isu masuk antrean kirim balik ke SIRENDA PEKS3.
 
 ## Basis data (aditif)

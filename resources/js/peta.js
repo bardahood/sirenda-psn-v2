@@ -83,7 +83,7 @@ export function petaSebaran(cfg) {
             if (lapisan) peta.removeLayer(lapisan);
             const maks = Math.max(1, ...this.data.map((d) => d.jumlah));
             const perKode = Object.fromEntries(this.data.map((d) => [d.kode, d]));
-            const teks = (d) => `<b>${d.label}</b><br>${angka(d.jumlah)} PSN${d.sejenis !== undefined ? `<br>${angka(d.sejenis)} PSN klaster sama` : ''}${d.usulan ? '<br><b>Lokasi usulan</b>' : ''}`;
+            const teks = (d) => `<b>${esc(d.label)}</b><br>${angka(d.jumlah)} PSN${d.sejenis !== undefined ? `<br>${angka(d.sejenis)} PSN klaster sama` : ''}${d.usulan ? '<br><b>Lokasi usulan</b>' : ''}`;
             const klik = (d) => cfg.sumber && this.$store.filter.tambah('prov', d.kode);
 
             if (geo) {
