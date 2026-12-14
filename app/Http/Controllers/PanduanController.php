@@ -22,17 +22,15 @@ class PanduanController extends Controller
         $daftar = $this->daftar($r);
         abort_unless(isset($daftar[$dokumen]), 404);
         $d = $daftar[$dokumen];
-        $berkas = base_path($d['berkas']);
-        abort_unless(is_file($berkas), 404);
-
-        $html = Str::markdown(file_get_contents($berkas), ['html_input' => 'escape', 'allow_unsafe_links' => false]);
+        $html = Str::markdown(file_get_contents(base_path($d['berkas'])), ['html_input' => 'escape', 'allow_unsafe_links' => false]);
 
         return view('panduan.show', ['slug' => $dokumen, 'd' => $d, 'html' => $html, 'dokumen' => $daftar]);
     }
 
-    /** Dokumen yang boleh dibaca pengguna ini. */
+    /** Dokumen yang boleh dibaca pengguna ini dan berkasnya terpasang di server. */
     private function daftar(Request $r): array
     {
-        return array_filter(config('psn_dashboard.panduan.dokumen'), fn ($d) => $d['izin'] === null || $r->user()->can($d['izin']));
+        return array_filter(config('psn_dashboard.panduan.dokumen'),
+            fn ($d) => ($d['izin'] === null || $r->user()->can($d['izin'])) && is_file(base_path($d['berkas'])));
     }
 }
