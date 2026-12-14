@@ -48,7 +48,7 @@ Arti simbol:
 |---|---|:-:|:-:|:-:|:-:|:-:|
 | Dashboard | `/dashboard` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Portofolio PSN | `/proyek` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
-| Detail proyek | `/proyek/{id}` (`?tab=profil\|kpro\|progres\|dokumen`) | ✓ | ✓ | ✓ | ✓ | ✓¹ |
+| Detail proyek | `/proyek/{id}` (`?tab=profil\|perencanaan\|kpro\|progres\|risiko\|regulasi\|stakeholder\|dokumen`) | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Perencanaan (daftar & detail usulan) | `/perencanaan`, `/perencanaan/{id}` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Usulan baru | `/perencanaan/baru` | ✓ | ✗ | ✓ | ✓ | ✓ |
 | Sidang Pleno (lihat agenda & keputusan) | `/perencanaan/pleno`, `/perencanaan/pleno/{id}` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
@@ -56,6 +56,10 @@ Arti simbol:
 | Pengisian & Verifikasi | `/pengisian` | ✓ | ✗ | ✗ | ✓ | ✓¹ |
 | Formulir pengisian | `/pengisian/{YYYY-MM}/{id_psn}` | ✓ | ✗ | ✗ | ✓ (ubah ✓¹) | ✓¹ |
 | Risiko, Isu & Regulasi | `/risiko` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
+| Monitoring Lapangan (lihat) | `/monitoring-lapangan`, `/monitoring-lapangan/{id}` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
+| Catat kunjungan lapangan, jadikan temuan isu | `/monitoring-lapangan/baru` | ✓ | ✗ | ✓ | ✓¹ | ✓¹ |
+| Unggah/hapus bukti dokumen PSN | Detail proyek `?tab=dokumen`, halaman isu, halaman kunjungan | ✓ | ✗ | ✓ | ✓¹ | ✓¹ |
+| Buka berkas dokumen | `/dokumen/{id}` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Peta Sebaran | `/peta` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Kualitas Data | `/kualitas-data` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Laporan (arsip per cut-off) | `/laporan` | ✓ | ✓ | ✓ | ✓ | ✗ |
@@ -65,6 +69,7 @@ Arti simbol:
 | Excel Rekap Pengisian | `/laporan/pengisian.xlsx?periode=YYYY-MM` | ✓ | ✓ | ✓ | ✓ | ✗ |
 | Excel Portofolio | `/api/v1/proyek?format=xlsx` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Kamus Indikator | `/kamus-indikator` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Panduan & SOP (menu nama pengguna) | `/panduan` (Panduan Administrator hanya Super Admin) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Pengaturan: Pengguna & Peran | `/pengaturan/pengguna` | ✓ | ✗ | ✗ | ✗ | ✗ |
 | Pengaturan: Cut-off & Snapshot | `/pengaturan/cutoff` | ✓ | ✗ | ✗ | ✗ | ✗ |
 | Pengaturan: Master Data | `/pengaturan/master` | ✓ | ✗ | ✗ | ✗ | ✗ |
