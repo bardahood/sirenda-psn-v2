@@ -30,6 +30,11 @@
                     @if ($header['status_progres'])
                         <span class="badge-{{ $header['status_progres'] }}"><span class="titik-{{ $header['status_progres'] }}"></span>{{ $labelStatus[$header['status_progres']] }}</span>
                     @endif
+                    @if ($ews)
+                        <a href="{{ $tautan('progres') }}#h-ews" class="badge-{{ $ews['level'] }} hover:underline" title="Peringatan Dini (EWS): {{ $ews['alasan'] ? collect($ews['alasan'])->pluck('label')->implode('; ') : 'tidak ada peringatan' }}">
+                            <span class="titik-{{ $ews['level'] }}"></span>EWS {{ config('psn_dashboard.ews.level.'.$ews['level'].'.label') }}
+                        </a>
+                    @endif
                     @if ($header['is_kritis'])
                         <span class="badge bg-red-50 text-red-800 ring-red-600/40">Risiko kritis</span>
                     @endif

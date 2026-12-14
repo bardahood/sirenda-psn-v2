@@ -107,7 +107,7 @@
                 <table class="w-full min-w-[1600px] text-left text-isi">
                     <thead class="border-b border-slate-200 text-label text-slate-600">
                         <tr>
-                            @foreach ([['sirenda', 'No.', 'text-right'], ['nama', 'Proyek', ''], ['klaster', 'Sektor (klaster)', ''], [null, 'Wilayah', ''], [null, 'Status PSN', ''], ['progres', 'Progres', 'text-right'], [null, 'Waktu (target · proyeksi)', ''], [null, 'Biaya (realisasi / pagu)', 'text-right'], [null, 'Manfaat', ''], ['risiko', 'Risiko', ''], [null, 'Isu', ''], [null, 'Tindak lanjut', ''], [null, 'Keberlanjutan', '']] as [$kunci, $label, $rata])
+                            @foreach ([['sirenda', 'No.', 'text-right'], ['nama', 'Proyek', ''], ['klaster', 'Sektor (klaster)', ''], [null, 'Wilayah', ''], [null, 'Status PSN', ''], ['progres', 'Progres', 'text-right'], [null, 'Waktu (target · proyeksi Evaluasi)', ''], [null, 'Biaya (realisasi / pagu)', 'text-right'], [null, 'Manfaat', ''], ['risiko', 'Risiko', ''], [null, 'Isu', ''], [null, 'Tindak lanjut', ''], [null, 'Keberlanjutan', ''], [null, 'Peringatan (EWS)', '']] as [$kunci, $label, $rata])
                                 <th scope="col" class="py-2 pr-3 align-bottom {{ $rata }}" @if ($kunci) :aria-sort="ariaSort('{{ $kunci }}')" @endif>
                                     @if ($kunci)
                                         <button type="button" class="inline-flex items-center gap-1 hover:text-slate-900" @click="urutkan('{{ $kunci }}')">
@@ -141,6 +141,7 @@
                                 <td class="whitespace-nowrap py-2 pr-3">
                                     <div class="angka text-label text-slate-600" x-text="(r.matriks.waktu.target ?? '–') + ' · ' + (r.matriks.waktu.proyeksi ?? '–')"></div>
                                     <span :class="'badge-' + r.matriks.waktu.nada"><span :class="'titik-' + r.matriks.waktu.nada"></span><span x-text="r.matriks.waktu.label"></span></span>
+                                    <div class="angka text-label text-slate-500" x-show="r.matriks.ews?.perkiraan" x-text="'Perkiraan ' + bulanTahun(r.matriks.ews?.perkiraan) + (r.matriks.ews?.deviasi_bulan ? ' (' + (r.matriks.ews.deviasi_bulan > 0 ? '+' : '') + r.matriks.ews.deviasi_bulan + ' bln)' : '')" :title="r.matriks.ews?.perkiraan_sumber === 'EVALUASI' ? 'Perkiraan dari Evaluasi Status PSN (D3)' : 'Proyeksi laju progres fisik'"></div>
                                 </td>
                                 <td class="whitespace-nowrap py-2 pr-3 text-right">
                                     <div class="angka" x-text="miliar(r.matriks.biaya.realisasi_miliar) + ' / ' + miliar(r.matriks.biaya.target_miliar)"></div>
@@ -153,13 +154,22 @@
                                 <td class="whitespace-nowrap py-2 pr-3" x-text="r.risiko_level ?? '–'"></td>
                                 <td class="py-2 pr-3"><span :class="'badge-' + r.matriks.isu.nada"><span :class="'titik-' + r.matriks.isu.nada"></span><span x-text="r.matriks.isu.label"></span></span></td>
                                 <td class="py-2 pr-3"><span :class="'badge-' + r.matriks.tindak_lanjut.nada"><span :class="'titik-' + r.matriks.tindak_lanjut.nada"></span><span x-text="r.matriks.tindak_lanjut.label"></span></span></td>
-                                <td class="py-2 pr-2"><span :class="'badge-' + r.matriks.keberlanjutan.nada"><span :class="'titik-' + r.matriks.keberlanjutan.nada"></span><span x-text="r.matriks.keberlanjutan.label"></span></span></td>
+                                <td class="py-2 pr-3"><span :class="'badge-' + r.matriks.keberlanjutan.nada"><span :class="'titik-' + r.matriks.keberlanjutan.nada"></span><span x-text="r.matriks.keberlanjutan.label"></span></span></td>
+                                <td class="max-w-[13rem] py-2 pr-2">
+                                    <template x-if="r.matriks.ews">
+                                        <div :title="r.matriks.ews.alasan || 'Tidak ada peringatan'">
+                                            <span :class="'badge-' + r.matriks.ews.level"><span :class="'titik-' + r.matriks.ews.level"></span><span x-text="r.matriks.ews.label"></span></span>
+                                            <div class="line-clamp-2 text-label text-slate-500" x-text="r.matriks.ews.alasan"></div>
+                                        </div>
+                                    </template>
+                                    <span x-show="!r.matriks.ews" class="text-label text-slate-400">–</span>
+                                </td>
                             </tr>
                         </template>
                     </tbody>
                 </table>
                 <p x-show="!memuat && meta?.cutoff && !baris.length" class="py-8 text-center text-slate-600">Tidak ada PSN yang sesuai filter.</p>
-                <p class="mt-2 text-label text-slate-500">Waktu: target tahun selesai profil PSN · proyeksi dari Evaluasi Status PSN. Biaya: realisasi anggaran s.d. cut-off terhadap pagu tahun berjalan. Manfaat: capaian rata-rata indikator Trisula &amp; penerima manfaat tahun berjalan. Isu &amp; tindak lanjut: register isu terkini. Keberlanjutan: hasil Evaluasi Status PSN terbaru.</p>
+                <p class="mt-2 text-label text-slate-500">Waktu: target tahun selesai profil PSN · proyeksi dari Evaluasi Status PSN. Biaya: realisasi anggaran s.d. cut-off terhadap pagu tahun berjalan. Manfaat: capaian rata-rata indikator Trisula &amp; penerima manfaat tahun berjalan. Isu &amp; tindak lanjut: register isu terkini. Keberlanjutan: hasil Evaluasi Status PSN terbaru. Peringatan (EWS): level Hijau/Kuning/Oranye/Merah dari aturan Peringatan Dini; perkiraan selesai dari Evaluasi (D3) atau proyeksi laju progres.</p>
             </div>
 
             <x-paginasi-alpine class="mt-4" meta="meta" ke="ke" label="Halaman portofolio" />

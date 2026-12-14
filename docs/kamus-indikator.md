@@ -85,7 +85,18 @@ Tampilan pengambilan keputusan pimpinan atas PSN aktif. Endpoint `GET /api/v1/da
 | PL_HAMBATAN | Hambatan Utama | isu status ≠ SELESAI milik PSN aktif terfilter, dikategorikan dengan pola `pelaksanaan.kategori_isu` atas uraian + kebutuhan dukungan (pola pertama yang cocok; tidak cocok = Lainnya), dipisah pada PSN kritis (K4) dan PSN lain. **Dibaca dari register isu terkini**, tidak dibekukan per cut-off | `isu` |
 | PL_PERGERAKAN | Pergerakan Status | status progres tiap PSN aktif dibanding cut-off terbit sebelumnya: Membaik/Memburuk (On Track > Berisiko > Terlambat), Tetap, Mulai melapor (dari TANPA_DATA), Berhenti melapor (ke TANPA_DATA), Baru tercatat. Sorotan: memburuk lalu berhenti melapor, investasi terbesar dulu, `pergerakan_top_n` | `snapshot_psn` dua cut-off |
 
-## Manfaat & Dampak (Dashboard, tab ketiga)
+## Peringatan Dini (Dashboard, tab ketiga)
+
+Endpoint `GET /api/v1/dashboard/ews`, layanan `App\Services\EwsService`, pengaturan `psn_dashboard.ews`, rincian di `docs/ews-kpi-waktu.md`. Seluruh filter global berlaku.
+
+| Kode | Indikator | Rumus |
+|---|---|---|
+| EWS_LEVEL | Level EWS (Hijau/Kuning/Oranye/Merah) | level tertinggi dari aturan: progres di bawah rencana, tidak ada pembaruan, jadwal mundur/melewati target, milestone terlambat, risiko tinggi, isu lewat tenggat, tindak lanjut lewat target; ≥ 3 Oranye = Merah |
+| EWS_WAKTU | KPI Waktu | rencana selesai (31 Des tahun selesai) vs perkiraan selesai (D3 Evaluasi, atau proyeksi linier laju progres fisik); deviasi dalam bulan |
+| EWS_MILESTONE | Capaian milestone | milestone B3 Evaluasi terbaru: Selesai ÷ seluruh (tanpa N/A); terlambat = belum Selesai dan tanggal lewat |
+| EWS_PEMICU, EWS_DAFTAR, EWS_MUNDUR | Panel | lihat `docs/ews-kpi-waktu.md` |
+
+## Manfaat & Dampak (Dashboard, tab keempat)
 
 Endpoint `GET /api/v1/dashboard/manfaat`, layanan `App\Services\ManfaatDampakService`, rincian di `docs/manfaat-dampak.md`. Seluruh filter global berlaku.
 

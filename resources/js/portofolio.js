@@ -66,6 +66,12 @@ export function halamanPortofolio() {
             window.history.replaceState({}, '', qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
         },
         miliar(v) { return v === null || v === undefined ? '–' : 'Rp ' + angka(v, 2) + ' M'; },
+        /** 'YYYY-MM' -> 'Jan 2027' (perkiraan selesai EWS). */
+        bulanTahun(ym) {
+            if (!ym) return '–';
+            const [t, b] = ym.split('-');
+            return ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'][+b - 1] + ' ' + t;
+        },
 
         cari() { this.o.page = 1; this.muat(); },
         ubah(k, v) { this.o[k] = v; this.o.page = 1; this.muat(); },

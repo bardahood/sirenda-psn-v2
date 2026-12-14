@@ -116,6 +116,6 @@ class MatriksPsnTest extends TestCase
     public function test_halaman_portofolio_punya_tampilan_matriks(): void
     {
         $this->get('/proyek?tampil=matriks')->assertOk()->assertSee('Matriks Daftar PSN')
-            ->assertSee('Waktu (target · proyeksi)')->assertSee('Tindak lanjut')->assertSee('Keberlanjutan');
+            ->assertSee('Waktu (target · proyeksi Evaluasi)')->assertSee('Tindak lanjut')->assertSee('Keberlanjutan')->assertSee('Peringatan (EWS)');
     }
 }

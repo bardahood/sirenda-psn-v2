@@ -42,6 +42,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::get('/', fn (Request $r) => redirect(MenuAplikasi::halamanAwal($r->user())))->name('beranda');
     Route::view('/dashboard', 'dashboard.ikhtisar')->middleware('can:ringkasan.lihat')->name('dashboard');
     Route::view('/dashboard/pelaksanaan', 'dashboard.index')->middleware('can:ringkasan.lihat')->name('dashboard.pelaksanaan');
+    Route::view('/dashboard/peringatan', 'dashboard.peringatan')->middleware('can:ringkasan.lihat')->name('dashboard.peringatan');
     Route::view('/dashboard/manfaat', 'dashboard.manfaat')->middleware('can:ringkasan.lihat')->name('dashboard.manfaat');
     Route::get('/proyek', [ProyekController::class, 'index'])->middleware('can:portofolio.lihat')->name('proyek.index');
     Route::get('/proyek/{psn}', [ProyekController::class, 'show'])->middleware('can:detail.lihat')->whereNumber('psn')->name('proyek.show');
@@ -200,6 +201,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
             Route::get('/ikhtisar', 'ikhtisar')->name('ikhtisar');
             Route::get('/pelaksanaan', 'pelaksanaan')->name('pelaksanaan');
             Route::get('/manfaat', 'manfaat')->name('manfaat');
+            Route::get('/ews', 'ews')->name('ews');
         });
     });
 });

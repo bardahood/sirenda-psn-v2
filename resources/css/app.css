@@ -41,6 +41,15 @@
     .titik-BERISIKO { @apply h-2 w-2 rounded-full bg-amber-600; }
     .titik-TERLAMBAT { @apply h-2 w-2 rounded-full bg-red-600; }
     .titik-TANPA_DATA { @apply h-2 w-2 rounded-full bg-slate-500; }
+    /* Level Early Warning System (konsep §6.12): selalu badge berlabel. */
+    .badge-HIJAU { @apply badge bg-green-50 text-green-800 ring-green-600/40; }
+    .badge-KUNING { @apply badge bg-yellow-50 text-yellow-900 ring-yellow-500/50; }
+    .badge-ORANYE { @apply badge bg-orange-50 text-orange-800 ring-orange-600/40; }
+    .badge-MERAH { @apply badge bg-red-50 text-red-800 ring-red-600/40; }
+    .titik-HIJAU { @apply h-2 w-2 rounded-full bg-green-600; }
+    .titik-KUNING { @apply h-2 w-2 rounded-full bg-yellow-400; }
+    .titik-ORANYE { @apply h-2 w-2 rounded-full bg-orange-600; }
+    .titik-MERAH { @apply h-2 w-2 rounded-full bg-red-600; }
     /* Status pengisian & verifikasi. */
     .badge-BELUM { @apply badge bg-slate-100 text-slate-700 ring-slate-500/40; }
     .badge-DRAFT { @apply badge bg-sky-50 text-sky-900 ring-sky-600/40; }

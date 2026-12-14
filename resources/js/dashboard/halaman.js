@@ -15,6 +15,11 @@ const ENDPOINT_IKHTISAR = { kpi: 'dashboard/kpi', kpiTren: 'dashboard/kpi-tren',
 // Manfaat & Dampak: kartu & seluruh panel dalam satu endpoint; kpi dipakai untuk meta cut-off.
 const ENDPOINT_MANFAAT = { kpi: 'dashboard/kpi', statusData: 'dashboard/status-data', manfaat: 'dashboard/manfaat' };
 
+// Peringatan Dini (EWS 4 level) & KPI Waktu.
+const ENDPOINT_PERINGATAN = { kpi: 'dashboard/kpi', statusData: 'dashboard/status-data', ews: 'dashboard/ews' };
+// Warna level EWS (sama dengan badge-HIJAU/KUNING/ORANYE/MERAH).
+export const WARNA_EWS = { HIJAU: '#16a34a', KUNING: '#facc15', ORANYE: '#ea580c', MERAH: '#dc2626' };
+
 // Warna identitas kartu KPI (ikon & sparkline) mengikuti rancangan; K4 merah = risiko; K5 ungu = PKPN.
 export const WARNA_KPI = { K1: '#1F6FD1', K2: '#16a34a', K3: '#f59e0b', K4: '#dc2626', K5: '#7c3aed' };
 // Skema pendanaan 3 kelompok (paparan): palet kategori tervalidasi yang sama, urutan tetap.
@@ -37,7 +42,7 @@ const KARTU_PL = [
 const BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
-    const endpoint = { ikhtisar: ENDPOINT_IKHTISAR, manfaat: ENDPOINT_MANFAAT }[mode] ?? ENDPOINT;
+    const endpoint = { ikhtisar: ENDPOINT_IKHTISAR, manfaat: ENDPOINT_MANFAAT, peringatan: ENDPOINT_PERINGATAN }[mode] ?? ENDPOINT;
     return {
         kamus,
         mode,
@@ -85,7 +90,7 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
         },
 
         async gambar() {
-            if (!this.meta?.cutoff || this.mode === 'manfaat') return;
+            if (!this.meta?.cutoff || ['manfaat', 'peringatan'].includes(this.mode)) return;
             const { render, garisMini, donat, petaWilayah, kurvaProyeksi, kuadran } = await grafik();
             if (this.mode !== 'ikhtisar') {
                 const p = this.pl;
@@ -120,6 +125,44 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
         persen(n, total = this.totalPsn) {
             return total ? (n / total) * 100 : 0;
         },
+        // ---- Peringatan Dini (EWS) & KPI Waktu
+        get ew() {
+            return this.d.ews;
+        },
+        warnaEws(level) {
+            return WARNA_EWS[level] ?? '#94a3b8';
+        },
+        labelEws(level) {
+            return { HIJAU: 'Hijau', KUNING: 'Kuning', ORANYE: 'Oranye', MERAH: 'Merah' }[level] ?? level;
+        },
+        persenAktif(n) {
+            const t = this.ew?.aktif ?? 0;
+            return t ? angka((n / t) * 100) + '%' : '–';
+        },
+        lebarAktif(n) {
+            const t = this.ew?.aktif ?? 0;
+            return `${t ? Math.max(n ? 2 : 0, (n / t) * 100) : 0}%`;
+        },
+        /** Lebar batang terhadap nilai maksimum pada daftar (panel pemicu & milestone). */
+        lebarRelatif(n, maks) {
+            return `${maks ? Math.max(n ? 3 : 0, (n / maks) * 100) : 0}%`;
+        },
+        get maksPemicu() {
+            return Math.max(0, ...(this.ew?.pemicu ?? []).map((p) => p.jumlah));
+        },
+        bulanTahun(ym) {
+            if (!ym) return '–';
+            const [t, b] = ym.split('-');
+            return `${BULAN_PENDEK[+b - 1]} ${t}`;
+        },
+        teksDeviasi(n) {
+            if (n === null || n === undefined) return '–';
+            return n > 0 ? `+${angka(n, 0)} bln` : n < 0 ? `${angka(n, 0)} bln` : '0 bln';
+        },
+        warnaWaktu(kode) {
+            return { SELESAI: WARNA_STATUS.ON_TRACK, SESUAI: '#2a78d6', MUNDUR: WARNA_EWS.ORANYE, LEWAT_TARGET: WARNA_EWS.MERAH, TANPA_PROYEKSI: '#94a3b8', TANPA_TARGET: '#cbd5e1' }[kode] ?? '#94a3b8';
+        },
+
         // ---- Manfaat & Dampak
         get mf() {
             return this.d.manfaat;
@@ -162,8 +205,11 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
         },
         /** Detail proyek tab Perencanaan (Trisula, penerima manfaat, dampak) dengan filter terbawa. */
         tautanPsn(id) {
+            return this.tautanPsnTab(id, 'perencanaan');
+        },
+        tautanPsnTab(id, tab) {
             const f = this.$store.filter;
-            return f.tautan('/proyek/' + id) + (f.qs() ? '&' : '?') + 'tab=perencanaan';
+            return f.tautan('/proyek/' + id) + (f.qs() ? '&' : '?') + 'tab=' + tab + (tab === 'progres' ? '#h-ews' : '');
         },
         nadaPenilaian(kode) {
             return { TINGGI: 'ON_TRACK', SEDANG: 'BERISIKO', RENDAH: 'TERLAMBAT' }[kode] ?? 'TANPA_DATA';
@@ -389,6 +435,13 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
                 case 'IKH_SELESAI': return d.ikhtisar.selesai.kategori.flatMap((k) => k.psn.map((p) => ({ kategori: k.label, kode_psn: p.kode, psn: p.nama, sumber_isian: p.sumber ?? '', isian_kebutuhan_status: p.isian ?? '' })));
                 case 'IKH_STATUS': return [...d.ikhtisar.status.tahap.map((r) => ({ kelompok: 'Tahapan', label: r.label, jumlah_psn: r.jumlah })), { kelompok: 'Tahapan', label: 'Keluar dari PSN', jumlah_psn: d.ikhtisar.status.keluar },
                     ...d.ikhtisar.status.target.map((r) => ({ kelompok: 'Target selesai (PSN belum selesai)', label: r.label, jumlah_psn: r.jumlah }))];
+                case 'EWS_LEVEL': return d.ews.level.map((r) => ({ level: r.label, kondisi: r.kondisi, tindakan: r.tindakan, jumlah_psn: r.jumlah }));
+                case 'EWS_PEMICU': return d.ews.pemicu.map((r) => ({ aturan: r.label, kuning: r.KUNING, oranye: r.ORANYE, merah: r.MERAH, jumlah_psn: r.jumlah }));
+                case 'EWS_DAFTAR': return d.ews.daftar.map((r, i) => ({ peringkat: i + 1, psn: r.nama, level: this.labelEws(r.level), alasan: r.alasan.map((a) => `${a.label} (${this.labelEws(a.level)})`).join('; ') }));
+                case 'EWS_WAKTU': return [...d.ews.waktu.status.map((r) => ({ kelompok: 'Status waktu', label: r.label, jumlah_psn: r.jumlah })),
+                    { kelompok: 'Rata-rata deviasi (bulan)', label: `${d.ews.waktu.berproyeksi} PSN berproyeksi`, jumlah_psn: d.ews.waktu.rata_deviasi_bulan }];
+                case 'EWS_MUNDUR': return d.ews.mundur.map((r) => ({ psn: r.nama, target_tahun_selesai: r.rencana_tahun, perkiraan_selesai: r.perkiraan ?? '', sumber_perkiraan: r.perkiraan_sumber ?? '', deviasi_bulan: r.deviasi_bulan, status: r.label, level_ews: this.labelEws(r.level) }));
+                case 'EWS_MILESTONE': return d.ews.milestone.per_kode.map((r) => ({ milestone: r.label, jumlah: r.total, selesai: r.selesai, proses: r.proses, terlambat: r.terlambat }));
                 case 'MD_KPI': return this.kartuMf.map((k) => ({ indikator: k.judul, nilai: k.nilai, keterangan: k.keterangan }));
                 case 'MD_KATEGORI': return d.manfaat.kategori.map((r) => ({ tahun: d.manfaat.tahun, kategori: r.label, indikator: r.indikator, indikator_berdata: r.berdata, jumlah_psn: r.psn, capaian_persen: r.capaian }));
                 case 'MD_SEBARAN': return d.manfaat.sebaran.map((r) => ({ tahun: d.manfaat.tahun, kelompok: r.label, jumlah_psn: r.jumlah }));

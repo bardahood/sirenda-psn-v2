@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\PeriodeCutoff;
 use App\Services\DashboardService;
+use App\Services\EwsService;
 use App\Services\IkhtisarPortofolioService;
 use App\Services\ManfaatDampakService;
 use App\Services\PemantauanPelaksanaanService;
@@ -98,6 +99,12 @@ class DashboardController extends Controller
     public function manfaat(Request $r, ManfaatDampakService $manfaat): JsonResponse
     {
         return $this->jawab($r, fn ($c, $f) => $manfaat->ringkasan($c, $f));
+    }
+
+    /** GET /api/v1/dashboard/ews -- Peringatan Dini (EWS 4 level) & KPI Waktu dalam satu permintaan. */
+    public function ews(Request $r, EwsService $ews): JsonResponse
+    {
+        return $this->jawab($r, fn ($c, $f) => $ews->ringkasan($c, $f));
     }
 
     public function aktivitas(Request $r): JsonResponse

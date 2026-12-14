@@ -456,6 +456,40 @@ return [
         'manfaat_waspada_min' => 60,   // ≥ nilai ini = kuning; di bawahnya merah
     ],
 
+    // Early Warning System 4 level (konsep §6.12) dan KPI Waktu (§6.11.3). Level PSN = level tertinggi dari aturan
+    // yang terpenuhi; tanpa aturan terpenuhi = HIJAU. Ambang jumlah: nilai >= ambang memberi level tersebut.
+    'ews' => [
+        'level' => [
+            'HIJAU' => ['label' => 'Hijau', 'kondisi' => 'Sesuai rencana', 'tindakan' => 'Monitoring'],
+            'KUNING' => ['label' => 'Kuning', 'kondisi' => 'Potensi deviasi', 'tindakan' => 'Perhatian'],
+            'ORANYE' => ['label' => 'Oranye', 'kondisi' => 'Deviasi signifikan', 'tindakan' => 'Intervensi'],
+            'MERAH' => ['label' => 'Merah', 'kondisi' => 'Kondisi kritis', 'tindakan' => 'Eskalasi'],
+        ],
+        'aturan' => [
+            // Progres di bawah rencana: status Berisiko = Kuning, deviasi <= oranye_deviasi = Oranye, status Terlambat = Merah.
+            'progres' => ['label' => 'Progres di bawah rencana', 'oranye_deviasi' => -10],
+            'tanpa_data' => ['label' => 'Tidak ada pembaruan progres', 'level' => 'KUNING'],
+            // Perkiraan selesai mundur dari target (bulan); melewati target tahun selesai = level lewat_target.
+            'waktu' => ['label' => 'Jadwal penyelesaian mundur', 'kuning' => 1, 'oranye' => 6, 'merah' => 12, 'lewat_target' => 'MERAH'],
+            'milestone' => ['label' => 'Milestone terlambat', 'kuning' => 1, 'oranye' => 2, 'merah' => 4],
+            // Level risiko tertinggi pada snapshot (label config risiko.level) => level EWS.
+            'risiko' => ['label' => 'Risiko tinggi', 'peta' => ['Tinggi' => 'ORANYE', 'Sangat Tinggi' => 'MERAH']],
+            'isu' => ['label' => 'Isu melewati tenggat', 'kuning' => 1, 'oranye' => 3, 'merah' => 5],
+            'tindak_lanjut' => ['label' => 'Tindak lanjut melewati target', 'kuning' => 1, 'oranye' => 3, 'merah' => 5],
+        ],
+        'eskalasi_oranye' => 3,        // >= n aturan berlevel Oranye/Merah sekaligus => Merah (eskalasi)
+        'daftar_top_n' => 12,          // daftar peringatan di dashboard
+        'mundur_top_n' => 8,           // PSN dengan perkiraan selesai paling mundur
+        // Perkiraan selesai bila Evaluasi Status PSN belum mengisi D3: proyeksi linier laju progres fisik
+        // dari maksimal n cut-off terbit terakhir; laju <= 0 atau sisa > batas bulan = tidak dapat diproyeksikan.
+        'proyeksi_cutoff' => 6,
+        'proyeksi_maks_bulan' => 240,
+        'status_waktu' => [
+            'SELESAI' => 'Selesai', 'SESUAI' => 'Sesuai jadwal', 'MUNDUR' => 'Perkiraan mundur', 'LEWAT_TARGET' => 'Melewati target',
+            'TANPA_PROYEKSI' => 'Belum dapat diproyeksikan', 'TANPA_TARGET' => 'Target belum diisi',
+        ],
+    ],
+
     // Dashboard > Manfaat & Dampak (konsep §6.11.5–6.11.6, BR-07). Ambang capaian memakai 'matriks' di atas.
     'manfaat_dampak' => [
         'terendah_top_n' => 8,         // PSN dengan capaian manfaat terendah yang ditampilkan

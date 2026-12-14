@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  */
 class MatriksPsnService
 {
-    public function __construct(protected ManfaatDampakService $manfaatDampak) {}
+    public function __construct(protected ManfaatDampakService $manfaatDampak, protected EwsService $ewsLayanan) {}
 
     /**
      * @param  array<int, array>  $baris  baris PortofolioService::baris() (+ pagu_rp, realisasi_anggaran_rp, status_psn_kode)
@@ -32,8 +32,9 @@ class MatriksPsnService
         $manfaat = $this->manfaat($ids, $tahun);
         $isu = $this->isu($ids);
         $evaluasi = $this->evaluasi($ids);
+        $ews = $this->ewsLayanan->untukIds($ids, $c);
 
-        return array_map(function ($b) use ($tahun, $manfaat, $isu, $evaluasi) {
+        return array_map(function ($b) use ($tahun, $manfaat, $isu, $evaluasi, $ews) {
             $id = (int) $b['id'];
             $e = $evaluasi[$id] ?? null;
 
@@ -44,6 +45,7 @@ class MatriksPsnService
                 'isu' => $this->statusIsu($isu[$id] ?? null),
                 'tindak_lanjut' => $this->statusTindakLanjut($isu[$id] ?? null),
                 'keberlanjutan' => $this->keberlanjutan($b, $e),
+                'ews' => $this->ews(! $b['keluar'] ? ($ews[$id] ?? null) : null),
             ];
 
             return $b;
@@ -66,6 +68,21 @@ class MatriksPsnService
         };
 
         return ['target' => $target, 'proyeksi' => $proyeksi, 'kode' => $kode, 'label' => $label, 'nada' => $nada];
+    }
+
+    /** Peringatan Dini & KPI Waktu (EwsService); null untuk PSN keluar/tanpa snapshot. */
+    protected function ews(?array $e): ?array
+    {
+        if (! $e) {
+            return null;
+        }
+
+        return [
+            'level' => $e['level'], 'label' => config('psn_dashboard.ews.level.'.$e['level'].'.label'),
+            'alasan' => collect($e['alasan'])->pluck('label')->implode('; '),
+            'perkiraan' => $e['waktu']['perkiraan'], 'perkiraan_sumber' => $e['waktu']['perkiraan_sumber'], 'deviasi_bulan' => $e['waktu']['deviasi_bulan'],
+            'milestone_persen' => $e['milestone']['persen'],
+        ];
     }
 
     // ------------------------------------------------------------------ biaya

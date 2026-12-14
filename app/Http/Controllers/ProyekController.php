@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Psn;
 use App\Models\PsnDokumen;
 use App\Services\DashboardService;
+use App\Services\EwsService;
 use App\Services\ProyekService;
 use App\Support\Dashboard\FilterGlobal;
 use Illuminate\Http\Request;
@@ -31,7 +32,7 @@ class ProyekController extends Controller
         return view('proyek.index');
     }
 
-    public function show(Request $r, Psn $psn, DashboardService $dashboard, ProyekService $proyek)
+    public function show(Request $r, Psn $psn, DashboardService $dashboard, ProyekService $proyek, EwsService $ews)
     {
         Gate::authorize('view', $psn);
         $tab = array_key_exists($r->query('tab'), self::TAB) ? $r->query('tab') : 'profil';
@@ -58,6 +59,8 @@ class ProyekController extends Controller
             'header' => $proyek->header($psn, $c),
             'tab' => $tab,
             'data' => $data,
+            // Peringatan Dini (EWS) & KPI Waktu pada cut-off (header semua tab, rincian di tab Progres).
+            'ews' => $c ? ($ews->untukIds([$psn->id], $c)[$psn->id] ?? null) : null,
             // Filter global & opsi tabel diteruskan agar "Kembali" mempertahankan tampilan portofolio.
             'qsKembali' => http_build_query($r->except(['tab'])),
         ]);

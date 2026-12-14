@@ -125,6 +125,8 @@ class PortofolioService
             ['Risiko kritis', fn ($b) => $ya($b['is_kritis'])], ['Level risiko', fn ($b) => $b['risiko_level']],
             ['Isu (total)', $m('isu', 'total')], ['Isu terbuka', $m('isu', 'terbuka')], ['Status isu', $m('isu', 'label')],
             ['Status tindak lanjut', $m('tindak_lanjut', 'label')], ['Status keberlanjutan', $m('keberlanjutan', 'label')],
+            ['Level EWS', $m('ews', 'label')], ['Peringatan EWS', $m('ews', 'alasan')], ['Perkiraan selesai', $m('ews', 'perkiraan')],
+            ['Deviasi jadwal (bulan)', $m('ews', 'deviasi_bulan')], ['Capaian milestone (%)', $m('ews', 'milestone_persen')],
             ['Kelengkapan (%)', fn ($b) => $b['kelengkapan_persen']], ['Pembaruan terakhir', fn ($b) => $b['pembaruan_terakhir']],
         ];
     }
