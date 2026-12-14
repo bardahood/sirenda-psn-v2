@@ -778,6 +778,7 @@ return [
             'rekomendasi' => 'Rekomendasi / tindak lanjut',
         ],
         'teks_maks' => 5000,
+        'per_halaman' => 20,                 // baris per halaman tiap tabel (Tabel A & Tabel B dipaginasi terpisah)
         // Kolom Trisula. Indikator dipetakan otomatis menurut kategori (ref_kode KTAC: A Kemiskinan, B Pertumbuhan Ekonomi,
         // C SDM) dan kata kunci pada teks indikator/kontribusi/satuan; pemetaan dapat dikoreksi per indikator di halaman PSN.
         'trisula_kolom' => [

@@ -10,6 +10,7 @@ use App\Models\TrisulaKolomGap;
 use App\Services\GapAnalisisService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -32,6 +33,7 @@ class GapAnalisisController extends Controller
 
         return view('evaluasi.gap.index', [
             'cutoff' => $c, 'daftarCutoff' => $this->layanan->daftarCutoff(), 'filter' => $f, 'baris' => $baris,
+            'halRo' => $this->halaman($r, $baris, 'hal_ro', 'h-gap-ro'), 'halTrisula' => $this->halaman($r, $baris, 'hal_trisula', 'h-gap-tr'),
             'ringkasan' => $this->layanan->ringkasan($baris), 'cfg' => config('psn_dashboard.gap_analisis'),
             'tahunTrisula' => $daftar->first()['trisula']['tahun'] ?? $c?->tanggal_cutoff?->year,
             'klaster' => $daftar->pluck('klaster')->filter()->unique()->sort()->values(),
@@ -112,12 +114,24 @@ class GapAnalisisController extends Controller
             'isian' => ['nullable', Rule::in(['SUDAH', 'BELUM'])],
             'gap' => ['nullable', Rule::in(array_keys(config('psn_dashboard.gap_analisis.kategori')))],
         ]);
+        $r->validate(['hal_ro' => ['nullable', 'integer', 'min:1'], 'hal_trisula' => ['nullable', 'integer', 'min:1']]);
         $c = $this->layanan->cutoff($f['cutoff'] ?? null);
         if (($f['cutoff'] ?? null) && ! $c) {
             abort(404, 'Cut-off tidak ditemukan atau belum terbit.');
         }
 
         return [$c, $f];
+    }
+
+    /** Paginasi satu tabel; tiap tabel memakai parameter halaman sendiri sehingga tidak saling mengubah. */
+    protected function halaman(Request $r, Collection $baris, string $nama, string $jangkar): LengthAwarePaginator
+    {
+        $per = (int) config('psn_dashboard.gap_analisis.per_halaman');
+        $hal = LengthAwarePaginator::resolveCurrentPage($nama);
+        $hal = min(max(1, $hal), max(1, (int) ceil($baris->count() / $per)));
+
+        return (new LengthAwarePaginator($baris->forPage($hal, $per)->values(), $baris->count(), $per, $hal,
+            ['path' => $r->url(), 'query' => $r->query(), 'pageName' => $nama]))->fragment($jangkar);
     }
 
     protected function saring(Collection $daftar, array $f): Collection

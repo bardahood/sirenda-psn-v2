@@ -163,6 +163,33 @@ class GapAnalisisTest extends TestCase
         $this->put('/evaluasi-status/gap-analisis/'.$a->id, ['periode_cutoff_id' => $this->cut->id, 'kolom' => [9102 => 'SALAH']])->assertSessionHasErrors('kolom.9102');
     }
 
+    public function test_paginasi_terpisah_per_tabel(): void
+    {
+        config(['psn_dashboard.gap_analisis.per_halaman' => 2]);
+        $this->actingAs($this->buatPengguna('Pimpinan'));
+        $tabel = fn ($html, $judul) => explode('</section>', substr($html, strpos($html, $judul)))[0];
+
+        // Halaman 1 kedua tabel: 2 PSN pertama (urut kode); PSN ketiga ada di halaman 2.
+        $h = $this->get('/evaluasi-status/gap-analisis')->assertOk()->getContent();
+        $this->assertStringContainsString('Sekolah Rakyat', $tabel($h, 'id="h-gap-ro"'));
+        $this->assertStringNotContainsString('Koperasi Desa', $tabel($h, 'id="h-gap-ro"'));
+        $this->assertStringContainsString('hal_ro=2', $tabel($h, 'id="h-gap-ro"'));
+        $this->assertStringContainsString('hal_trisula=2', $tabel($h, 'id="h-gap-tr"'));
+
+        // Pindah halaman Tabel A tidak mengubah Tabel B, dan sebaliknya.
+        $h = $this->get('/evaluasi-status/gap-analisis?hal_ro=2')->assertOk()->getContent();
+        $this->assertStringContainsString('Koperasi Desa', $tabel($h, 'id="h-gap-ro"'));
+        $this->assertStringNotContainsString('Makan Bergizi Gratis', $tabel($h, 'id="h-gap-ro"'));
+        $this->assertStringContainsString('Makan Bergizi Gratis', $tabel($h, 'id="h-gap-tr"'));
+        $this->assertStringNotContainsString('Sekolah Rakyat', $tabel($h, 'id="h-gap-ro"'));
+
+        // Halaman di luar jangkauan jatuh ke halaman terakhir; filter ikut di tautan halaman.
+        $h = $this->get('/evaluasi-status/gap-analisis?hal_trisula=99&isian=BELUM')->assertOk()->getContent();
+        $this->assertStringContainsString('Koperasi Desa', $tabel($h, 'id="h-gap-tr"'));
+        $this->assertStringContainsString('isian=BELUM', $tabel($h, 'id="h-gap-ro"'));
+        $this->get('/evaluasi-status/gap-analisis?hal_ro=abc')->assertSessionHasErrors('hal_ro');
+    }
+
     public function test_pemetaan_otomatis_kolom_trisula(): void
     {
         $s = app(GapAnalisisService::class);

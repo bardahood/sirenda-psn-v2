@@ -6,7 +6,9 @@
     $n = fn ($v) => number_format((int) $v, 0, ',', '.');
     $kodeCutoff = $cutoff?->kode;
     $tautanPsn = fn (int $id) => route('evaluasi.gap.show', array_filter(['psn' => $id, 'cutoff' => $filter['cutoff'] ?? null]));
-    $kelompok = $baris->groupBy(fn ($b) => $b['klaster'] ?? 'Tanpa klaster');
+    $kelompok = fn ($hal) => $hal->getCollection()->groupBy(fn ($b) => $b['klaster'] ?? 'Tanpa klaster');
+    $kelompokRo = $kelompok($halRo);
+    $kelompokTrisula = $kelompok($halTrisula);
     $kolomTrisula = $cfg['trisula_kolom'];
     $th = 'px-2 py-2 text-left font-semibold';
     $thk = 'px-2 py-2 text-right font-semibold';
@@ -80,9 +82,9 @@
                                 <th class="{{ $th }}">Isian Gap Analisis</th>
                             </tr>
                         </thead>
-                        @forelse ($kelompok as $nama => $grup)
+                        @forelse ($kelompokRo as $nama => $grup)
                             <tbody class="divide-y divide-slate-100">
-                                <tr class="bg-slate-100"><th colspan="9" class="px-2 py-1.5 text-left text-[12.5px] font-semibold text-slate-700">Klaster {{ $nama }} <span class="font-normal text-slate-500">· {{ $n($grup->count()) }} PSN</span></th></tr>
+                                <tr class="bg-slate-100"><th colspan="9" class="px-2 py-1.5 text-left text-[12.5px] font-semibold text-slate-700">Klaster {{ $nama }}</th></tr>
                                 @foreach ($grup as $b)
                                     <tr class="align-top hover:bg-slate-50">
                                         <td class="whitespace-nowrap px-2 py-2 font-medium">{{ $b['kode'] ?? '–' }}</td>
@@ -109,6 +111,7 @@
                         @endforelse
                     </table>
                 </div>
+                @if ($halRo->hasPages())<div class="mt-3">{{ $halRo->links() }}</div>@endif
             </section>
 
             {{-- Tabel B: Trisula --}}
@@ -124,7 +127,7 @@
                                 <th class="{{ $thk }}">Indikator berdata</th>
                             </tr>
                         </thead>
-                        @forelse ($kelompok as $nama => $grup)
+                        @forelse ($kelompokTrisula as $nama => $grup)
                             <tbody class="divide-y divide-slate-100">
                                 <tr class="bg-slate-100"><th colspan="{{ count($kolomTrisula) + 3 }}" class="px-2 py-1.5 text-left text-[12.5px] font-semibold text-slate-700">Klaster {{ $nama }}</th></tr>
                                 @foreach ($grup as $b)
@@ -144,6 +147,7 @@
                         @endforelse
                     </table>
                 </div>
+                @if ($halTrisula->hasPages())<div class="mt-3">{{ $halTrisula->links() }}</div>@endif
             </section>
         @endif
     </div>

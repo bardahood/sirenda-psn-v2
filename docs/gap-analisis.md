@@ -9,6 +9,7 @@ Layanan: `App\Services\GapAnalisisService`. Pengendali: `App\Http\Controllers\Ga
 - Himpunan PSN adalah seluruh PSN tercatat pada snapshot cut-off itu, dalam cakupan pengguna. Operator K/L dan Direktorat Sektor hanya melihat PSN yang diampu.
 - Urutan baris: klaster (A–Z), lalu kode PSN, lalu ID. Baris dikelompokkan per klaster.
 - Filter yang tersedia: klaster, cari (nama/kode/subproyek), kategori gap (RO atau anggaran), dan isian analisis (sudah/belum).
+- Tabel A dan Tabel B dipaginasi terpisah, masing-masing `gap_analisis.per_halaman` baris (bawaan 20) dengan parameter `hal_ro` dan `hal_trisula`. Berpindah halaman di satu tabel tidak mengubah tabel lainnya, filter ikut terbawa, dan halaman di luar jangkauan jatuh ke halaman terakhir. Kartu ringkasan dan Unduh Excel tetap mencakup seluruh PSN hasil filter.
 
 ## Tabel A. Gap Rincian Output dan Anggaran
 
