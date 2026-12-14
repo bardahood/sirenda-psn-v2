@@ -79,7 +79,7 @@ Tab Detail Proyek dipetakan ke tabel sebagai berikut:
 | Risiko & Isu | `risiko`, `risiko_pemantauan`, `risiko_perlakuan`, `isu` |
 | Regulasi | `regulasi`, `regulasi_target_tahun` |
 | Stakeholder | `psn_stakeholder` (level 1–4) |
-| Dokumen & Riwayat | `psn_dokumen`, `audit_log` (`psn_id`) |
+| Dokumen, Lapangan & Riwayat | `psn_dokumen`, `kunjungan_lapangan`, `audit_log` (`psn_id`) |
 
 ## 4. Model data
 

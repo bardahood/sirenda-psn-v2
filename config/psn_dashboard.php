@@ -509,6 +509,39 @@ return [
 
     // Laporan Semester PSN (konsep §6.5.5/§6.22/§6.29): rekap kinerja Semester I (Jan–Jun) / II (Jul–Des).
     // Posisi akhir = cut-off terbit terakhir dalam semester; pembanding = cut-off terbit terakhir sebelum semester.
+    // Bukti dokumen per PSN (§6.17). Berkas disimpan di disk privat dan hanya diunduh lewat rute berizin (cakupan PSN).
+    'dokumen' => [
+        'disk' => 'local',
+        'folder' => 'dokumen',
+        'maks_kb' => 20480,
+        'maks_berkas' => 10,                 // berkas per sekali unggah
+        'ekstensi' => ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'],
+        'tampil_inline' => ['pdf', 'jpg', 'jpeg', 'png'],
+        'jenis' => [
+            'PERENCANAAN' => 'Dokumen perencanaan',
+            'LAPORAN_PROGRES' => 'Laporan progres',
+            'LAPORAN_MONITORING' => 'Laporan monitoring',
+            'BERITA_ACARA' => 'Berita acara',
+            'VERIFIKASI' => 'Dokumen verifikasi',
+            'FOTO_LAPANGAN' => 'Foto lapangan',
+            'REKOMENDASI' => 'Rekomendasi',
+            'TINDAK_LANJUT' => 'Bukti tindak lanjut',
+            'PENDUKUNG' => 'Dokumen pendukung',
+        ],
+    ],
+
+    // Monitoring lapangan (§6.16): kunjungan → verifikasi → temuan → isu/tindak lanjut.
+    'monitoring_lapangan' => [
+        'hasil_verifikasi' => [
+            'SESUAI' => ['label' => 'Sesuai laporan', 'nada' => 'ON_TRACK'],
+            'SEBAGIAN' => ['label' => 'Sebagian sesuai', 'nada' => 'BERISIKO'],
+            'TIDAK_SESUAI' => ['label' => 'Tidak sesuai', 'nada' => 'TERLAMBAT'],
+        ],
+        'teks_maks' => 5000,
+        'per_halaman' => 25,
+        'tahun_mundur' => 5,
+    ],
+
     'laporan_semester' => [
         'judul' => 'Laporan Semester Proyek Strategis Nasional',
         'penyusun' => 'Kementerian PPN/Bappenas',

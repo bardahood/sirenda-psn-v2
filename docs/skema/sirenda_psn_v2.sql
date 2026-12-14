@@ -629,6 +629,40 @@ CREATE TABLE `kegiatan_target` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `kunjungan_lapangan` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `psn_id` bigint(20) unsigned NOT NULL,
+  `tanggal_kunjungan` date NOT NULL,
+  `lokasi` varchar(500) NOT NULL COMMENT 'Lokasi/titik yang dikunjungi',
+  `tim` text NOT NULL COMMENT 'Anggota tim kunjungan beserta instansinya',
+  `kondisi_aktual` text DEFAULT NULL,
+  `hasil_verifikasi` varchar(20) NOT NULL COMMENT 'SESUAI|SEBAGIAN|TIDAK_SESUAI — kesesuaian kondisi lapangan dengan data yang dilaporkan',
+  `progres_lapangan` decimal(5,2) DEFAULT NULL COMMENT 'Progres fisik hasil pengamatan lapangan (%)',
+  `temuan` text DEFAULT NULL,
+  `rekomendasi` text DEFAULT NULL,
+  `tindak_lanjut` text DEFAULT NULL,
+  `isu_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `kunjungan_lapangan_isu_id_foreign` (`isu_id`),
+  KEY `kunjungan_lapangan_created_by_foreign` (`created_by`),
+  KEY `kunjungan_lapangan_updated_by_foreign` (`updated_by`),
+  KEY `kunjungan_lapangan_deleted_by_foreign` (`deleted_by`),
+  KEY `kunjungan_lapangan_psn_id_tanggal_kunjungan_index` (`psn_id`,`tanggal_kunjungan`),
+  CONSTRAINT `kunjungan_lapangan_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `kunjungan_lapangan_deleted_by_foreign` FOREIGN KEY (`deleted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `kunjungan_lapangan_isu_id_foreign` FOREIGN KEY (`isu_id`) REFERENCES `isu` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `kunjungan_lapangan_psn_id_foreign` FOREIGN KEY (`psn_id`) REFERENCES `psn` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `kunjungan_lapangan_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `login_log` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` bigint(20) unsigned DEFAULT NULL,
@@ -1257,9 +1291,17 @@ CREATE TABLE `psn_dokumen` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `psn_id` bigint(20) unsigned NOT NULL,
   `kategori_id` bigint(20) unsigned DEFAULT NULL,
+  `jenis` varchar(30) DEFAULT NULL COMMENT 'Jenis dokumen (config psn_dashboard.dokumen.jenis), mis. PERENCANAAN|LAPORAN_PROGRES|FOTO_LAPANGAN',
   `judul` text NOT NULL,
   `deskripsi` text DEFAULT NULL,
+  `tanggal_dokumen` date DEFAULT NULL,
   `path` varchar(500) DEFAULT NULL,
+  `nama_berkas` varchar(255) DEFAULT NULL,
+  `ukuran` bigint(20) unsigned DEFAULT NULL COMMENT 'Ukuran berkas (byte)',
+  `mime` varchar(100) DEFAULT NULL,
+  `isu_id` bigint(20) unsigned DEFAULT NULL,
+  `isu_tindak_lanjut_id` bigint(20) unsigned DEFAULT NULL,
+  `kunjungan_lapangan_id` bigint(20) unsigned DEFAULT NULL,
   `created_by` bigint(20) unsigned DEFAULT NULL,
   `updated_by` bigint(20) unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
@@ -1272,9 +1314,15 @@ CREATE TABLE `psn_dokumen` (
   KEY `psn_dokumen_created_by_foreign` (`created_by`),
   KEY `psn_dokumen_updated_by_foreign` (`updated_by`),
   KEY `psn_dokumen_deleted_by_foreign` (`deleted_by`),
+  KEY `psn_dokumen_isu_id_foreign` (`isu_id`),
+  KEY `psn_dokumen_isu_tindak_lanjut_id_foreign` (`isu_tindak_lanjut_id`),
+  KEY `psn_dokumen_kunjungan_lapangan_id_foreign` (`kunjungan_lapangan_id`),
   CONSTRAINT `psn_dokumen_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `psn_dokumen_deleted_by_foreign` FOREIGN KEY (`deleted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `psn_dokumen_isu_id_foreign` FOREIGN KEY (`isu_id`) REFERENCES `isu` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `psn_dokumen_isu_tindak_lanjut_id_foreign` FOREIGN KEY (`isu_tindak_lanjut_id`) REFERENCES `isu_tindak_lanjut` (`id`) ON DELETE SET NULL,
   CONSTRAINT `psn_dokumen_kategori_id_foreign` FOREIGN KEY (`kategori_id`) REFERENCES `ref_kode` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `psn_dokumen_kunjungan_lapangan_id_foreign` FOREIGN KEY (`kunjungan_lapangan_id`) REFERENCES `kunjungan_lapangan` (`id`) ON DELETE SET NULL,
   CONSTRAINT `psn_dokumen_psn_id_foreign` FOREIGN KEY (`psn_id`) REFERENCES `psn` (`id`) ON DELETE CASCADE,
   CONSTRAINT `psn_dokumen_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

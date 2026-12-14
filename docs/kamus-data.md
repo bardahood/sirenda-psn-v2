@@ -398,6 +398,29 @@
 | `created_at` | timestamp | ya |  |  |
 | `updated_at` | timestamp | ya |  |  |
 
+## `kunjungan_lapangan`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `psn_id` | bigint(20) unsigned |  | → `psn.id` |  |
+| `tanggal_kunjungan` | date |  |  |  |
+| `lokasi` | varchar(500) |  |  | Lokasi/titik yang dikunjungi |
+| `tim` | text |  |  | Anggota tim kunjungan beserta instansinya |
+| `kondisi_aktual` | text | ya |  |  |
+| `hasil_verifikasi` | varchar(20) |  |  | SESUAI\|SEBAGIAN\|TIDAK_SESUAI — kesesuaian kondisi lapangan dengan data yang dilaporkan |
+| `progres_lapangan` | decimal(5,2) | ya |  | Progres fisik hasil pengamatan lapangan (%) |
+| `temuan` | text | ya |  |  |
+| `rekomendasi` | text | ya |  |  |
+| `tindak_lanjut` | text | ya |  |  |
+| `isu_id` | bigint(20) unsigned | ya | → `isu.id` |  |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+| `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `deleted_at` | timestamp | ya |  |  |
+
 ## `login_log`
 
 | Kolom | Tipe | Null | Relasi | Keterangan |
@@ -822,9 +845,17 @@
 | `id` | bigint(20) unsigned |  | PK |  |
 | `psn_id` | bigint(20) unsigned |  | → `psn.id` |  |
 | `kategori_id` | bigint(20) unsigned | ya | → `ref_kode.id` |  |
+| `jenis` | varchar(30) | ya |  | Jenis dokumen (config psn_dashboard.dokumen.jenis), mis. PERENCANAAN\|LAPORAN_PROGRES\|FOTO_LAPANGAN |
 | `judul` | text |  |  |  |
 | `deskripsi` | text | ya |  |  |
+| `tanggal_dokumen` | date | ya |  |  |
 | `path` | varchar(500) | ya |  |  |
+| `nama_berkas` | varchar(255) | ya |  |  |
+| `ukuran` | bigint(20) unsigned | ya |  | Ukuran berkas (byte) |
+| `mime` | varchar(100) | ya |  |  |
+| `isu_id` | bigint(20) unsigned | ya | → `isu.id` |  |
+| `isu_tindak_lanjut_id` | bigint(20) unsigned | ya | → `isu_tindak_lanjut.id` |  |
+| `kunjungan_lapangan_id` | bigint(20) unsigned | ya | → `kunjungan_lapangan.id` |  |
 | `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `created_at` | timestamp | ya |  |  |

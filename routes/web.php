@@ -8,11 +8,13 @@ use App\Http\Controllers\Api\V1\RisikoController;
 use App\Http\Controllers\Api\V1\UsulanController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DampakPsnController;
+use App\Http\Controllers\DokumenPsnController;
 use App\Http\Controllers\EvaluasiStatusController;
 use App\Http\Controllers\FormPengendalianController;
 use App\Http\Controllers\InfoController;
 use App\Http\Controllers\IntegrasiSifController;
 use App\Http\Controllers\IsuController;
+use App\Http\Controllers\KunjunganLapanganController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\Pengaturan\CutoffController;
 use App\Http\Controllers\Pengaturan\IntegrasiController;
@@ -49,6 +51,9 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     // Dampak ekonomi/sosial & sampling penilaian manfaat per PSN per tahun (docs/manfaat-dampak.md).
     Route::put('/proyek/{psn}/dampak', [DampakPsnController::class, 'simpan'])->middleware('can:evaluasi.input')->whereNumber('psn')->name('proyek.dampak.simpan');
     Route::delete('/proyek/{psn}/dampak/{dampak}', [DampakPsnController::class, 'hapus'])->middleware('can:evaluasi.input')->whereNumber(['psn', 'dampak'])->name('proyek.dampak.hapus');
+    Route::post('/proyek/{psn}/dokumen', [DokumenPsnController::class, 'store'])->middleware('can:detail.lihat')->whereNumber('psn')->name('proyek.dokumen.store');
+    Route::delete('/proyek/{psn}/dokumen/{dokumen}', [DokumenPsnController::class, 'destroy'])->middleware('can:detail.lihat')->whereNumber(['psn', 'dokumen'])->name('proyek.dokumen.destroy');
+    Route::get('/dokumen/{dokumen}', [DokumenPsnController::class, 'unduh'])->middleware('can:detail.lihat')->whereNumber('dokumen')->name('dokumen.unduh');
     Route::get('/proyek/{psn}/form-pengendalian', [FormPengendalianController::class, 'show'])->middleware('can:detail.lihat')->whereNumber('psn')->name('proyek.form-pengendalian');
     // Evaluasi keberlanjutan status PSN (docs/evaluasi-status-psn.md).
     Route::get('/evaluasi-status', [EvaluasiStatusController::class, 'index'])->middleware('can:evaluasi.lihat')->name('evaluasi.index');
@@ -74,6 +79,19 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
             Route::post('/{isu}/tindak-lanjut', 'simpanAksi')->whereNumber('isu')->name('aksi.store');
             Route::put('/{isu}/tindak-lanjut/{aksi}', 'simpanAksi')->whereNumber(['isu', 'aksi'])->name('aksi.update');
             Route::delete('/{isu}/tindak-lanjut/{aksi}', 'hapusAksi')->whereNumber(['isu', 'aksi'])->name('aksi.destroy');
+        });
+    });
+    // Monitoring lapangan (§6.16): kunjungan, verifikasi, temuan → isu.
+    Route::middleware('can:risiko.lihat')->prefix('monitoring-lapangan')->name('lapangan.')->controller(KunjunganLapanganController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{kunjungan}', 'show')->whereNumber('kunjungan')->name('show');
+        Route::middleware('can:risiko.input')->group(function () {
+            Route::get('/baru', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{kunjungan}/ubah', 'edit')->whereNumber('kunjungan')->name('edit');
+            Route::put('/{kunjungan}', 'update')->whereNumber('kunjungan')->name('update');
+            Route::delete('/{kunjungan}', 'destroy')->whereNumber('kunjungan')->name('destroy');
+            Route::post('/{kunjungan}/jadikan-isu', 'jadikanIsu')->whereNumber('kunjungan')->name('jadikan-isu');
         });
     });
     Route::get('/peta', [PetaController::class, 'index'])->middleware('can:ringkasan.lihat')->name('peta');

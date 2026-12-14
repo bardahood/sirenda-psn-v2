@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Isu;
+use App\Models\KunjunganLapangan;
 use App\Models\Psn;
 use App\Models\PsnDokumen;
 use App\Services\DashboardService;
@@ -10,6 +12,7 @@ use App\Services\ProyekService;
 use App\Support\Dashboard\FilterGlobal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 
 class ProyekController extends Controller
 {
@@ -21,7 +24,7 @@ class ProyekController extends Controller
         'risiko' => 'Risiko & Isu',
         'regulasi' => 'Regulasi',
         'stakeholder' => 'Stakeholder',
-        'dokumen' => 'Dokumen & Riwayat',
+        'dokumen' => 'Dokumen, Lapangan & Riwayat',
     ];
 
     /** Seluruh tab sudah tersedia. */
@@ -48,7 +51,13 @@ class ProyekController extends Controller
             'kpro' => $proyek->kegiatan($psn, $c),
             'progres' => $proyek->progres($psn, $c),
             'dokumen' => [
-                'dokumen' => PsnDokumen::where('psn_id', $psn->id)->with('kategori')->latest()->get(),
+                'dokumen' => PsnDokumen::where('psn_id', $psn->id)->with('kategori')->orderByDesc('created_at')->orderByDesc('id')->get(),
+                'kunjungan' => KunjunganLapangan::where('psn_id', $psn->id)->withCount('dokumen')->with('isu:id,status')
+                    ->orderByDesc('tanggal_kunjungan')->orderByDesc('id')->get(),
+                'isuPilihan' => Isu::where('psn_id', $psn->id)->orderByDesc('id')->get(['id', 'uraian'])
+                    ->mapWithKeys(fn ($i) => [$i->id => '#'.$i->id.' '.Str::limit($i->uraian, 90)]),
+                'bolehDokumen' => PsnDokumen::bolehDiubah($r->user(), $psn->id),
+                'bolehKunjungan' => KunjunganLapangan::bolehDiubah($r->user(), $psn->id),
                 'riwayat' => $proyek->jejakAudit($psn, 100),
             ],
             default => null,

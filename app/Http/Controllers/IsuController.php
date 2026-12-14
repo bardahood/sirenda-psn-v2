@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Isu;
 use App\Models\IsuTindakLanjut;
+use App\Models\KunjunganLapangan;
+use App\Models\PsnDokumen;
 use App\Services\DebottleneckingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +26,7 @@ class IsuController extends Controller
     {
         Gate::authorize('view', $isu);
         $isu->load(['psn:id,nama,kode_psn', 'picUnit:id,nama', 'tindakLanjut.picUnit:id,nama']);
+        $kunjungan = KunjunganLapangan::where('isu_id', $isu->id)->orderByDesc('tanggal_kunjungan')->get(['id', 'tanggal_kunjungan', 'lokasi']);
 
         return view('risiko.isu', [
             'isu' => $isu,
@@ -32,6 +35,11 @@ class IsuController extends Controller
             'unit' => DB::table('ref_unit_kerja')->orderBy('nama')->pluck('nama', 'id'),
             'statusIsu' => config('psn_dashboard.pengisian.status_isu'),
             'statusAksi' => config('psn_dashboard.debottlenecking.status_tindak_lanjut'),
+            'kunjungan' => $kunjungan,
+            'dokumen' => PsnDokumen::where('psn_id', $isu->psn_id)
+                ->where(fn ($q) => $q->where('isu_id', $isu->id)->orWhereIn('kunjungan_lapangan_id', $kunjungan->pluck('id')))
+                ->with(['kategori', 'tindakLanjut:id,uraian'])->orderByDesc('created_at')->orderByDesc('id')->get(),
+            'bolehDokumen' => PsnDokumen::bolehDiubah(request()->user(), $isu->psn_id),
         ]);
     }
 

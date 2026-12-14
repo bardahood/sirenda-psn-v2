@@ -141,5 +141,25 @@
                 </details>
             @endif
         </section>
+
+        {{-- Bukti dokumen isu & aksi tindak lanjut, termasuk dokumentasi kunjungan lapangan asal temuan. --}}
+        <section id="h-bukti" class="kartu scroll-mt-24" aria-labelledby="h-bukti-judul" x-data="{ form: {{ $errors->hasAny(['jenis', 'judul', 'berkas', 'berkas.*', 'tautan', 'isu_tindak_lanjut_id']) ? 'true' : 'false' }} }">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h3 id="h-bukti-judul" class="judul-panel">Bukti Dokumen <span class="label font-normal">({{ $dokumen->count() }})</span></h3>
+                @if ($bolehDokumen)<button type="button" class="tombol-garis py-1.5" @click="form = !form" x-text="form ? 'Tutup formulir' : '+ Unggah bukti'"></button>@endif
+            </div>
+            @if ($kunjungan->isNotEmpty())
+                <p class="label mb-2">Berasal dari kunjungan lapangan:
+                    @foreach ($kunjungan as $kj)<a href="{{ route('lapangan.show', $kj) }}" class="text-aksen-700 hover:underline">{{ $kj->tanggal_kunjungan->translatedFormat('j M Y') }} · {{ \Illuminate\Support\Str::limit($kj->lokasi, 50) }}</a>@if (! $loop->last), @endif @endforeach
+                </p>
+            @endif
+            @if ($bolehDokumen)
+                <div x-show="form" x-cloak class="mb-4">
+                    @include('dokumen._unggah', ['psnId' => $isu->psn_id, 'tautan' => ['isu_id' => $isu->id], 'jenisAwal' => 'TINDAK_LANJUT',
+                        'aksiPilihan' => $isu->tindakLanjut->mapWithKeys(fn ($t) => [$t->id => \Illuminate\Support\Str::limit($t->uraian, 90)])])
+                </div>
+            @endif
+            @include('dokumen._daftar', ['dokumen' => $dokumen, 'bolehUbah' => $bolehDokumen, 'tampilTautan' => false])
+        </section>
     </div>
 </x-app-layout>
