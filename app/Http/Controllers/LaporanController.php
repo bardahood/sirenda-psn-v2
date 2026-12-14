@@ -3,14 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Enums\StatusProgres;
+use App\Exports\LaporanSemesterExport;
 use App\Exports\RegisterRisikoExport;
 use App\Exports\RekapPengisianExport;
 use App\Models\PeriodeCutoff;
 use App\Services\DashboardService;
 use App\Services\LaporanPresidenService;
+use App\Services\LaporanSemesterService;
 use App\Support\Dashboard\FilterGlobal;
 use App\Support\Dashboard\KamusIndikator;
+use App\Support\Dokumen\GrafikGaris;
 use App\Support\Dokumen\LaporanPresidenWord;
+use App\Support\Dokumen\LaporanSemesterWord;
 use App\Support\Dokumen\PetaGelembung;
 use App\Support\Referensi\Kementerian;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -102,6 +106,61 @@ class LaporanController extends Controller
 
         return Pdf::loadView('laporan.ringkasan-pdf', $data)->setPaper('a4', 'portrait')
             ->download("ringkasan-eksekutif-psn_{$c->kode}.pdf");
+    }
+
+    /** Laporan Semester PSN: pratinjau per semester (?smt=YYYY-1|2) & filter global, dengan unduhan PDF, Word, dan lampiran Excel. */
+    public function semester(Request $r, DashboardService $d, LaporanSemesterService $ls)
+    {
+        return view('laporan.semester.index', $this->dataSemester($r, $d, $ls) + ['semester' => $ls->daftarSemester()]);
+    }
+
+    public function semesterPdf(Request $r, DashboardService $d, LaporanSemesterService $ls)
+    {
+        $data = $this->dataSemester($r, $d, $ls);
+        $data['d'] ?? abort(404, 'Belum ada cut-off terbit pada semester ini.');
+
+        return Pdf::loadView('laporan.semester.pdf', $data)->setPaper('a4', 'portrait')->download($this->namaSemester($data['d'], 'pdf'));
+    }
+
+    public function semesterDocx(Request $r, DashboardService $d, LaporanSemesterService $ls)
+    {
+        $data = $this->dataSemester($r, $d, $ls);
+        $data['d'] ?? abort(404, 'Belum ada cut-off terbit pada semester ini.');
+
+        return response(LaporanSemesterWord::buat($data['d'], $data['filter'], $data['cfg']), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'Content-Disposition' => 'attachment; filename="'.$this->namaSemester($data['d'], 'docx').'"',
+        ]);
+    }
+
+    public function semesterXlsx(Request $r, DashboardService $d, LaporanSemesterService $ls)
+    {
+        $data = $this->dataSemester($r, $d, $ls);
+        $data['d'] ?? abort(404, 'Belum ada cut-off terbit pada semester ini.');
+
+        return Excel::download(new LaporanSemesterExport($data['d']), $this->namaSemester($data['d'], 'xlsx'));
+    }
+
+    protected function dataSemester(Request $r, DashboardService $d, LaporanSemesterService $ls): array
+    {
+        $f = FilterGlobal::fromRequest($r);
+        $smt = $r->validate(['smt' => ['nullable', 'regex:/^\d{4}-[12]$/']])['smt'] ?? null;
+        $pilih = $smt ? ['tahun' => (int) substr($smt, 0, 4), 'semester' => (int) substr($smt, 5, 1)] : $ls->semesterBawaan($f);
+        $data = $pilih ? $ls->susun($pilih['tahun'], $pilih['semester'], $f) : null;
+
+        return [
+            'd' => $data, 'filter' => $this->labelFilter($f, $d), 'cfg' => config('psn_dashboard.laporan_semester'),
+            'grafik' => $data ? GrafikGaris::dataUri(array_column($data['tren'], 'bulan'), [
+                ['nama' => 'Rencana fisik (%)', 'nilai' => array_column($data['tren'], 'rencana')],
+                ['nama' => 'Realisasi fisik (%)', 'nilai' => array_column($data['tren'], 'realisasi')],
+            ]) : null,
+            'dibuat' => now(), 'oleh' => $r->user()->name,
+        ];
+    }
+
+    protected function namaSemester(array $d, string $ext): string
+    {
+        return "laporan-semester-psn_{$d['periode']['tahun']}-s{$d['periode']['semester']}.{$ext}";
     }
 
     protected function dataPresiden(Request $r, FilterGlobal $f, PeriodeCutoff $c, DashboardService $d, LaporanPresidenService $lp): array

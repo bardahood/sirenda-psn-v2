@@ -65,6 +65,10 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::get('/laporan/arsip', [LaporanController::class, 'arsip'])->middleware('can:laporan.lihat')->name('laporan.arsip');
     Route::get('/laporan/presiden.pdf', [LaporanController::class, 'presidenPdf'])->middleware(['can:laporan.lihat', 'proses.berat'])->name('laporan.presiden-pdf');
     Route::get('/laporan/presiden.docx', [LaporanController::class, 'presidenDocx'])->middleware(['can:laporan.lihat', 'proses.berat'])->name('laporan.presiden-docx');
+    Route::get('/laporan/semester', [LaporanController::class, 'semester'])->middleware('can:laporan.lihat')->name('laporan.semester');
+    Route::get('/laporan/semester.pdf', [LaporanController::class, 'semesterPdf'])->middleware(['can:laporan.lihat', 'proses.berat'])->name('laporan.semester-pdf');
+    Route::get('/laporan/semester.docx', [LaporanController::class, 'semesterDocx'])->middleware(['can:laporan.lihat', 'proses.berat'])->name('laporan.semester-docx');
+    Route::get('/laporan/semester.xlsx', [LaporanController::class, 'semesterXlsx'])->middleware(['can:laporan.lihat', 'proses.berat'])->name('laporan.semester-xlsx');
     Route::get('/laporan/risiko.xlsx', [LaporanController::class, 'risikoXlsx'])->middleware(['can:risiko.lihat', 'proses.berat'])->name('laporan.risiko-xlsx');
     Route::get('/laporan/pengisian.xlsx', [LaporanController::class, 'pengisianXlsx'])->middleware(['can:laporan.lihat', 'proses.berat'])->name('laporan.pengisian-xlsx');
     Route::get('/laporan/ringkasan.pdf', [LaporanController::class, 'ringkasanPdf'])->middleware(['can:ringkasan.lihat', 'proses.berat'])->name('laporan.ringkasan-pdf');

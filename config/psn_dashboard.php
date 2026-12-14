@@ -441,6 +441,14 @@ return [
         'peta_label_top_n' => 8,      // provinsi berlabel pada peta gelembung
     ],
 
+    // Laporan Semester PSN (konsep §6.5.5/§6.22/§6.29): rekap kinerja Semester I (Jan–Jun) / II (Jul–Des).
+    // Posisi akhir = cut-off terbit terakhir dalam semester; pembanding = cut-off terbit terakhir sebelum semester.
+    'laporan_semester' => [
+        'judul' => 'Laporan Semester Proyek Strategis Nasional',
+        'penyusun' => 'Kementerian PPN/Bappenas',
+        'daftar_top_n' => 10,         // daftar PSN memburuk / membaik / selesai pada isi laporan (lampiran Excel memuat semua PSN)
+    ],
+
     'peta' => [
         'geojson' => 'geo/provinsi.geojson',
         'kode_prop' => 'kode',
