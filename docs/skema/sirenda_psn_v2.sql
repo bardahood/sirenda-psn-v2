@@ -263,6 +263,36 @@ CREATE TABLE `failed_jobs` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `gap_analisis` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `psn_id` bigint(20) unsigned NOT NULL,
+  `periode_cutoff_id` bigint(20) unsigned NOT NULL,
+  `analisis_ro` text DEFAULT NULL COMMENT 'Analisis gap target vs realisasi Rincian Output',
+  `analisis_anggaran` text DEFAULT NULL COMMENT 'Analisis gap rencana vs realisasi anggaran',
+  `analisis_trisula` text DEFAULT NULL COMMENT 'Analisis capaian indikator Trisula',
+  `penyebab` text DEFAULT NULL COMMENT 'Faktor penyebab gap',
+  `rekomendasi` text DEFAULT NULL COMMENT 'Rekomendasi / tindak lanjut',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `gap_analisis_psn_id_foreign` (`psn_id`),
+  KEY `gap_analisis_created_by_foreign` (`created_by`),
+  KEY `gap_analisis_updated_by_foreign` (`updated_by`),
+  KEY `gap_analisis_deleted_by_foreign` (`deleted_by`),
+  KEY `gap_analisis_periode_cutoff_id_psn_id_index` (`periode_cutoff_id`,`psn_id`),
+  CONSTRAINT `gap_analisis_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `gap_analisis_deleted_by_foreign` FOREIGN KEY (`deleted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `gap_analisis_periode_cutoff_id_foreign` FOREIGN KEY (`periode_cutoff_id`) REFERENCES `periode_cutoff` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `gap_analisis_psn_id_foreign` FOREIGN KEY (`psn_id`) REFERENCES `psn` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `gap_analisis_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `indikator` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `legacy_id` int(10) unsigned DEFAULT NULL,
@@ -2129,6 +2159,24 @@ CREATE TABLE `trisula` (
   CONSTRAINT `trisula_kategori_id_foreign` FOREIGN KEY (`kategori_id`) REFERENCES `ref_kode` (`id`) ON DELETE SET NULL,
   CONSTRAINT `trisula_psn_id_foreign` FOREIGN KEY (`psn_id`) REFERENCES `psn` (`id`) ON DELETE CASCADE,
   CONSTRAINT `trisula_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `trisula_kolom_gap` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `trisula_legacy_id` int(10) unsigned NOT NULL COMMENT 'trisula.legacy_id (psn_trisula.id SIRENDA PEKS3)',
+  `kolom` varchar(20) NOT NULL COMMENT 'CAPEX_APBN|CAPEX_NON_APBN|OPEX_APBN|OPEX_NON_APBN|KEMISKINAN_DOMESTIK|KEMISKINAN_ASING|SDM|ABAIKAN',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `trisula_kolom_gap_trisula_legacy_id_unique` (`trisula_legacy_id`),
+  KEY `trisula_kolom_gap_created_by_foreign` (`created_by`),
+  KEY `trisula_kolom_gap_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `trisula_kolom_gap_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `trisula_kolom_gap_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

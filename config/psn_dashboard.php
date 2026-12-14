@@ -552,6 +552,7 @@ return [
             'kamus-indikator' => ['judul' => 'Kamus Indikator', 'berkas' => 'docs/kamus-indikator.md', 'ringkas' => 'Definisi, rumus, dan sumber setiap indikator dashboard.', 'izin' => null],
             'dokumen-lapangan' => ['judul' => 'Bukti Dokumen & Monitoring Lapangan', 'berkas' => 'docs/dokumen-monitoring-lapangan.md', 'ringkas' => 'Unggah bukti berjenis dan alur kunjungan lapangan → temuan → isu.', 'izin' => null],
             'kabupaten-kota' => ['judul' => 'Tingkat Kabupaten/Kota', 'berkas' => 'docs/kabupaten-kota.md', 'ringkas' => 'Titik lokasi proyek, peta titik, daftar kab/kota, dan kolom wilayah di matriks.', 'izin' => null],
+            'gap-analisis' => ['judul' => 'Gap Analisis & Capaian Trisula', 'berkas' => 'docs/gap-analisis.md', 'ringkas' => 'Rasio target–realisasi RO, anggaran, dan indikator Trisula per PSN; isian analisis gap.', 'izin' => null],
             'debottlenecking' => ['judul' => 'Debottlenecking Isu', 'berkas' => 'docs/debottlenecking.md', 'ringkas' => 'Alur analisis isu dan aksi tindak lanjut.', 'izin' => null],
             'panduan-administrator' => ['judul' => 'Panduan Administrator', 'berkas' => 'docs/panduan-administrator.md', 'ringkas' => 'Pengguna & peran, cut-off, integrasi, cadangan, pembaruan, dan penanganan masalah.', 'izin' => 'pengaturan.kelola'],
         ],
@@ -755,5 +756,46 @@ return [
             'mundur_tahun' => 2,               // proyeksi selesai (D3) mundur >= 2 tahun dari target (A7)
             'penyiapan_maks_tahun' => 3,       // masih Penyiapan/Transaksi >= 3 tahun sejak ditetapkan (A6)
         ],
+    ],
+    // Gap Analisis & Capaian Trisula (menu Evaluasi; docs/gap-analisis.md). Angka RO & anggaran dari snapshot cut-off,
+    // Trisula dari trisula_target TAHUNAN. Rasio = realisasi ÷ target × 100 (tidak dibatasi 100%).
+    'gap_analisis' => [
+        // Kategori gap per rasio (RO, anggaran, Trisula). Urutan dicek dari atas; rasio null → GAP_TANPA.
+        'kategori' => [
+            'GAP_LAMPAU' => 'Melampaui target',   // rasio > lampau_min: perlu klarifikasi target/satuan
+            'GAP_TERCAPAI' => 'Tercapai',         // tercapai_min <= rasio <= lampau_min
+            'GAP_RINGAN' => 'Gap ringan',         // ringan_min <= rasio < tercapai_min
+            'GAP_BESAR' => 'Gap besar',           // rasio < ringan_min
+            'GAP_TANPA' => 'Tanpa data',
+        ],
+        'ambang' => ['tercapai_min' => 100, 'ringan_min' => 80, 'lampau_min' => 150],
+        // Isian analis per PSN per cut-off (label formulir).
+        'isian' => [
+            'analisis_ro' => 'Analisis gap Rincian Output (RO)',
+            'analisis_anggaran' => 'Analisis gap anggaran',
+            'analisis_trisula' => 'Analisis capaian Trisula',
+            'penyebab' => 'Faktor penyebab gap',
+            'rekomendasi' => 'Rekomendasi / tindak lanjut',
+        ],
+        'teks_maks' => 5000,
+        // Kolom Trisula. Indikator dipetakan otomatis menurut kategori (ref_kode KTAC: A Kemiskinan, B Pertumbuhan Ekonomi,
+        // C SDM) dan kata kunci pada teks indikator/kontribusi/satuan; pemetaan dapat dikoreksi per indikator di halaman PSN.
+        'trisula_kolom' => [
+            'CAPEX_APBN' => 'CAPEX APBN',
+            'CAPEX_NON_APBN' => 'CAPEX Non-APBN',
+            'OPEX_APBN' => 'OPEX APBN',
+            'OPEX_NON_APBN' => 'OPEX Non-APBN',
+            'KEMISKINAN_DOMESTIK' => 'Kemiskinan Domestik',
+            'KEMISKINAN_ASING' => 'Kemiskinan Asing',
+            'SDM' => 'SDM',
+        ],
+        'trisula_pola' => [
+            'capex' => '/capex|capital\s*exp|belanja\s*modal|investasi|nilai\s*proyek|konstruksi/i',
+            'opex' => '/opex|operational\s*exp|belanja\s*operasi|operasional|pemeliharaan|biaya\s*operasi/i',
+            'non_apbn' => '/non[\s\-]*apbn|swasta|bumn|bumd|kpbu|badan\s*usaha|investor|pihak\s*ketiga|pinjaman|hibah\s*luar/i',
+            'asing' => '/asing|wna|luar\s*negeri|internasional|tka\b/i',
+        ],
+        // Kategori Pertumbuhan Ekonomi tanpa kata kunci CAPEX/OPEX dimasukkan ke kolom ini (null = tidak dihitung).
+        'trisula_bawaan_ekonomi' => 'CAPEX',
     ],
 ];

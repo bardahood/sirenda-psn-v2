@@ -135,3 +135,13 @@ Tahun data = tahun terbaru ≤ tahun cut-off yang sudah memiliki realisasi manfa
 - n = jumlah sub-kriteria yang **berlaku**: KP4/KP5/KP6 hanya untuk pengusul K/L, Pemda, atau BUMN/swasta; KK3/KK4 hanya untuk usulan infrastruktur. Skor komponen dan nilai akhir baru dihitung bila semua sub-kriteria yang berlaku sudah dinilai. Bobot komponen yang kosong tidak dialihkan ke komponen lain.
 - Sub-kriteria Lokasi (KL1) dan Trisula (KT1) masih berupa butir sementara (Q-10).
 - Penilaian yang gugur di gate boleh ditetapkan FINAL walau sub-kriteria lain belum diisi. Penilaian lain harus lengkap dulu.
+
+## Gap Analisis & Capaian Trisula (menu Evaluasi; docs/gap-analisis.md)
+
+| Kode | Indikator | Rumus | Sumber |
+|---|---|---|---|
+| GA_RO | Rasio Rincian Output | Σ realisasi ÷ Σ target volume RO berpasangan (target > 0, realisasi terisi) × 100; tidak dibatasi 100% | `snapshot_kegiatan` |
+| GA_ANGGARAN | Rasio Anggaran | realisasi ÷ rencana anggaran s.d. cut-off × 100 (rencana > 0) | `snapshot_psn` |
+| GA_TRISULA_{KOLOM} | Rasio Capaian Trisula per kolom | rata-rata (realisasi ÷ target tahunan × 100) indikator berpasangan pada kolom CAPEX/OPEX APBN & non-APBN, Kemiskinan Domestik/Asing, SDM | `trisula`, `trisula_target` (TAHUNAN), `trisula_kolom_gap` |
+| GA_KATEGORI | Kategori gap | Tercapai 100–150% · Melampaui > 150% · Gap ringan 80–<100% · Gap besar < 80% · Tanpa data | `gap_analisis.ambang` |
+

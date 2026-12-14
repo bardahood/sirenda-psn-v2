@@ -37,6 +37,16 @@
     .badge-BERISIKO { @apply badge bg-amber-50 text-amber-900 ring-amber-600/40; }
     .badge-TERLAMBAT { @apply badge bg-red-50 text-red-800 ring-red-600/40; }
     .badge-TANPA_DATA { @apply badge bg-slate-100 text-slate-700 ring-slate-500/40; }
+    .badge-GAP_TERCAPAI { @apply badge bg-green-50 text-green-800 ring-green-600/40; }
+    .badge-GAP_LAMPAU { @apply badge bg-sky-50 text-sky-900 ring-sky-600/40; }
+    .badge-GAP_RINGAN { @apply badge bg-amber-50 text-amber-900 ring-amber-600/40; }
+    .badge-GAP_BESAR { @apply badge bg-red-50 text-red-800 ring-red-600/40; }
+    .badge-GAP_TANPA { @apply badge bg-slate-100 text-slate-700 ring-slate-500/40; }
+    .titik-GAP_TERCAPAI { @apply h-2 w-2 rounded-full bg-green-600; }
+    .titik-GAP_LAMPAU { @apply h-2 w-2 rounded-full bg-sky-600; }
+    .titik-GAP_RINGAN { @apply h-2 w-2 rounded-full bg-amber-600; }
+    .titik-GAP_BESAR { @apply h-2 w-2 rounded-full bg-red-600; }
+    .titik-GAP_TANPA { @apply h-2 w-2 rounded-full bg-slate-400; }
     .titik-ON_TRACK { @apply h-2 w-2 rounded-full bg-green-600; }
     .titik-BERISIKO { @apply h-2 w-2 rounded-full bg-amber-600; }
     .titik-TERLAMBAT { @apply h-2 w-2 rounded-full bg-red-600; }

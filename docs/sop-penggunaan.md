@@ -30,7 +30,7 @@ Dashboard → Data → Ringkasan → Laporan → Keputusan → Tindak lanjut
 | Portofolio | Daftar dan matriks Daftar PSN; ekspor Excel |
 | Detail Proyek | Profil, perencanaan, KP/RO, progres & anggaran, risiko & isu, regulasi, stakeholder, dokumen/lapangan/riwayat |
 | Perencanaan | Usulan, penilaian, sidang pleno, rekomendasi |
-| Evaluasi | Evaluasi status PSN |
+| Evaluasi | Evaluasi status PSN; tab **Gap Analisis & Trisula** untuk rasio RO, anggaran, dan Trisula per PSN beserta isian analisis gap |
 | Pengisian | Pemutakhiran per cut-off dan verifikasi |
 | Risiko & Isu | Register risiko, isu, debottlenecking dan tindak lanjut |
 | Lapangan | Kunjungan lapangan, verifikasi, temuan → isu |

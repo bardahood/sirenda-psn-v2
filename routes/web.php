@@ -11,6 +11,7 @@ use App\Http\Controllers\DampakPsnController;
 use App\Http\Controllers\DokumenPsnController;
 use App\Http\Controllers\EvaluasiStatusController;
 use App\Http\Controllers\FormPengendalianController;
+use App\Http\Controllers\GapAnalisisController;
 use App\Http\Controllers\InfoController;
 use App\Http\Controllers\IntegrasiSifController;
 use App\Http\Controllers\IsuController;
@@ -69,6 +70,11 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::post('/evaluasi-status/unggah', [EvaluasiStatusController::class, 'unggahBaca'])->middleware(['can:evaluasi.input', 'throttle:20,1', 'proses.berat'])->name('evaluasi.unggah.baca');
     Route::get('/evaluasi-status/unggah/pratinjau', [EvaluasiStatusController::class, 'unggahPratinjau'])->middleware('can:evaluasi.input')->name('evaluasi.unggah.pratinjau');
     Route::post('/evaluasi-status/unggah/terapkan', [EvaluasiStatusController::class, 'unggahTerapkan'])->middleware(['can:evaluasi.input', 'proses.berat'])->name('evaluasi.unggah.terapkan');
+    // Gap Analisis & Capaian Trisula (docs/gap-analisis.md).
+    Route::get('/evaluasi-status/gap-analisis', [GapAnalisisController::class, 'index'])->middleware('can:evaluasi.lihat')->name('evaluasi.gap');
+    Route::get('/evaluasi-status/gap-analisis/ekspor.xlsx', [GapAnalisisController::class, 'ekspor'])->middleware(['can:evaluasi.lihat', 'proses.berat'])->name('evaluasi.gap.ekspor');
+    Route::get('/evaluasi-status/gap-analisis/{psn}', [GapAnalisisController::class, 'show'])->middleware('can:evaluasi.lihat')->whereNumber('psn')->name('evaluasi.gap.show');
+    Route::put('/evaluasi-status/gap-analisis/{psn}', [GapAnalisisController::class, 'simpan'])->middleware('can:evaluasi.input')->whereNumber('psn')->name('evaluasi.gap.simpan');
     Route::get('/evaluasi-status/grafik', [EvaluasiStatusController::class, 'grafik'])->middleware('can:evaluasi.lihat')->name('evaluasi.grafik');
     Route::get('/evaluasi-status/{psn}', [EvaluasiStatusController::class, 'show'])->middleware('can:evaluasi.lihat')->whereNumber('psn')->name('evaluasi.show');
     Route::post('/evaluasi-status/{psn}/terima', [EvaluasiStatusController::class, 'terima'])->middleware('can:evaluasi.input')->whereNumber('psn')->name('evaluasi.terima');

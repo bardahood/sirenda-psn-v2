@@ -159,6 +159,25 @@
 | `user_id` | bigint(20) unsigned | ya | → `users.id` |  |
 | `created_at` | timestamp | ya |  |  |
 
+## `gap_analisis`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `psn_id` | bigint(20) unsigned |  | → `psn.id` |  |
+| `periode_cutoff_id` | bigint(20) unsigned |  | → `periode_cutoff.id` |  |
+| `analisis_ro` | text | ya |  | Analisis gap target vs realisasi Rincian Output |
+| `analisis_anggaran` | text | ya |  | Analisis gap rencana vs realisasi anggaran |
+| `analisis_trisula` | text | ya |  | Analisis capaian indikator Trisula |
+| `penyebab` | text | ya |  | Faktor penyebab gap |
+| `rekomendasi` | text | ya |  | Rekomendasi / tindak lanjut |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+| `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `deleted_at` | timestamp | ya |  |  |
+
 ## `indikator`
 
 | Kolom | Tipe | Null | Relasi | Keterangan |
@@ -1402,6 +1421,18 @@
 | `updated_at` | timestamp | ya |  |  |
 | `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `deleted_at` | timestamp | ya |  |  |
+
+## `trisula_kolom_gap`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `trisula_legacy_id` | int(10) unsigned |  |  | trisula.legacy_id (psn_trisula.id SIRENDA PEKS3) |
+| `kolom` | varchar(20) |  |  | CAPEX_APBN\|CAPEX_NON_APBN\|OPEX_APBN\|OPEX_NON_APBN\|KEMISKINAN_DOMESTIK\|KEMISKINAN_ASING\|SDM\|ABAIKAN |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
 
 ## `trisula_target`
 
