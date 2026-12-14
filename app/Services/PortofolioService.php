@@ -47,7 +47,7 @@ class PortofolioService
         return ($cfg['k2_cadangan_nilai_investasi'] ?? false) ? 'COALESCE(snapshot_psn.indikasi_pendanaan_rp, snapshot_psn.nilai_investasi_rp)' : 'snapshot_psn.indikasi_pendanaan_rp';
     }
 
-    public function __construct(protected DashboardService $dashboard) {}
+    public function __construct(protected DashboardService $dashboard, protected MatriksPsnService $matriks) {}
 
     /**
      * Bawaan: seluruh PSN tercatat pada cut-off (sama dengan K1), PSN "Keluar dari PSN" di akhir dengan badge.
@@ -64,7 +64,7 @@ class PortofolioService
             ->where('snapshot_psn.periode_cutoff_id', $c->id)
             ->select([
                 'snapshot_psn.*', 'p.nama', 'p.kode_psn', 'p.sub_proyek', 'p.tahun_selesai', 'p.investasi_anomali',
-                'k.nama as klaster_nama', 's.nama as status_psn_nama',
+                'k.nama as klaster_nama', 's.nama as status_psn_nama', 's.kode as status_psn_kode',
             ]);
 
         $f->terapkanSql($q, $this->dashboard->skemaPerDanaId());
@@ -94,9 +94,39 @@ class PortofolioService
     public function halaman(PeriodeCutoff $c, FilterGlobal $f, array $opsi, int $perHalaman = 25): LengthAwarePaginator
     {
         $hasil = $this->query($c, $f, $opsi)->paginate(min(max($perHalaman, 10), 100));
-        $hasil->setCollection($hasil->getCollection()->map(fn ($r) => $this->baris($r)));
+        $hasil->setCollection(collect($this->matriks->lengkapi($hasil->getCollection()->map(fn ($r) => $this->baris($r))->all(), $c)));
 
         return $hasil;
+    }
+
+    /** Seluruh baris terfilter (urutan sama dengan tabel) beserta kolom matriks, untuk ekspor Excel/CSV. */
+    public function semua(PeriodeCutoff $c, FilterGlobal $f, array $opsi): array
+    {
+        return $this->matriks->lengkapi($this->query($c, $f, $opsi)->get()->map(fn ($r) => $this->baris($r))->all(), $c);
+    }
+
+    /** Kolom ekspor Excel/CSV Matriks Daftar PSN: [judul, nilai(baris)]. Satu definisi untuk kedua format. */
+    public static function kolomEkspor(): array
+    {
+        $ya = fn ($v) => $v ? 'ya' : '';
+        $m = fn (string $k, string $f) => fn ($b) => $b['matriks'][$k][$f] ?? null;
+
+        return [
+            ['ID', fn ($b) => $b['id']], ['Kode', fn ($b) => $b['kode']], ['Nama PSN', fn ($b) => $b['nama']], ['Sub proyek', fn ($b) => $b['sub_proyek']],
+            ['Klaster', fn ($b) => $b['klaster']], ['Tahap', fn ($b) => $b['tahap']], ['Status PSN', fn ($b) => $b['status_psn']], ['Kategori', fn ($b) => $b['kategori']],
+            ['Provinsi', fn ($b) => implode(', ', $b['provinsi'])],
+            ['Indikasi pendanaan (Rp triliun)', fn ($b) => $b['indikasi_triliun']], ['Nilai investasi (Rp triliun)', fn ($b) => $b['nilai_investasi_triliun']],
+            ['Investasi anomali', fn ($b) => $ya($b['investasi_anomali'])],
+            ['Rencana (%)', fn ($b) => $b['rencana_persen']], ['Realisasi (%)', fn ($b) => $b['realisasi_persen']], ['Deviasi (pp)', fn ($b) => $b['deviasi_pp']],
+            ['Status progres', fn ($b) => $b['status_progres']],
+            ['Target tahun selesai', $m('waktu', 'target')], ['Proyeksi tahun selesai', $m('waktu', 'proyeksi')], ['Status waktu', $m('waktu', 'label')],
+            ['Pagu anggaran (Rp miliar)', $m('biaya', 'target_miliar')], ['Realisasi anggaran (Rp miliar)', $m('biaya', 'realisasi_miliar')], ['Realisasi anggaran (%)', $m('biaya', 'serapan_persen')],
+            ['Indikator manfaat', $m('manfaat', 'indikator')], ['Capaian manfaat (%)', $m('manfaat', 'capaian_persen')],
+            ['Risiko kritis', fn ($b) => $ya($b['is_kritis'])], ['Level risiko', fn ($b) => $b['risiko_level']],
+            ['Isu (total)', $m('isu', 'total')], ['Isu terbuka', $m('isu', 'terbuka')], ['Status isu', $m('isu', 'label')],
+            ['Status tindak lanjut', $m('tindak_lanjut', 'label')], ['Status keberlanjutan', $m('keberlanjutan', 'label')],
+            ['Kelengkapan (%)', fn ($b) => $b['kelengkapan_persen']], ['Pembaruan terakhir', fn ($b) => $b['pembaruan_terakhir']],
+        ];
     }
 
     public function baris(object $r): array
@@ -128,6 +158,9 @@ class PortofolioService
             'kelengkapan_persen' => $r->kelengkapan_persen !== null ? (float) $r->kelengkapan_persen : null,
             'pembaruan_terakhir' => $r->pembaruan_terakhir_at?->toDateString(),
             'tahun_selesai' => $r->tahun_selesai,
+            'selesai' => $r->status_psn_kode !== null && (string) $r->status_psn_kode === (string) config('psn_dashboard.matriks.kode_status_selesai'),
+            'pagu_rp' => $r->pagu_rp,
+            'realisasi_anggaran_rp' => $r->realisasi_anggaran_rp,
         ];
     }
 }

@@ -75,15 +75,12 @@ class ProyekController extends Controller
         $nama = "portofolio-psn_{$c->kode}.csv";
 
         return response()->streamDownload(function () use ($c, $f, $opsi) {
+            $kolom = PortofolioService::kolomEkspor();
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['ID', 'Kode', 'Nama PSN', 'Sub proyek', 'Klaster', 'Tahap', 'Kategori', 'Provinsi', 'Indikasi pendanaan (Rp triliun)', 'Nilai investasi (Rp triliun)', 'Investasi anomali',
-                'Rencana (%)', 'Realisasi (%)', 'Deviasi (pp)', 'Status progres', 'Risiko kritis', 'Level risiko', 'Kelengkapan (%)', 'Pembaruan terakhir'], ';');
-            foreach ($this->portofolio->query($c, $f, $opsi)->cursor() as $row) {
-                $b = $this->portofolio->baris($row);
-                fputcsv($out, [$b['id'], $b['kode'], $b['nama'], $b['sub_proyek'], $b['klaster'], $b['tahap'], $b['kategori'], implode(', ', $b['provinsi']),
-                    $b['indikasi_triliun'], $b['nilai_investasi_triliun'], $b['investasi_anomali'] ? 'ya' : '', $b['rencana_persen'], $b['realisasi_persen'], $b['deviasi_pp'],
-                    $b['status_progres'], $b['is_kritis'] ? 'ya' : '', $b['risiko_level'], $b['kelengkapan_persen'], $b['pembaruan_terakhir']], ';');
+            fputcsv($out, array_column($kolom, 0), ';');
+            foreach ($this->portofolio->semua($c, $f, $opsi) as $b) {
+                fputcsv($out, array_map(fn ($k) => $k[1]($b), $kolom), ';');
             }
             fclose($out);
         }, $nama, ['Content-Type' => 'text/csv; charset=UTF-8']);

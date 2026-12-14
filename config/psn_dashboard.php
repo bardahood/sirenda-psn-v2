@@ -441,6 +441,14 @@ return [
         'peta_label_top_n' => 8,      // provinsi berlabel pada peta gelembung
     ],
 
+    // Matriks Daftar PSN (konsep §6.10): kolom waktu, biaya, manfaat, isu, tindak lanjut, keberlanjutan di Portofolio & ekspornya.
+    'matriks' => [
+        'kode_status_selesai' => '1',  // ref_status_psn.kode "Selesai" (status waktu = Selesai)
+        'manfaat_capaian_maks' => 100, // capaian per indikator manfaat dibatasi agar satu indikator tidak mendominasi rata-rata
+        'manfaat_baik_min' => 90,      // capaian manfaat ≥ nilai ini = hijau
+        'manfaat_waspada_min' => 60,   // ≥ nilai ini = kuning; di bawahnya merah
+    ],
+
     // Laporan Semester PSN (konsep §6.5.5/§6.22/§6.29): rekap kinerja Semester I (Jan–Jun) / II (Jul–Des).
     // Posisi akhir = cut-off terbit terakhir dalam semester; pembanding = cut-off terbit terakhir sebelum semester.
     'laporan_semester' => [
