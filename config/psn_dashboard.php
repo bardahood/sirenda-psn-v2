@@ -553,6 +553,7 @@ return [
             'dokumen-lapangan' => ['judul' => 'Bukti Dokumen & Monitoring Lapangan', 'berkas' => 'docs/dokumen-monitoring-lapangan.md', 'ringkas' => 'Unggah bukti berjenis dan alur kunjungan lapangan → temuan → isu.', 'izin' => null],
             'kabupaten-kota' => ['judul' => 'Tingkat Kabupaten/Kota', 'berkas' => 'docs/kabupaten-kota.md', 'ringkas' => 'Titik lokasi proyek, peta titik, daftar kab/kota, dan kolom wilayah di matriks.', 'izin' => null],
             'gap-analisis' => ['judul' => 'Gap Analisis & Capaian Trisula', 'berkas' => 'docs/gap-analisis.md', 'ringkas' => 'Rasio target–realisasi RO, anggaran, dan indikator Trisula per PSN; isian analisis gap.', 'izin' => null],
+            'ringkasan-pimpinan' => ['judul' => 'Ringkasan Pimpinan', 'berkas' => 'docs/ringkasan-pimpinan.md', 'ringkas' => 'Tampilan satu layar untuk top level (Menteri/pimpinan) dan cara menyesuaikannya atas masukan pimpinan.', 'izin' => null],
             'critical-path-dashboard' => ['judul' => 'Critical Path di Dashboard', 'berkas' => 'docs/critical-path-dashboard.md', 'ringkas' => 'Status critical path pelaksanaan per cut-off dari SIRENDA: jadwal bulanan, progres, dan isu penghambat.', 'izin' => null],
             'jalur-kritis-perencanaan' => ['judul' => 'Jalur Kritis Tahap Perencanaan', 'berkas' => 'docs/jalur-kritis-perencanaan.md', 'ringkas' => 'Tonggak kesiapan pra-konstruksi per usulan, prakiraan mulai, dan uji KU3.', 'izin' => null],
             'debottlenecking' => ['judul' => 'Debottlenecking Isu', 'berkas' => 'docs/debottlenecking.md', 'ringkas' => 'Alur analisis isu dan aksi tindak lanjut.', 'izin' => null],
@@ -801,6 +802,21 @@ return [
         // Kategori Pertumbuhan Ekonomi tanpa kata kunci CAPEX/OPEX dimasukkan ke kolom ini (null = tidak dihitung).
         'trisula_bawaan_ekonomi' => 'CAPEX',
     ],
+    // Ringkasan Pimpinan (Dashboard > tab pertama; notulensi serah terima butir 15; docs/ringkasan-pimpinan.md).
+    // Disusun dari Laporan Presiden, Peringatan Dini, dan Critical Path (tanpa hitung ulang). Ubah bagian ini untuk
+    // menyesuaikan tampilan dengan masukan pimpinan (urutan kartu, panel yang tampil, jumlah baris), lalu config:clear.
+    'ringkasan_pimpinan' => [
+        // Kartu angka utama berurutan (maks. 8 agar muat satu baris). Pilihan: PSN, INVESTASI, FISIK, ANGGARAN, KRITIS,
+        // EWS, CP, KEPUTUSAN, RESMI.
+        'kartu' => ['PSN', 'INVESTASI', 'FISIK', 'ANGGARAN', 'KRITIS', 'EWS', 'CP', 'KEPUTUSAN'],
+        // Panel yang tampil (false = disembunyikan; ruangnya diambil panel di sebelahnya).
+        'panel' => ['PIM_PESAN' => true, 'PIM_KEPUTUSAN' => true, 'PIM_PERHATIAN' => true, 'PIM_KLASTER' => true, 'PIM_RESMI' => true],
+        'pesan_maks' => 7,          // kalimat pesan kunci
+        'keputusan_top_n' => 8,     // isu yang membutuhkan keputusan pimpinan (aturan pilih: laporan_presiden)
+        'perhatian_top_n' => 10,    // PSN Merah/Oranye dan PSN dengan critical path terlambat
+        'peresmian_top_n' => 8,
+    ],
+
     // Critical path pelaksanaan (Dashboard > tab Critical Path; notulensi serah terima butir 8; docs/critical-path-dashboard.md).
     // Butir critical path = kegiatan.is_critical_path (KP/RO "kunci" SIRENDA dan turunan psn_kegiatan_cp). Status per cut-off
     // disimpan di snapshot_critical_path: dari jadwal bulanan bila ada, selain itu dari status progres snapshot_kegiatan.

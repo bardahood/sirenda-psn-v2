@@ -136,6 +136,19 @@ Tahun data = tahun terbaru ≤ tahun cut-off yang sudah memiliki realisasi manfa
 - Sub-kriteria Lokasi (KL1) dan Trisula (KT1) masih berupa butir sementara (Q-10).
 - Penilaian yang gugur di gate boleh ditetapkan FINAL walau sub-kriteria lain belum diisi. Penilaian lain harus lengkap dulu.
 
+## Ringkasan Pimpinan (Dashboard, tab pertama; docs/ringkasan-pimpinan.md)
+
+Tidak ada rumus baru: seluruh angka diambil dari Laporan Presiden, Peringatan Dini, dan Critical Path pada cut-off & filter yang sama.
+
+| Kode | Indikator | Rumus | Sumber |
+|---|---|---|---|
+| PIM_KARTU | Angka utama | Kartu dipilih/diurutkan di `ringkasan_pimpinan.kartu`: K1, K2, P2 (nada dari status deviasi), P3, K4, PSN EWS Merah+Oranye, butir CP Terlambat, isu perlu keputusan, PSN selesai/siap diresmikan | `snapshot_psn`, `snapshot_critical_path`, `isu` |
+| PIM_PESAN | Pesan kunci | Pokok-pokok Laporan Presiden + satu kalimat Peringatan Dini + satu kalimat Critical Path; maks. `pesan_maks` | sda |
+| PIM_KEPUTUSAN | Isu perlu keputusan pimpinan | Isu terbuka berisi kebutuhan dukungan; PSN kritis, critical path, lewat tenggat, investasi terbesar, nama; 1 isu per PSN | `isu`, `snapshot_psn` |
+| PIM_PERHATIAN | PSN perlu perhatian | PSN EWS Merah/Oranye ∪ PSN dengan CP Terlambat/Berisiko; Merah, Oranye, lainnya; CP terlambat, berisiko menurun; nama menaik | EWS, `snapshot_critical_path` |
+| PIM_KLASTER | Status PSN per klaster | PSN aktif per klaster resmi menurut status progres; PSN kritis; isu terbuka | `snapshot_psn`, `isu` |
+| PIM_RESMI | Selesai / siap diresmikan | Selesai dengan target tahun cut-off, lalu progres fisik ≥ `laporan_presiden.siap_resmi_persen`; investasi menurun | `snapshot_psn` |
+
 ## Critical Path Pelaksanaan (Dashboard, tab Critical Path; docs/critical-path-dashboard.md)
 
 | Kode | Indikator | Rumus | Sumber |

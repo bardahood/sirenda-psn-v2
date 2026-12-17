@@ -23,6 +23,7 @@ Dashboard → Data → Ringkasan → Laporan → Keputusan → Tindak lanjut
 
 | Menu | Kegunaan utama |
 |---|---|
+| Dashboard → Ringkasan Pimpinan | Satu layar untuk top level: pesan kunci, angka utama, isu perlu keputusan, PSN perlu perhatian, klaster, siap diresmikan (`docs/ringkasan-pimpinan.md`) |
 | Dashboard → Ikhtisar Portofolio | Jumlah, nilai, sebaran, dan status PSN (5 pertanyaan eksekutif §6.21) |
 | Dashboard → Pemantauan Pelaksanaan | Kurva progres, deviasi, KP/RO kritis, tren |
 | Dashboard → Peringatan Dini | EWS 4 level (Hijau/Kuning/Oranye/Merah), pemicu, KPI waktu, milestone |

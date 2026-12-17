@@ -19,6 +19,10 @@ const ENDPOINT_MANFAAT = { kpi: 'dashboard/kpi', statusData: 'dashboard/status-d
 const ENDPOINT_PERINGATAN = { kpi: 'dashboard/kpi', statusData: 'dashboard/status-data', ews: 'dashboard/ews' };
 // Critical Path (butir 8 notulensi serah terima): kpi dipakai untuk meta cut-off.
 const ENDPOINT_CP = { kpi: 'dashboard/kpi', statusData: 'dashboard/status-data', cp: 'dashboard/critical-path' };
+// Ringkasan Pimpinan (butir 15 notulensi serah terima): satu endpoint gabungan; kpi dipakai untuk meta cut-off.
+const ENDPOINT_PIMPINAN = { kpi: 'dashboard/kpi', statusData: 'dashboard/status-data', pimpinan: 'dashboard/pimpinan' };
+// Nada kartu Ringkasan Pimpinan (garis kiri kartu).
+const WARNA_NADA = { baik: '#16a34a', waspada: '#d97706', buruk: '#dc2626', netral: '#1F6FD1' };
 // Warna status critical path (sama dengan badge-CP_*).
 export const WARNA_CP = { CP_TERLAMBAT: '#dc2626', CP_BERISIKO: '#d97706', CP_SESUAI: '#2a78d6', CP_SELESAI: '#16a34a', CP_BELUM: '#94a3b8', CP_TANPA: '#cbd5e1' };
 // Warna level EWS (sama dengan badge-HIJAU/KUNING/ORANYE/MERAH).
@@ -46,7 +50,7 @@ const KARTU_PL = [
 const BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
-    const endpoint = { ikhtisar: ENDPOINT_IKHTISAR, manfaat: ENDPOINT_MANFAAT, peringatan: ENDPOINT_PERINGATAN, cp: ENDPOINT_CP }[mode] ?? ENDPOINT;
+    const endpoint = { ikhtisar: ENDPOINT_IKHTISAR, manfaat: ENDPOINT_MANFAAT, peringatan: ENDPOINT_PERINGATAN, cp: ENDPOINT_CP, pimpinan: ENDPOINT_PIMPINAN }[mode] ?? ENDPOINT;
     return {
         kamus,
         mode,
@@ -94,7 +98,7 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
         },
 
         async gambar() {
-            if (!this.meta?.cutoff || ['manfaat', 'peringatan', 'cp'].includes(this.mode)) return;
+            if (!this.meta?.cutoff || ['manfaat', 'peringatan', 'cp', 'pimpinan'].includes(this.mode)) return;
             const { render, garisMini, donat, petaWilayah, kurvaProyeksi, kuadran } = await grafik();
             if (this.mode !== 'ikhtisar') {
                 const p = this.pl;
@@ -165,6 +169,27 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
         },
         warnaWaktu(kode) {
             return { SELESAI: WARNA_STATUS.ON_TRACK, SESUAI: '#2a78d6', MUNDUR: WARNA_EWS.ORANYE, LEWAT_TARGET: WARNA_EWS.MERAH, TANPA_PROYEKSI: '#94a3b8', TANPA_TARGET: '#cbd5e1' }[kode] ?? '#94a3b8';
+        },
+
+        // ---- Ringkasan Pimpinan
+        get pim() {
+            return this.d.pimpinan;
+        },
+        warnaStatus(kode) {
+            return WARNA_STATUS[kode] ?? '#94a3b8';
+        },
+        warnaNada(nada) {
+            return WARNA_NADA[nada] ?? WARNA_NADA.netral;
+        },
+        nilaiKartuPim(k) {
+            if (k.nilai === null || k.nilai === undefined) return '–';
+            const n = angka(k.nilai, k.desimal);
+            if (k.satuan === '%') return `${n}%`;
+            if (k.satuan === 'Rp T') return `Rp ${n} T`;
+            return n;
+        },
+        get maksKlasterPim() {
+            return Math.max(1, ...(this.pim?.klaster.baris ?? []).map((k) => k.jumlah));
         },
 
         // ---- Critical Path
@@ -471,6 +496,12 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
                     { kelompok: 'Rata-rata deviasi (bulan)', label: `${d.ews.waktu.berproyeksi} PSN berproyeksi`, jumlah_psn: d.ews.waktu.rata_deviasi_bulan }];
                 case 'EWS_MUNDUR': return d.ews.mundur.map((r) => ({ psn: r.nama, target_tahun_selesai: r.rencana_tahun, perkiraan_selesai: r.perkiraan ?? '', sumber_perkiraan: r.perkiraan_sumber ?? '', deviasi_bulan: r.deviasi_bulan, status: r.label, level_ews: this.labelEws(r.level) }));
                 case 'EWS_MILESTONE': return d.ews.milestone.per_kode.map((r) => ({ milestone: r.label, jumlah: r.total, selesai: r.selesai, proses: r.proses, terlambat: r.terlambat }));
+                case 'PIM_KARTU': return d.pimpinan.kartu.map((k) => ({ indikator: k.label, nilai: k.nilai, satuan: k.satuan, keterangan: k.keterangan }));
+                case 'PIM_PESAN': return d.pimpinan.pesan.map((t, i) => ({ nomor: i + 1, pesan_kunci: t }));
+                case 'PIM_KEPUTUSAN': return d.pimpinan.keputusan.daftar.map((r, i) => ({ nomor: i + 1, psn: r.psn_nama, isu: r.uraian, kebutuhan_dukungan: r.dukungan ?? '', k_l: r.kl.join('; '), pic: r.pic ?? '', tenggat: r.tenggat ?? '', lewat_tenggat: r.lewat_tenggat ? 'Ya' : 'Tidak', psn_kritis: r.psn_kritis ? 'Ya' : 'Tidak', critical_path: r.jalur_kritis ? 'Ya' : 'Tidak' }));
+                case 'PIM_PERHATIAN': return d.pimpinan.perhatian.daftar.map((r, i) => ({ peringkat: i + 1, psn: r.nama, level_peringatan: r.level ? this.labelEws(r.level) : '', alasan: r.alasan.join('; '), critical_path_terlambat: r.cp_terlambat, critical_path_berisiko: r.cp_berisiko }));
+                case 'PIM_KLASTER': return d.pimpinan.klaster.baris.map((r) => ({ klaster: r.label, jumlah_psn: r.jumlah, investasi_rp_triliun: r.investasi_triliun, ...Object.fromEntries(Object.entries(r.sel).map(([k, v]) => [this.labelStatus(k), v])), psn_kritis: r.kritis, isu_terbuka: r.isu }));
+                case 'PIM_RESMI': return d.pimpinan.peresmian.daftar.map((r, i) => ({ nomor: i + 1, psn: r.nama, klaster: r.klaster ?? '', kelompok: r.kelompok === 'SELESAI' ? 'Selesai' : 'Siap diresmikan', keterangan: r.keterangan, investasi_rp_triliun: r.investasi_triliun }));
                 case 'CP_STATUS': return d.cp.kartu.status.map((r) => ({ status: r.label, jumlah_butir: r.jumlah }));
                 case 'CP_DAFTAR': return d.cp.daftar.map((r, i) => ({ peringkat: i + 1, psn: r.psn, kegiatan_critical_path: r.kegiatan, induk_kp_ro: r.induk ?? '', status: this.cp.kartu.status.find((s) => s.kode === r.status)?.label ?? r.status, sumber: r.sumber, jadwal_mulai: r.jadwal_mulai ?? '', jadwal_akhir: r.jadwal_akhir ?? '', bulan_terjadwal_sd_cutoff: r.bulan_rencana ?? '', bulan_terealisasi_sd_cutoff: r.bulan_realisasi ?? '', deviasi_bulan: r.deviasi_bulan ?? '', rencana_persen: r.target_persen ?? '', realisasi_persen: r.realisasi_persen ?? '', deviasi_pp: r.deviasi_pp ?? '', isu_terbuka: r.isu }));
                 case 'CP_PSN': return d.cp.psn.map((r, i) => ({ peringkat: i + 1, psn: r.nama, butir_critical_path: r.total, terlambat: r.terlambat, berisiko: r.berisiko, selesai: r.selesai, isu_terbuka: r.isu }));

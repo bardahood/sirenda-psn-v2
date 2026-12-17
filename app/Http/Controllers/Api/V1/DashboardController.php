@@ -10,6 +10,7 @@ use App\Services\EwsService;
 use App\Services\IkhtisarPortofolioService;
 use App\Services\ManfaatDampakService;
 use App\Services\PemantauanPelaksanaanService;
+use App\Services\RingkasanPimpinanService;
 use App\Support\Dashboard\FilterGlobal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -112,6 +113,12 @@ class DashboardController extends Controller
     public function criticalPath(Request $r, CriticalPathDashboardService $cp): JsonResponse
     {
         return $this->jawab($r, fn ($c, $f) => $cp->ringkasan($c, $f));
+    }
+
+    /** GET /api/v1/dashboard/pimpinan -- Ringkasan Pimpinan satu layar untuk top level (butir 15 notulensi). */
+    public function pimpinan(Request $r, RingkasanPimpinanService $pimpinan): JsonResponse
+    {
+        return $this->jawab($r, fn ($c, $f) => $pimpinan->ringkasan($c, $f));
     }
 
     public function aktivitas(Request $r): JsonResponse
