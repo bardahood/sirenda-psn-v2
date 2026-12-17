@@ -2514,6 +2514,34 @@ CREATE TABLE `usulan_surat` (
   CONSTRAINT `usulan_surat_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `usulan_tonggak_kritis` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `usulan_id` bigint(20) unsigned NOT NULL,
+  `urutan` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `kode` varchar(30) NOT NULL COMMENT 'Kode katalog evaluasi_status.milestone (FISIK/NON_FISIK), mis. FS, KKPR, PENLOK, GROUNDBREAKING',
+  `nama_lain` varchar(255) DEFAULT NULL COMMENT 'Nama tonggak untuk kode LAIN/LAIN_NF',
+  `is_kritis` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Tonggak berada di jalur kritis (keterlambatan menggeser mulai konstruksi)',
+  `sebelumnya` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'Kode tonggak pendahulu (finish-to-start)' CHECK (json_valid(`sebelumnya`)),
+  `target_tanggal` date DEFAULT NULL COMMENT 'Rencana selesai',
+  `realisasi_tanggal` date DEFAULT NULL COMMENT 'Tanggal selesai aktual',
+  `status` varchar(10) NOT NULL DEFAULT 'BELUM' COMMENT 'SELESAI|PROSES|BELUM|NA (evaluasi_status.status_milestone)',
+  `pic` varchar(255) DEFAULT NULL COMMENT 'Penanggung jawab (instansi/unit)',
+  `keterangan` text DEFAULT NULL COMMENT 'Kendala, dokumen bukti, atau catatan',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `usulan_tonggak_kritis_usulan_id_kode_unique` (`usulan_id`,`kode`),
+  KEY `usulan_tonggak_kritis_created_by_foreign` (`created_by`),
+  KEY `usulan_tonggak_kritis_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `usulan_tonggak_kritis_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `usulan_tonggak_kritis_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `usulan_tonggak_kritis_usulan_id_foreign` FOREIGN KEY (`usulan_id`) REFERENCES `usulan_psn` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 SET @saved_cs_client     = @@character_set_client;
 SET character_set_client = utf8mb4;
 /*!50001 CREATE VIEW `v_kegiatan_progres` AS SELECT

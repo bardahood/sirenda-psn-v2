@@ -112,6 +112,13 @@
                                             <div class="col-span-12 md:col-span-7">
                                                 <span class="font-semibold">{{ $k['kode'] }}</span> {{ $k['uraian'] }}
                                                 @unless ($berlakuK)<span class="ml-1 badge bg-slate-100 text-slate-600 ring-slate-300">Tidak berlaku untuk usulan ini</span>@endunless
+                                                @if (in_array($k['kode'], ['KK1', 'KU3'], true) && isset($jkp))
+                                                    <a href="{{ route('perencanaan.show', [$usulan, 'tab' => 'jalur']) }}" class="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-slate-600 hover:underline">Rujukan jalur kritis perencanaan:
+                                                        <span class="badge-{{ $jkp['status_usulan'] }}"><span class="titik-{{ $jkp['status_usulan'] }}"></span>{{ config('psn_dashboard.jalur_kritis_perencanaan.status_usulan')[$jkp['status_usulan']] }}</span>
+                                                        @if ($k['kode'] === 'KK1' && $jkp['kesiapan_persen'] !== null) kesiapan {{ number_format($jkp['kesiapan_persen'], 1, ',', '.') }}% · {{ $jkp['terlambat'] }} terlambat @endif
+                                                        @if ($k['kode'] === 'KU3') target mulai {{ $jkp['target_mulai']?->translatedFormat('j M Y') ?? 'belum ditetapkan' }}@if ($jkp['prakiraan_mulai']) · prakiraan {{ $jkp['prakiraan_mulai']->translatedFormat('j M Y') }}@endif @endif
+                                                    </a>
+                                                @endif
                                             </div>
                                             <div class="col-span-4 md:col-span-2">
                                                 @if ($bolehIsi && $berlakuK)

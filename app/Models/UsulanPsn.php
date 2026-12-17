@@ -81,6 +81,12 @@ class UsulanPsn extends Model
         return $this->hasMany(UsulanJalurKritis::class, 'usulan_id')->orderBy('urutan')->orderBy('id');
     }
 
+    /** Tonggak jalur kritis tahap perencanaan (diisi tim perencanaan). */
+    public function tonggakKritis(): HasMany
+    {
+        return $this->hasMany(UsulanTonggakKritis::class, 'usulan_id')->orderBy('urutan')->orderBy('id');
+    }
+
     public function dokumen(): HasMany
     {
         return $this->hasMany(UsulanDokumen::class, 'usulan_id')->orderBy('id');

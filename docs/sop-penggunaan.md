@@ -58,7 +58,7 @@ Dashboard → Data → Ringkasan → Laporan → Keputusan → Tindak lanjut
 | Mingguan | **Lapangan**: pastikan temuan kunjungan sudah dijadikan isu |
 | Bulanan (H+11 s.d. H+13) | **Kualitas Data** dan **Peringatan Dini**: susun daftar tindak lanjut kualitas data (SOP Pemutakhiran §5.3) |
 | Bulanan (H+15) | **Laporan**: unduh Laporan Presiden; **Portofolio → Matriks**: ekspor Excel matriks Daftar PSN |
-| Sesuai jadwal | **Perencanaan**: ambil usulan dari PSI, nilai, jadwalkan pleno, tetapkan dan kirim rekomendasi |
+| Sesuai jadwal | **Perencanaan**: ambil usulan dari PSI, susun **Jalur Kritis** (tonggak kesiapan & uji KU3), nilai, jadwalkan pleno, tetapkan dan kirim rekomendasi |
 | Semester | Susun Laporan Semester dari menu Laporan; susun catatan perbaikan berkelanjutan (Tata Kelola §7) |
 
 ### 4.3 Direktorat Sektor (Verifier)
@@ -67,7 +67,7 @@ Dashboard → Data → Ringkasan → Laporan → Keputusan → Tindak lanjut
 | H+1 s.d. H+12 | **Pengisian**: verifikasi isian berstatus Diajukan; kembalikan dengan catatan bila belum wajar |
 | Bulanan | **Dashboard**, filter sektor/unit: tinjau PSN Terlambat dan EWS Merah di sektor Anda |
 | Saat diperlukan | **Lapangan → + Catat kunjungan**: catat hasil verifikasi lapangan, unggah foto, jadikan temuan sebagai isu |
-| Sesuai jadwal | **Perencanaan**: nilai usulan sektor Anda |
+| Sesuai jadwal | **Perencanaan**: mutakhirkan tab **Jalur Kritis** dan nilai usulan sektor Anda |
 
 ### 4.4 Operator K/L (Data Provider)
 | Kapan | Langkah |

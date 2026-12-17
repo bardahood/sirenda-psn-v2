@@ -136,6 +136,16 @@ Tahun data = tahun terbaru ≤ tahun cut-off yang sudah memiliki realisasi manfa
 - Sub-kriteria Lokasi (KL1) dan Trisula (KT1) masih berupa butir sementara (Q-10).
 - Penilaian yang gugur di gate boleh ditetapkan FINAL walau sub-kriteria lain belum diisi. Penilaian lain harus lengkap dulu.
 
+## Jalur Kritis Tahap Perencanaan (menu Perencanaan; docs/jalur-kritis-perencanaan.md)
+
+| Kode | Indikator | Rumus | Sumber |
+|---|---|---|---|
+| JKP_KESIAPAN | Kesiapan tonggak kritis | Σ tonggak kritis Selesai ÷ Σ tonggak kritis (tanpa N/A) × 100 | `usulan_tonggak_kritis` |
+| JKP_TERLAMBAT | Tonggak kritis terlambat | Jumlah tonggak kritis belum Selesai/N/A dengan target < hari ini | `usulan_tonggak_kritis` |
+| JKP_PRAKIRAAN_MULAI | Prakiraan mulai konstruksi/pelaksanaan | Prakiraan selesai tonggak Groundbreaking/Peluncuran = maks(target, hari ini bila lewat, prakiraan pendahulu) | `usulan_tonggak_kritis` |
+| JKP_KU3 | Uji KU3 | Tahun target mulai dan tahun prakiraan mulai ≤ `batas_mulai_tahun` (2029) | `jalur_kritis_perencanaan` |
+| JKP_STATUS | Status jalur kritis usulan | Belum disusun → Siap dimulai → Ada tonggak terlambat → Berisiko KU3 → Sesuai jadwal (dicek berurutan) | `usulan_tonggak_kritis` |
+
 ## Gap Analisis & Capaian Trisula (menu Evaluasi; docs/gap-analisis.md)
 
 | Kode | Indikator | Rumus | Sumber |

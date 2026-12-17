@@ -553,6 +553,7 @@ return [
             'dokumen-lapangan' => ['judul' => 'Bukti Dokumen & Monitoring Lapangan', 'berkas' => 'docs/dokumen-monitoring-lapangan.md', 'ringkas' => 'Unggah bukti berjenis dan alur kunjungan lapangan → temuan → isu.', 'izin' => null],
             'kabupaten-kota' => ['judul' => 'Tingkat Kabupaten/Kota', 'berkas' => 'docs/kabupaten-kota.md', 'ringkas' => 'Titik lokasi proyek, peta titik, daftar kab/kota, dan kolom wilayah di matriks.', 'izin' => null],
             'gap-analisis' => ['judul' => 'Gap Analisis & Capaian Trisula', 'berkas' => 'docs/gap-analisis.md', 'ringkas' => 'Rasio target–realisasi RO, anggaran, dan indikator Trisula per PSN; isian analisis gap.', 'izin' => null],
+            'jalur-kritis-perencanaan' => ['judul' => 'Jalur Kritis Tahap Perencanaan', 'berkas' => 'docs/jalur-kritis-perencanaan.md', 'ringkas' => 'Tonggak kesiapan pra-konstruksi per usulan, prakiraan mulai, dan uji KU3.', 'izin' => null],
             'debottlenecking' => ['judul' => 'Debottlenecking Isu', 'berkas' => 'docs/debottlenecking.md', 'ringkas' => 'Alur analisis isu dan aksi tindak lanjut.', 'izin' => null],
             'panduan-administrator' => ['judul' => 'Panduan Administrator', 'berkas' => 'docs/panduan-administrator.md', 'ringkas' => 'Pengguna & peran, cut-off, integrasi, cadangan, pembaruan, dan penanganan masalah.', 'izin' => 'pengaturan.kelola'],
         ],
@@ -798,5 +799,71 @@ return [
         ],
         // Kategori Pertumbuhan Ekonomi tanpa kata kunci CAPEX/OPEX dimasukkan ke kolom ini (null = tidak dihitung).
         'trisula_bawaan_ekonomi' => 'CAPEX',
+    ],
+    // Jalur Kritis Tahap Perencanaan (menu Perencanaan, tab "Jalur Kritis"; docs/jalur-kritis-perencanaan.md).
+    // Notulensi serah terima butir 10: jalur kritis ditarik sejak perencanaan (tonggak kesiapan pra-konstruksi /
+    // pra-peluncuran per usulan); pengendalian merincinya pada RO critical path. Katalog tonggak = evaluasi_status.milestone
+    // sehingga isian terbawa ke B3 Form Evaluasi Status PSN saat usulan ditetapkan menjadi PSN.
+    'jalur_kritis_perencanaan' => [
+        // KU3: konstruksi / pelaksanaan dimulai paling lambat tahun ini.
+        'batas_mulai_tahun' => 2029,
+        // Tonggak penanda mulai konstruksi / pelaksanaan penuh per jenis.
+        'kode_mulai' => ['FISIK' => 'GROUNDBREAKING', 'NON_FISIK' => 'PELUNCURAN'],
+        'mendekati_hari' => 30,              // target <= n hari lagi dan belum selesai => "Mendekati tenggat"
+        'maks_tonggak' => 30,
+        'teks_maks' => 1000,
+        // Status per tonggak (dihitung dari isian status + tanggal; tidak disimpan).
+        'status_tonggak' => [
+            'JKP_SELESAI' => 'Selesai', 'JKP_TERLAMBAT' => 'Terlambat', 'JKP_MENDEKATI' => 'Mendekati tenggat',
+            'JKP_SESUAI' => 'Sesuai jadwal', 'JKP_TANPA' => 'Belum dijadwalkan', 'JKP_NA' => 'Tidak berlaku',
+        ],
+        // Status jalur kritis per usulan (urutan pengecekan dari atas).
+        'status_usulan' => [
+            'JKP_KOSONG' => 'Belum disusun',          // belum ada tonggak
+            'JKP_SIAP' => 'Siap dimulai',             // seluruh tonggak kritis Selesai/N/A
+            'JKP_TERLAMBAT' => 'Ada tonggak terlambat', // >= 1 tonggak kritis lewat target dan belum selesai
+            'JKP_BERISIKO' => 'Berisiko KU3',         // target mulai kosong / setelah batas_mulai_tahun / prakiraan melewati batas
+            'JKP_SESUAI' => 'Sesuai jadwal',
+        ],
+        // Templat bawaan: tonggak kritis dan pendahulu (urutan logis perizinan & penyiapan proyek).
+        // Fisik: FS -> KKPR -> AMDAL -> Penlok; FS -> DED & pendanaan -> pengadaan -> kontrak/FC -> groundbreaking.
+        'templat' => [
+            'FISIK' => [
+                'FS' => ['kritis' => true, 'sebelumnya' => []],
+                'KKPR' => ['kritis' => true, 'sebelumnya' => ['FS']],
+                'LINGKUNGAN' => ['kritis' => true, 'sebelumnya' => ['KKPR']],
+                'PENLOK' => ['kritis' => true, 'sebelumnya' => ['LINGKUNGAN']],
+                'DED' => ['kritis' => false, 'sebelumnya' => ['FS']],
+                'PENDANAAN' => ['kritis' => true, 'sebelumnya' => ['FS']],
+                'PENGADAAN' => ['kritis' => true, 'sebelumnya' => ['DED', 'PENDANAAN']],
+                'KONTRAK' => ['kritis' => true, 'sebelumnya' => ['PENGADAAN']],
+                'GROUNDBREAKING' => ['kritis' => true, 'sebelumnya' => ['PENLOK', 'KONTRAK']],
+            ],
+            'NON_FISIK' => [
+                'KAJIAN' => ['kritis' => true, 'sebelumnya' => []],
+                'REGULASI_DASAR' => ['kritis' => true, 'sebelumnya' => ['KAJIAN']],
+                'JUKNIS' => ['kritis' => false, 'sebelumnya' => ['REGULASI_DASAR']],
+                'KELEMBAGAAN' => ['kritis' => true, 'sebelumnya' => ['REGULASI_DASAR']],
+                'SASARAN' => ['kritis' => true, 'sebelumnya' => ['KAJIAN']],
+                'PENDANAAN_NF' => ['kritis' => true, 'sebelumnya' => ['KAJIAN']],
+                'PBJ_MITRA' => ['kritis' => false, 'sebelumnya' => ['KELEMBAGAAN', 'PENDANAAN_NF']],
+                'SISTEM' => ['kritis' => false, 'sebelumnya' => ['JUKNIS']],
+                'PILOT' => ['kritis' => false, 'sebelumnya' => ['SASARAN', 'SISTEM', 'PBJ_MITRA']],
+                'PELUNCURAN' => ['kritis' => true, 'sebelumnya' => ['KELEMBAGAAN', 'SASARAN', 'PENDANAAN_NF', 'PILOT']],
+            ],
+        ],
+        // Dokumen bukti yang lazim per tonggak (petunjuk isian).
+        'bukti' => [
+            'FS' => 'Dokumen Pra-FS/FS (OBC untuk KPBU)', 'KKPR' => 'Persetujuan/konfirmasi KKPR (OSS) atau rekomendasi tata ruang',
+            'LINGKUNGAN' => 'SK Kelayakan Lingkungan (AMDAL) / PKPLH (UKL-UPL); PPKH bila kawasan hutan', 'PENLOK' => 'SK Penetapan Lokasi Gubernur; dokumen perencanaan pengadaan tanah/LARAP',
+            'DED' => 'Basic design / DED', 'PENDANAAN' => 'Alokasi RKP/DIPA, persetujuan PJPK/penjaminan, Blue/Green Book, atau RKAP BUMN',
+            'PENGADAAN' => 'Penetapan pemenang badan usaha/kontraktor', 'KONTRAK' => 'Kontrak/PPJT/perjanjian KPBU; financial close',
+            'GROUNDBREAKING' => 'Berita acara mulai kerja / SPMK',
+            'KAJIAN' => 'Naskah kebijakan / desain program / peta jalan', 'REGULASI_DASAR' => 'Perpres/PP/Permen dasar pelaksanaan',
+            'JUKNIS' => 'Petunjuk teknis / NSPK', 'KELEMBAGAAN' => 'SK pembentukan pelaksana/satgas, penugasan BUMN, PKS mitra',
+            'SASARAN' => 'Penetapan sasaran & basis data penerima (mis. DTSEN)', 'PENDANAAN_NF' => 'Alokasi anggaran / DIPA',
+            'PBJ_MITRA' => 'Kontrak pengadaan / perjanjian kerja sama', 'SISTEM' => 'Sistem informasi & pelaporan siap dipakai',
+            'PILOT' => 'Laporan uji coba', 'PELUNCURAN' => 'Peluncuran / mulai pelaksanaan penuh',
+        ],
     ],
 ];

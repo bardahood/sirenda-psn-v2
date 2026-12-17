@@ -1672,6 +1672,27 @@
 | `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `deleted_at` | timestamp | ya |  |  |
 
+## `usulan_tonggak_kritis`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `usulan_id` | bigint(20) unsigned |  | → `usulan_psn.id` |  |
+| `urutan` | smallint(5) unsigned |  |  |  |
+| `kode` | varchar(30) |  |  | Kode katalog evaluasi_status.milestone (FISIK/NON_FISIK), mis. FS, KKPR, PENLOK, GROUNDBREAKING |
+| `nama_lain` | varchar(255) | ya |  | Nama tonggak untuk kode LAIN/LAIN_NF |
+| `is_kritis` | tinyint(1) |  |  | Tonggak berada di jalur kritis (keterlambatan menggeser mulai konstruksi) |
+| `sebelumnya` | longtext | ya |  | Kode tonggak pendahulu (finish-to-start) |
+| `target_tanggal` | date | ya |  | Rencana selesai |
+| `realisasi_tanggal` | date | ya |  | Tanggal selesai aktual |
+| `status` | varchar(10) |  |  | SELESAI\|PROSES\|BELUM\|NA (evaluasi_status.status_milestone) |
+| `pic` | varchar(255) | ya |  | Penanggung jawab (instansi/unit) |
+| `keterangan` | text | ya |  | Kendala, dokumen bukti, atau catatan |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+
 ## `v_kegiatan_progres` (view)
 
 | Kolom | Tipe | Null | Relasi | Keterangan |

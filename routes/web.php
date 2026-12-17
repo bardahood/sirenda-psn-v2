@@ -15,6 +15,7 @@ use App\Http\Controllers\GapAnalisisController;
 use App\Http\Controllers\InfoController;
 use App\Http\Controllers\IntegrasiSifController;
 use App\Http\Controllers\IsuController;
+use App\Http\Controllers\JalurKritisPerencanaanController;
 use App\Http\Controllers\KunjunganLapanganController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\PanduanController;
@@ -187,6 +188,9 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::post('/perencanaan/sinkron-psi', [IntegrasiSifController::class, 'sinkron'])->name('perencanaan.sinkron-psi');
     Route::get('/perencanaan/{usulan}/dokumen/{dokumen}', [IntegrasiSifController::class, 'unduh'])->whereNumber(['usulan', 'dokumen'])->name('perencanaan.dokumen');
     Route::put('/perencanaan/{usulan}/pemetaan', [PerencanaanController::class, 'ubahPemetaan'])->whereNumber('usulan')->name('perencanaan.pemetaan');
+    // Jalur kritis tahap perencanaan (notulensi serah terima butir 10).
+    Route::post('/perencanaan/{usulan}/jalur-kritis/templat', [JalurKritisPerencanaanController::class, 'templat'])->whereNumber('usulan')->name('perencanaan.jalur.templat');
+    Route::put('/perencanaan/{usulan}/jalur-kritis', [JalurKritisPerencanaanController::class, 'simpan'])->whereNumber('usulan')->name('perencanaan.jalur.simpan');
     Route::post('/perencanaan/impor-monitoring', [PerencanaanController::class, 'imporMonitoring'])->name('perencanaan.impor-monitoring');
 
     Route::prefix('perencanaan')->name('perencanaan.')->controller(PerencanaanController::class)->group(function () {

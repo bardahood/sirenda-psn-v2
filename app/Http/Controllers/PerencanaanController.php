@@ -12,6 +12,7 @@ use App\Models\Pleno;
 use App\Models\UsulanMonitoring;
 use App\Models\UsulanPsn;
 use App\Services\AlurUsulan;
+use App\Services\JalurKritisPerencanaanService;
 use App\Services\LembarMonitoringService;
 use App\Services\PsiHasilService;
 use App\Services\ScoringService;
@@ -28,7 +29,7 @@ use Illuminate\Validation\Rule;
  */
 class PerencanaanController extends Controller
 {
-    public function __construct(protected ScoringService $scoring, protected AlurUsulan $alur) {}
+    public function __construct(protected ScoringService $scoring, protected AlurUsulan $alur, protected JalurKritisPerencanaanService $jalur) {}
 
     public function index(Request $r)
     {
@@ -49,6 +50,8 @@ class PerencanaanController extends Controller
             'mca' => ['nullable', Rule::in(['SELESAI'])],
             'ku' => ['nullable', Rule::in(['GAGAL'])],
             'kunjungan' => ['nullable', Rule::in(['1'])],
+            // Status jalur kritis tahap perencanaan.
+            'jalur' => ['nullable', Rule::in(array_keys(config('psn_dashboard.jalur_kritis_perencanaan.status_usulan')))],
         ]);
 
         // Penilaian terakhir per usulan untuk pengurutan berdasarkan nilai akhir.
@@ -60,11 +63,13 @@ class PerencanaanController extends Controller
             ->leftJoin('penilaian as p', 'p.id', '=', 'pt.id')
             ->leftJoin('usulan_psi as ps', fn ($j) => $j->on('ps.usulan_id', '=', 'usulan_psn.id')->whereNull('ps.deleted_at'))
             ->leftJoin('usulan_monitoring as um', fn ($j) => $j->on('um.usulan_id', '=', 'usulan_psn.id')->whereNull('um.deleted_at'))
+            ->leftJoinSub($this->jalur->sqlRingkas(), 'jk', 'jk.usulan_id', '=', 'usulan_psn.id')
             ->select('usulan_psn.*', 'p.id as penilaian_id', 'p.status as penilaian_status', 'p.nilai_akhir', 'p.rekomendasi', 'p.gate_lulus',
                 'ps.psi_id', 'ps.status_psi', 'ps.perlu_tinjau_ulang', 'ps.diterima_at',
                 'um.kelompok as mon_kelompok', 'um.kloter as mon_kloter', 'um.status_pleno as mon_pleno', 'um.pic_penilai as mon_pic',
-                'um.nilai_mca_persen as mon_mca', 'um.kriteria_utama as mon_ku', 'um.status_mca as mon_status_mca')
+                'um.nilai_mca_persen as mon_mca', 'um.kriteria_utama as mon_ku', 'um.status_mca as mon_status_mca', 'jk.n as jk_n', 'jk.sisa as jk_sisa')
             ->selectRaw(AlurUsulan::sql().' AS tahap')
+            ->selectRaw($this->jalur->sqlStatus().' AS jkp')
             ->when($f['instansi'] ?? null, fn ($q, $v) => $q->where('usulan_psn.pengusul_instansi_id', $v))
             ->when($f['klaster'] ?? null, fn ($q, $v) => $q->where('usulan_psn.klaster_id', $v))
             ->when($f['tahun'] ?? null, fn ($q, $v) => $q->where('usulan_psn.tahun_rkp', $v))
@@ -81,7 +86,9 @@ class PerencanaanController extends Controller
 
         // Rekap per tahap alur dihitung sebelum filter tahap, agar kartu alur tetap menunjukkan seluruh sebaran.
         $rekap = $this->alur->rekap($dasar);
+        $rekapJalur = $this->rekapJalur($dasar);
         $usulan = $dasar->when($f['tahap'] ?? null, fn ($q, $v) => $q->whereRaw(AlurUsulan::sql().' = ?', [$v]))
+            ->when($f['jalur'] ?? null, fn ($q, $v) => $q->whereRaw($this->jalur->sqlStatus().' = ?', [$v]))
             ->orderByRaw('p.nilai_akhir IS NULL')->orderByDesc('p.nilai_akhir')
             // Usulan dari Lembar Monitoring: urutan lembar (usulan baru lalu pending, nomor urut).
             ->orderByRaw('um.id IS NULL')->orderByRaw("um.kelompok = 'PENDING'")->orderBy('um.no_urut')->orderBy('usulan_psn.nama')
@@ -90,6 +97,7 @@ class PerencanaanController extends Controller
         return view('perencanaan.index', [
             'usulan' => $usulan,
             'rekap' => $rekap,
+            'rekapJalur' => $rekapJalur,
             'jumlahPsi' => UsulanPsn::query()->whereHas('psi')->count(),
             'filter' => $f,
             'opsi' => [
@@ -100,6 +108,17 @@ class PerencanaanController extends Controller
             ],
             'monitoring' => $this->ringkasMonitoring(),
         ]);
+    }
+
+    /** Jumlah usulan per status jalur kritis perencanaan (sebelum filter tahap/jalur). */
+    protected function rekapJalur($dasar): array
+    {
+        $q = (clone $dasar)->toBase()->reorder();
+        $q->columns = null;
+        $q->bindings['select'] = [];
+        $hitung = $q->selectRaw($this->jalur->sqlStatus().' AS jkp, COUNT(*) AS n')->groupBy(DB::raw('jkp'))->pluck('n', 'jkp');
+
+        return collect(config('psn_dashboard.jalur_kritis_perencanaan.status_usulan'))->map(fn ($l, $k) => (int) ($hitung[$k] ?? 0))->all();
     }
 
     /** Ringkasan Lembar Monitoring untuk kartu di daftar usulan. */
@@ -160,13 +179,13 @@ class PerencanaanController extends Controller
         return redirect()->route('perencanaan.show', $usulan)->with('status', 'Usulan berhasil ditambahkan.');
     }
 
-    public const TAB = ['surat' => 'Surat Pengusulan', 'umum' => 'Data Umum', 'rincian' => 'Rincian Usulan', 'kesiapan' => 'Kesiapan Proyek',
+    public const TAB = ['surat' => 'Surat Pengusulan', 'umum' => 'Data Umum', 'rincian' => 'Rincian Usulan', 'jalur' => 'Jalur Kritis', 'kesiapan' => 'Kesiapan Proyek',
         'dokumen' => 'PDF & Lampiran', 'monitoring' => 'Lembar Monitoring', 'penilaian' => 'Penilaian', 'pleno' => 'Pleno', 'rekomendasi' => 'Rekomendasi & Kirim', 'riwayat' => 'Riwayat'];
 
     public function show(Request $r, UsulanPsn $usulan)
     {
         Gate::authorize('view', $usulan);
-        $usulan->load(['klaster', 'unitKerja', 'pengusulInstansi', 'lokasi.provinsi', 'lokasi.kabupaten', 'psi.surat', 'jalurKritis', 'dokumen',
+        $usulan->load(['klaster', 'unitKerja', 'pengusulInstansi', 'lokasi.provinsi', 'lokasi.kabupaten', 'psi.surat', 'jalurKritis', 'tonggakKritis', 'dokumen',
             'plenoUsulan.pleno', 'plenoUsulan.penilaian', 'rekomendasiResmi.penetap', 'rekomendasiFinal', 'monitoring.klasterPkpn',
             'penilaian' => fn ($q) => $q->latest('id')->with('penilai')]);
 
@@ -200,6 +219,17 @@ class PerencanaanController extends Controller
                 'berlaku' => $hasil ? collect($hasil['kriteria'])->mapWithKeys(fn ($k) => [$k['id'] => $this->scoring->berlaku($k, ['jenis_pengusul' => $usulan->jenis_pengusul, 'is_infrastruktur' => $usulan->is_infrastruktur])]) : collect(),
                 'petaUsulan' => $this->petaUsulan($usulan),
                 'perbandingan' => $this->perbandingan($usulan),
+            ];
+        }
+        if (in_array($tab, ['jalur', 'penilaian'], true)) {
+            $data['jkp'] = $this->jalur->analisis($usulan->tonggakKritis);
+        }
+        if ($tab === 'jalur') {
+            $data += [
+                'jenisJalur' => $this->jalur->jenis($usulan),
+                'katalogJalur' => $this->jalur->katalog($this->jalur->jenis($usulan)),
+                'tingkatTonggak' => $this->tingkatJalurKritis($usulan->tonggakKritis->where('status', '!=', 'NA')->values()),
+                'layananJalur' => $this->jalur,
             ];
         }
         if ($tab === 'kesiapan' && ! in_array('kesiapan', $tabKosong, true)) {
