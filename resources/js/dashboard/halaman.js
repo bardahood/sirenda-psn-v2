@@ -17,6 +17,10 @@ const ENDPOINT_MANFAAT = { kpi: 'dashboard/kpi', statusData: 'dashboard/status-d
 
 // Peringatan Dini (EWS 4 level) & KPI Waktu.
 const ENDPOINT_PERINGATAN = { kpi: 'dashboard/kpi', statusData: 'dashboard/status-data', ews: 'dashboard/ews' };
+// Critical Path (butir 8 notulensi serah terima): kpi dipakai untuk meta cut-off.
+const ENDPOINT_CP = { kpi: 'dashboard/kpi', statusData: 'dashboard/status-data', cp: 'dashboard/critical-path' };
+// Warna status critical path (sama dengan badge-CP_*).
+export const WARNA_CP = { CP_TERLAMBAT: '#dc2626', CP_BERISIKO: '#d97706', CP_SESUAI: '#2a78d6', CP_SELESAI: '#16a34a', CP_BELUM: '#94a3b8', CP_TANPA: '#cbd5e1' };
 // Warna level EWS (sama dengan badge-HIJAU/KUNING/ORANYE/MERAH).
 export const WARNA_EWS = { HIJAU: '#16a34a', KUNING: '#facc15', ORANYE: '#ea580c', MERAH: '#dc2626' };
 
@@ -42,7 +46,7 @@ const KARTU_PL = [
 const BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
-    const endpoint = { ikhtisar: ENDPOINT_IKHTISAR, manfaat: ENDPOINT_MANFAAT, peringatan: ENDPOINT_PERINGATAN }[mode] ?? ENDPOINT;
+    const endpoint = { ikhtisar: ENDPOINT_IKHTISAR, manfaat: ENDPOINT_MANFAAT, peringatan: ENDPOINT_PERINGATAN, cp: ENDPOINT_CP }[mode] ?? ENDPOINT;
     return {
         kamus,
         mode,
@@ -90,7 +94,7 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
         },
 
         async gambar() {
-            if (!this.meta?.cutoff || ['manfaat', 'peringatan'].includes(this.mode)) return;
+            if (!this.meta?.cutoff || ['manfaat', 'peringatan', 'cp'].includes(this.mode)) return;
             const { render, garisMini, donat, petaWilayah, kurvaProyeksi, kuadran } = await grafik();
             if (this.mode !== 'ikhtisar') {
                 const p = this.pl;
@@ -161,6 +165,31 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
         },
         warnaWaktu(kode) {
             return { SELESAI: WARNA_STATUS.ON_TRACK, SESUAI: '#2a78d6', MUNDUR: WARNA_EWS.ORANYE, LEWAT_TARGET: WARNA_EWS.MERAH, TANPA_PROYEKSI: '#94a3b8', TANPA_TARGET: '#cbd5e1' }[kode] ?? '#94a3b8';
+        },
+
+        // ---- Critical Path
+        get cp() {
+            return this.d.cp;
+        },
+        warnaCp(kode) {
+            return WARNA_CP[kode] ?? '#94a3b8';
+        },
+        get maksKlasterCp() {
+            return Math.max(0, ...(this.cp?.klaster ?? []).map((k) => k.jumlah));
+        },
+        /** Deviasi butir: bulan (jadwal bulanan) atau poin persen (progres KP/RO). */
+        deviasiCp(r) {
+            if (r.sumber === 'JADWAL') return `${this.teksDeviasi(r.deviasi_bulan)} (${r.bulan_realisasi}/${r.bulan_rencana} bln)`;
+            return r.deviasi_pp === null ? '–' : `${r.deviasi_pp > 0 ? '+' : ''}${angka(r.deviasi_pp)} pp`;
+        },
+        jadwalCp(r) {
+            if (!r.jadwal_mulai && !r.jadwal_akhir) return r.sumber === 'PROGRES' ? `rencana ${angka(r.target_persen)}% · realisasi ${angka(r.realisasi_persen)}%` : '–';
+            return `${this.bulanTahun(r.jadwal_mulai?.slice(0, 7))} – ${this.bulanTahun(r.jadwal_akhir?.slice(0, 7))}`;
+        },
+        tanggalPendek(t) {
+            if (!t) return '–';
+            const [y, m, d] = t.slice(0, 10).split('-');
+            return `${+d} ${BULAN_PENDEK[+m - 1]} ${y}`;
         },
 
         // ---- Manfaat & Dampak
@@ -442,6 +471,11 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
                     { kelompok: 'Rata-rata deviasi (bulan)', label: `${d.ews.waktu.berproyeksi} PSN berproyeksi`, jumlah_psn: d.ews.waktu.rata_deviasi_bulan }];
                 case 'EWS_MUNDUR': return d.ews.mundur.map((r) => ({ psn: r.nama, target_tahun_selesai: r.rencana_tahun, perkiraan_selesai: r.perkiraan ?? '', sumber_perkiraan: r.perkiraan_sumber ?? '', deviasi_bulan: r.deviasi_bulan, status: r.label, level_ews: this.labelEws(r.level) }));
                 case 'EWS_MILESTONE': return d.ews.milestone.per_kode.map((r) => ({ milestone: r.label, jumlah: r.total, selesai: r.selesai, proses: r.proses, terlambat: r.terlambat }));
+                case 'CP_STATUS': return d.cp.kartu.status.map((r) => ({ status: r.label, jumlah_butir: r.jumlah }));
+                case 'CP_DAFTAR': return d.cp.daftar.map((r, i) => ({ peringkat: i + 1, psn: r.psn, kegiatan_critical_path: r.kegiatan, induk_kp_ro: r.induk ?? '', status: this.cp.kartu.status.find((s) => s.kode === r.status)?.label ?? r.status, sumber: r.sumber, jadwal_mulai: r.jadwal_mulai ?? '', jadwal_akhir: r.jadwal_akhir ?? '', bulan_terjadwal_sd_cutoff: r.bulan_rencana ?? '', bulan_terealisasi_sd_cutoff: r.bulan_realisasi ?? '', deviasi_bulan: r.deviasi_bulan ?? '', rencana_persen: r.target_persen ?? '', realisasi_persen: r.realisasi_persen ?? '', deviasi_pp: r.deviasi_pp ?? '', isu_terbuka: r.isu }));
+                case 'CP_PSN': return d.cp.psn.map((r, i) => ({ peringkat: i + 1, psn: r.nama, butir_critical_path: r.total, terlambat: r.terlambat, berisiko: r.berisiko, selesai: r.selesai, isu_terbuka: r.isu }));
+                case 'CP_KLASTER': return d.cp.klaster.map((r) => ({ klaster: r.label, jumlah_butir: r.jumlah, ...Object.fromEntries(d.cp.kartu.status.map((s) => [s.label, r[s.kode]])) }));
+                case 'CP_ISU': return d.cp.isu.map((r) => ({ psn: r.psn, kegiatan_critical_path: r.kegiatan, isu: r.uraian, kebutuhan_dukungan: r.dukungan ?? '', pic: r.pic ?? '', tenggat: r.tenggat ?? '', lewat_tenggat: r.lewat ? 'Ya' : 'Tidak', status: r.status }));
                 case 'MD_KPI': return this.kartuMf.map((k) => ({ indikator: k.judul, nilai: k.nilai, keterangan: k.keterangan }));
                 case 'MD_KATEGORI': return d.manfaat.kategori.map((r) => ({ tahun: d.manfaat.tahun, kategori: r.label, indikator: r.indikator, indikator_berdata: r.berdata, jumlah_psn: r.psn, capaian_persen: r.capaian }));
                 case 'MD_SEBARAN': return d.manfaat.sebaran.map((r) => ({ tahun: d.manfaat.tahun, kelompok: r.label, jumlah_psn: r.jumlah }));

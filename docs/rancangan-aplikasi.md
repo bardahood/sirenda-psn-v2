@@ -454,7 +454,7 @@ Dump HeidiSQL (MariaDB 10.11) dimuat ke basis data terpisah `sirendapsn_bappenas
 
 **Perubahan struktur dan temuan pada dump 28 Okt:**
 
-1. **`psn_kegiatan_cp` berganti format**: kolom per tahun 2026–2029 diganti `tahun`, `bulan_mulai/akhir`, dan tanda jadwal 0/1 `target_1..12`/`realisasi_1..11`. ETL kini membaca kedua format. Tanda jadwal bukan persentase progres, jadi dicatat di `kegiatan.keterangan` (Q-25). Saat ini tabel hanya berisi 1 baris uji ("test").
+1. **`psn_kegiatan_cp` berganti format**: kolom per tahun 2026–2029 diganti `tahun`, `bulan_mulai/akhir`, dan tanda jadwal 0/1 `target_1..12`/`realisasi_1..11`. ETL kini membaca kedua format. Tanda jadwal bukan persentase progres. Sejak 21 Des 2026 disimpan memanjang di `kegiatan_jadwal` dan menjadi dasar status critical path di Dashboard → Critical Path (`docs/critical-path-dashboard.md`); ringkasan tetap di `kegiatan.keterangan` (Q-25). Saat ini tabel hanya berisi 1 baris uji ("test").
 2. **Seluruh realisasi bulanan (`psn_kegiatan_detil`) bertahun 2029.** Baris ini dibuat pada Sep–Okt 2026 dan terisi sampai bulan berjalan, sehingga dibaca sebagai 2026 lewat `config('psn_dashboard.legacy.koreksi_tahun_kegiatan_detil')`. Setiap baris yang dikoreksi dicatat di laporan ETL (Q-26). Tanpa koreksi ini, hanya 1 PSN yang memiliki progres pada cut-off 2026.
 3. **Kode sumber dana baru `F` (Danantara, 6 PSN)** dipetakan ke skema Lainnya, setara BUMN (Q-03, Q-27).
 4. Tabel baru `psn_status`/`psn_status_log` masih kosong dan belum dipetakan.
@@ -482,7 +482,7 @@ Dump HeidiSQL (MariaDB 10.11) dimuat ke basis data terpisah `sirendapsn_bappenas
 | Q-16 | 90 risiko lama hanya berlabel level (tanpa skala 1–5) | Tidak dikonversi otomatis; tidak tampil di matriks 5×5 harapan; matriks aktual terisi setelah dinilai melalui Pengisian |
 | Q-17 – Q-23 | Integrasi PSI: format klaster/jenis instansi, akses berkas, push vs pull, hasil sementara, penentu direktorat pengampu | Lihat `docs/integrasi-psi.md` §8 |
 | Q-24 | Hierarki unit pengampu → kementerian/lembaga (`ref_unit_kerja.induk_id`) | Diturunkan dari nama unit + aturan di config (§8.9); sebaiknya dikurasi di master data |
-| Q-25 | Arti tanda jadwal bulanan `psn_kegiatan_cp` (format baru Okt 2026) dan cara memakainya untuk progres critical path | Disimpan sebagai keterangan, belum memengaruhi progres |
+| Q-25 | Arti tanda jadwal bulanan `psn_kegiatan_cp` (format baru Okt 2026) dan cara memakainya untuk progres critical path | Dibaca: target_n = bulan terjadwal, realisasi_n = bulan terealisasi; status jadwal (deviasi bulan) di `snapshot_critical_path`. Menunggu konfirmasi PEKS3 |
 | Q-26 | Tahun 2029 pada seluruh `psn_kegiatan_detil` lama: kekeliruan aplikasi lama atau memang 2029? | Dibaca sebagai 2026 (config `legacy.koreksi_tahun_kegiatan_detil`); konfirmasi ke pengelola aplikasi lama |
 | Q-27 | Skema dana untuk kode `F` Danantara | Lainnya |
 | Q-28 – Q-32 | Integrasi SIF: tahun RKP, `field_notes`, kunci publik server vs client, host & API key, rotasi kunci privat | Lihat `docs/integrasi-psi.md` §7 |

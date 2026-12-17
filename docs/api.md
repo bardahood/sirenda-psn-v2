@@ -31,6 +31,7 @@ Berlaku untuk semua endpoint dashboard, portofolio, kualitas data, dan peta. Nil
 | `GET /dashboard/progres` | `ringkasan.lihat` | sda | P2, P3, P4, `DP` (PSN Direktif Presiden: total, on track) + jumlah per status progres |
 | `GET /dashboard/tren` | `ringkasan.lihat` | sda | P5 Januari–Desember |
 | `GET /dashboard/ro-kritis?limit=10` | `ringkasan.lihat` | sda | KP/RO critical path Berisiko/Terlambat |
+| `GET /dashboard/critical-path` | `ringkasan.lihat` | sda | Tab Critical Path: kartu status, butir perlu penanganan, PSN, klaster, isu penghambat (`docs/critical-path-dashboard.md`) |
 | `GET /dashboard/tahapan` | `ringkasan.lihat` | sda | Jumlah PSN per tahap |
 | `GET /dashboard/status-data` | `ringkasan.lihat` | sda | Tanggal cut-off, kelengkapan, belum terverifikasi |
 | `GET /dashboard/trisula` | `ringkasan.lihat` | sda | P8 (placeholder, metodologi belum ditetapkan) |

@@ -381,12 +381,29 @@
 | `sumber_dana_id` | bigint(20) unsigned | ya | → `ref_sumber_dana.id` |  |
 | `status_teks` | varchar(100) | ya |  | isian bebas lama, mis. "99,7 %" / "Selesai" |
 | `keterangan` | text | ya |  |  |
+| `jadwal_mulai` | date | ya |  | Bulan mulai jadwal critical path (tanggal 1) |
+| `jadwal_akhir` | date | ya |  | Bulan akhir jadwal critical path (tanggal 1) |
 | `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `created_at` | timestamp | ya |  |  |
 | `updated_at` | timestamp | ya |  |  |
 | `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `deleted_at` | timestamp | ya |  |  |
+
+## `kegiatan_jadwal`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `kegiatan_id` | bigint(20) unsigned |  | → `kegiatan.id` |  |
+| `tahun` | smallint(5) unsigned |  |  |  |
+| `bulan` | tinyint(3) unsigned |  |  | 1-12 |
+| `is_rencana` | tinyint(1) |  |  | Bulan dijadwalkan (tanda target_n = 1) |
+| `is_realisasi` | tinyint(1) |  |  | Bulan terealisasi (tanda realisasi_n = 1) |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
 
 ## `kegiatan_target`
 
@@ -1312,6 +1329,28 @@
 |---|---|---|---|---|
 | `permission_id` | bigint(20) unsigned |  | → `permissions.id` |  |
 | `role_id` | bigint(20) unsigned |  | → `roles.id` |  |
+
+## `snapshot_critical_path`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `periode_cutoff_id` | bigint(20) unsigned |  | → `periode_cutoff.id` |  |
+| `kegiatan_id` | bigint(20) unsigned |  | → `kegiatan.id` |  |
+| `psn_id` | bigint(20) unsigned |  | → `psn.id` |  |
+| `induk_kegiatan_id` | bigint(20) unsigned | ya |  | KP/RO induk (kegiatan.parent_id) |
+| `sumber` | varchar(10) |  |  | JADWAL\|PROGRES\|TANPA |
+| `jadwal_mulai` | date | ya |  |  |
+| `jadwal_akhir` | date | ya |  |  |
+| `bulan_total` | smallint(5) unsigned | ya |  | Jumlah bulan terjadwal |
+| `bulan_rencana` | smallint(5) unsigned | ya |  | Bulan terjadwal s.d. cut-off |
+| `bulan_realisasi` | smallint(5) unsigned | ya |  | Bulan terealisasi s.d. cut-off |
+| `deviasi_bulan` | smallint(6) | ya |  | bulan_realisasi - bulan_rencana (negatif = tertinggal) |
+| `target_persen` | decimal(7,2) | ya |  |  |
+| `realisasi_persen` | decimal(7,2) | ya |  |  |
+| `deviasi_pp` | decimal(7,2) | ya |  |  |
+| `status` | varchar(15) |  |  | CP_TERLAMBAT\|CP_BERISIKO\|CP_SESUAI\|CP_SELESAI\|CP_BELUM\|CP_TANPA |
+| `created_at` | timestamp |  |  |  |
 
 ## `snapshot_kegiatan`
 

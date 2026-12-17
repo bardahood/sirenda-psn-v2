@@ -50,6 +50,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::view('/dashboard/pelaksanaan', 'dashboard.index')->middleware('can:ringkasan.lihat')->name('dashboard.pelaksanaan');
     Route::view('/dashboard/peringatan', 'dashboard.peringatan')->middleware('can:ringkasan.lihat')->name('dashboard.peringatan');
     Route::view('/dashboard/manfaat', 'dashboard.manfaat')->middleware('can:ringkasan.lihat')->name('dashboard.manfaat');
+    Route::view('/dashboard/critical-path', 'dashboard.critical-path')->middleware('can:ringkasan.lihat')->name('dashboard.critical-path');
     Route::get('/proyek', [ProyekController::class, 'index'])->middleware('can:portofolio.lihat')->name('proyek.index');
     Route::get('/proyek/{psn}', [ProyekController::class, 'show'])->middleware('can:detail.lihat')->whereNumber('psn')->name('proyek.show');
     // Dampak ekonomi/sosial & sampling penilaian manfaat per PSN per tahun (docs/manfaat-dampak.md).
@@ -237,6 +238,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
             Route::get('/pelaksanaan', 'pelaksanaan')->name('pelaksanaan');
             Route::get('/manfaat', 'manfaat')->name('manfaat');
             Route::get('/ews', 'ews')->name('ews');
+            Route::get('/critical-path', 'criticalPath')->name('critical-path');
         });
     });
 });

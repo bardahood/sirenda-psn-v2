@@ -13,7 +13,7 @@ export default {
         './app/Support/**/*.php',
     ],
     // Kelas status dibentuk dinamis ('badge-' + kode) sehingga harus di-safelist.
-    safelist: [{ pattern: /^(badge|titik)-(ON_TRACK|BERISIKO|TERLAMBAT|TANPA_DATA|HIJAU|KUNING|ORANYE|MERAH|BELUM|DRAFT|DIAJUKAN|DIVERIFIKASI|DIKEMBALIKAN|ALUR_[A-Z]+|EV_[A-Z_]+|REK_[A-Z_]+|GAP_[A-Z]+|JKP_[A-Z]+)$/ }],
+    safelist: [{ pattern: /^(badge|titik)-(ON_TRACK|BERISIKO|TERLAMBAT|TANPA_DATA|HIJAU|KUNING|ORANYE|MERAH|BELUM|DRAFT|DIAJUKAN|DIVERIFIKASI|DIKEMBALIKAN|ALUR_[A-Z]+|EV_[A-Z_]+|REK_[A-Z_]+|GAP_[A-Z]+|JKP_[A-Z]+|CP_[A-Z]+)$/ }],
     theme: {
         extend: {
             // Mode satu layar dashboard: lebar >= 1280 px dan tinggi >= 720 px.

@@ -136,6 +136,16 @@ Tahun data = tahun terbaru ≤ tahun cut-off yang sudah memiliki realisasi manfa
 - Sub-kriteria Lokasi (KL1) dan Trisula (KT1) masih berupa butir sementara (Q-10).
 - Penilaian yang gugur di gate boleh ditetapkan FINAL walau sub-kriteria lain belum diisi. Penilaian lain harus lengkap dulu.
 
+## Critical Path Pelaksanaan (Dashboard, tab Critical Path; docs/critical-path-dashboard.md)
+
+| Kode | Indikator | Rumus | Sumber |
+|---|---|---|---|
+| CP_STATUS | Status butir critical path | Jadwal bulanan: deviasi = bulan terealisasi − bulan terjadwal s.d. cut-off; Selesai (semua terealisasi), Belum mulai, Terlambat (≤ −2 bln atau akhir lewat), Berisiko (≤ −1 bln), Sesuai. Tanpa jadwal: status progres KP/RO | `snapshot_critical_path` (`kegiatan_jadwal`, `snapshot_kegiatan`) |
+| CP_DAFTAR | Critical path perlu penanganan | Butir Terlambat lalu Berisiko; deviasi bulan, lalu pp terburuk; nama PSN/kegiatan menaik | `snapshot_critical_path`, `isu` |
+| CP_PSN | PSN dengan critical path bermasalah | PSN dengan ≥ 1 butir Terlambat/Berisiko; urut jumlah Terlambat, Berisiko menurun, nama menaik | `snapshot_critical_path` |
+| CP_KLASTER | Status critical path per klaster | Jumlah butir per status per klaster; jumlah menurun, nama menaik | `snapshot_critical_path` |
+| CP_ISU | Isu penghambat critical path | Isu selain Selesai yang tertaut ke butir critical path; lewat tenggat dulu, tenggat terdekat | `isu` |
+
 ## Jalur Kritis Tahap Perencanaan (menu Perencanaan; docs/jalur-kritis-perencanaan.md)
 
 | Kode | Indikator | Rumus | Sumber |

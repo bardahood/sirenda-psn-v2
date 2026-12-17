@@ -28,11 +28,11 @@ class LegacyImporter
 
     /** Tabel data (bukan referensi) yang dikosongkan oleh --fresh, urutan anak dulu. */
     public const TABEL_DATA = [
-        'snapshot_kelengkapan', 'snapshot_risiko', 'snapshot_kegiatan', 'snapshot_psn', 'pengisian_psn_riwayat', 'pengisian_psn',
+        'snapshot_critical_path', 'snapshot_kelengkapan', 'snapshot_risiko', 'snapshot_kegiatan', 'snapshot_psn', 'pengisian_psn_riwayat', 'pengisian_psn',
         'audit_log', 'login_log', 'penilaian_skor', 'penilaian', 'usulan_lokasi', 'usulan_psn',
         'monev_evaluasi', 'monev_dokumentasi', 'monev_regulasi', 'monev_risiko', 'monev_anggaran', 'monev_capaian', 'monev_kelembagaan', 'monev',
         'isu', 'regulasi_target_tahun', 'regulasi', 'risiko_pemantauan', 'risiko_perlakuan', 'risiko_tahun_perlakuan', 'risiko',
-        'kegiatan_target', 'kegiatan', 'trisula_target', 'trisula', 'penerima_manfaat_target', 'penerima_manfaat', 'indikator_target', 'indikator',
+        'kegiatan_jadwal', 'kegiatan_target', 'kegiatan', 'trisula_target', 'trisula', 'penerima_manfaat_target', 'penerima_manfaat', 'indikator_target', 'indikator',
         'psn_stakeholder', 'psn_dokumen', 'psn_evaluasi_status', 'psn_fasilitas', 'psn_dukungan', 'psn_target_tahunan', 'psn_profil_item',
         'psn_sdgs', 'psn_sumber_dana', 'psn_lokasi', 'psn_unit_pengampu', 'psn_kelembagaan', 'psn',
     ];
@@ -575,11 +575,10 @@ class LegacyImporter
                 $this->peringatan('kegiatan_cp', "cp#{$r->id}: induk psn_kegiatan#{$r->kegiatan_id} tidak ditemukan");
             }
             // Sejak Okt 2026 tabel lama memakai jadwal bulanan (tahun, bulan_mulai/akhir, target_1..12 & realisasi_1..11
-            // bertanda 0/1) menggantikan kolom per tahun. Tanda jadwal bukan persentase progres: dicatat di keterangan.
+            // bertanda 0/1) menggantikan kolom per tahun. Tanda jadwal bukan persentase progres: disimpan memanjang di
+            // kegiatan_jadwal (dasar status critical path di dashboard) dan ringkasannya di keterangan.
             $jadwal = property_exists($r, 'bulan_mulai') ? $this->jadwalCp($r) : null;
-            if ($jadwal) {
-                $this->peringatan('kegiatan_cp', "cp#{$r->id}: format jadwal bulanan; tanda bulan disimpan di keterangan, bukan sebagai progres");
-            }
+            [$mulai, $akhir] = property_exists($r, 'bulan_mulai') ? $this->batasJadwalCp($r) : [null, null];
             $id = DB::table('kegiatan')->insertGetId([
                 'legacy_ref' => "psn_kegiatan_cp:{$r->id}", 'psn_id' => $psn, 'parent_id' => $parent,
                 'nama' => $this->teks($r->kegiatan) ?? '(critical path tanpa nama)', 'lokasi' => $this->teks($r->lokasi ?? null),
@@ -587,9 +586,13 @@ class LegacyImporter
                 'is_critical_path' => true, 'sumber_dana_id' => $this->kode('ref_sumber_dana', $r->pendanaan ?? null),
                 'status_teks' => $this->potong($r->status ?? null, 100),
                 'keterangan' => implode("\n", array_filter([$this->teks($r->keterangan), $jadwal])) ?: null,
+                'jadwal_mulai' => $mulai, 'jadwal_akhir' => $akhir,
             ] + $this->jejak($r));
             $this->peta['kegiatan_cp'][$r->id] = $id;
             $this->hitung('kegiatan');
+            if (property_exists($r, 'bulan_mulai')) {
+                $this->bulanJadwalCp($id, $r);
+            }
             $this->targetKegiatanTahunan($id, $r);
         }
 
@@ -966,6 +969,57 @@ class LegacyImporter
 
         return sprintf('Jadwal %s: %s s.d. %s; rencana bulan %s; terealisasi bulan %s',
             $r->tahun ?: '?', $r->bulan_mulai ?: '?', $r->bulan_akhir ?: '?', $rencana ?: '-', $realisasi ?: '-');
+    }
+
+    /**
+     * Bulan mulai & akhir jadwal critical path sebagai tanggal 1. Menerima "YYYY-MM", "YYYY-MM-DD", atau nomor bulan
+     * (digabung dengan kolom tahun). Nilai tidak terbaca dicatat sebagai peringatan.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    protected function batasJadwalCp(object $r): array
+    {
+        $baca = function ($v) use ($r): ?string {
+            $v = trim((string) $v);
+            if ($v === '' || $v === '0') {
+                return null;
+            }
+            if (preg_match('/^(\d{4})-(\d{1,2})/', $v, $m) && (int) $m[2] >= 1 && (int) $m[2] <= 12) {
+                return sprintf('%04d-%02d-01', $m[1], $m[2]);
+            }
+            if (ctype_digit($v) && (int) $v >= 1 && (int) $v <= 12 && ($th = $this->tahun($r->tahun ?? null))) {
+                return sprintf('%04d-%02d-01', $th, $v);
+            }
+            $this->peringatan('kegiatan_cp', "cp#{$r->id}: bulan jadwal '{$v}' tidak terbaca");
+
+            return null;
+        };
+
+        return [$baca($r->bulan_mulai ?? null), $baca($r->bulan_akhir ?? null)];
+    }
+
+    /** Tanda jadwal bulanan (target_n / realisasi_n = 1) -> kegiatan_jadwal, satu baris per bulan bertanda. */
+    protected function bulanJadwalCp(int $kegiatanId, object $r): void
+    {
+        $th = $this->tahun($r->tahun ?? null);
+        $baris = [];
+        foreach (range(1, 12) as $m) {
+            $rencana = (int) ($r->{"target_{$m}"} ?? 0) === 1;
+            $realisasi = (int) ($r->{"realisasi_{$m}"} ?? 0) === 1;
+            if ($rencana || $realisasi) {
+                $baris[] = ['kegiatan_id' => $kegiatanId, 'tahun' => $th, 'bulan' => $m, 'is_rencana' => $rencana, 'is_realisasi' => $realisasi]
+                    + $this->jejak($r, false);
+            }
+        }
+        if ($baris && ! $th) {
+            $this->peringatan('kegiatan_cp', "cp#{$r->id}: tanda jadwal tanpa tahun, tidak disimpan");
+
+            return;
+        }
+        if ($baris) {
+            DB::table('kegiatan_jadwal')->insert($baris);
+            $this->hitung('kegiatan_jadwal', count($baris));
+        }
     }
 
     // ------------------------------------------------------------------ bantu: peta & referensi

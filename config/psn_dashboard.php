@@ -553,6 +553,7 @@ return [
             'dokumen-lapangan' => ['judul' => 'Bukti Dokumen & Monitoring Lapangan', 'berkas' => 'docs/dokumen-monitoring-lapangan.md', 'ringkas' => 'Unggah bukti berjenis dan alur kunjungan lapangan → temuan → isu.', 'izin' => null],
             'kabupaten-kota' => ['judul' => 'Tingkat Kabupaten/Kota', 'berkas' => 'docs/kabupaten-kota.md', 'ringkas' => 'Titik lokasi proyek, peta titik, daftar kab/kota, dan kolom wilayah di matriks.', 'izin' => null],
             'gap-analisis' => ['judul' => 'Gap Analisis & Capaian Trisula', 'berkas' => 'docs/gap-analisis.md', 'ringkas' => 'Rasio target–realisasi RO, anggaran, dan indikator Trisula per PSN; isian analisis gap.', 'izin' => null],
+            'critical-path-dashboard' => ['judul' => 'Critical Path di Dashboard', 'berkas' => 'docs/critical-path-dashboard.md', 'ringkas' => 'Status critical path pelaksanaan per cut-off dari SIRENDA: jadwal bulanan, progres, dan isu penghambat.', 'izin' => null],
             'jalur-kritis-perencanaan' => ['judul' => 'Jalur Kritis Tahap Perencanaan', 'berkas' => 'docs/jalur-kritis-perencanaan.md', 'ringkas' => 'Tonggak kesiapan pra-konstruksi per usulan, prakiraan mulai, dan uji KU3.', 'izin' => null],
             'debottlenecking' => ['judul' => 'Debottlenecking Isu', 'berkas' => 'docs/debottlenecking.md', 'ringkas' => 'Alur analisis isu dan aksi tindak lanjut.', 'izin' => null],
             'panduan-administrator' => ['judul' => 'Panduan Administrator', 'berkas' => 'docs/panduan-administrator.md', 'ringkas' => 'Pengguna & peran, cut-off, integrasi, cadangan, pembaruan, dan penanganan masalah.', 'izin' => 'pengaturan.kelola'],
@@ -799,6 +800,22 @@ return [
         ],
         // Kategori Pertumbuhan Ekonomi tanpa kata kunci CAPEX/OPEX dimasukkan ke kolom ini (null = tidak dihitung).
         'trisula_bawaan_ekonomi' => 'CAPEX',
+    ],
+    // Critical path pelaksanaan (Dashboard > tab Critical Path; notulensi serah terima butir 8; docs/critical-path-dashboard.md).
+    // Butir critical path = kegiatan.is_critical_path (KP/RO "kunci" SIRENDA dan turunan psn_kegiatan_cp). Status per cut-off
+    // disimpan di snapshot_critical_path: dari jadwal bulanan bila ada, selain itu dari status progres snapshot_kegiatan.
+    'critical_path' => [
+        'status' => [
+            'CP_TERLAMBAT' => 'Terlambat', 'CP_BERISIKO' => 'Berisiko', 'CP_SESUAI' => 'Sesuai jadwal',
+            'CP_SELESAI' => 'Selesai', 'CP_BELUM' => 'Belum mulai', 'CP_TANPA' => 'Tanpa data',
+        ],
+        // Jadwal bulanan: deviasi = bulan terealisasi - bulan terjadwal s.d. cut-off.
+        'terlambat_bulan' => 2,          // deviasi <= -n bulan, atau bulan akhir lewat dan belum seluruhnya terealisasi => Terlambat
+        'berisiko_bulan' => 1,           // deviasi <= -n bulan => Berisiko
+        'daftar_top_n' => 15,            // butir pada panel "Critical Path Perlu Penanganan"
+        'psn_top_n' => 10,               // PSN pada panel "PSN dengan Critical Path Bermasalah"
+        'klaster_top_n' => 8,
+        'isu_top_n' => 12,
     ],
     // Jalur Kritis Tahap Perencanaan (menu Perencanaan, tab "Jalur Kritis"; docs/jalur-kritis-perencanaan.md).
     // Notulensi serah terima butir 10: jalur kritis ditarik sejak perencanaan (tonggak kesiapan pra-konstruksi /

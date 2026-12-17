@@ -56,6 +56,7 @@ Dashboard → Data → Ringkasan → Laporan → Keputusan → Tindak lanjut
 |---|---|
 | Mingguan | **Risiko & Isu**: tinjau isu terbuka dan aksi lewat target. Buka isu untuk melengkapi alur debottlenecking (akar masalah → dampak → rekomendasi → PIC → target → status → penyelesaian) |
 | Mingguan | **Lapangan**: pastikan temuan kunjungan sudah dijadikan isu |
+| Bulanan | **Dashboard → Critical Path**: tinjau butir critical path Terlambat/Berisiko dan isu penghambatnya; minta K/L memperbarui jadwal di SIRENDA |
 | Bulanan (H+11 s.d. H+13) | **Kualitas Data** dan **Peringatan Dini**: susun daftar tindak lanjut kualitas data (SOP Pemutakhiran §5.3) |
 | Bulanan (H+15) | **Laporan**: unduh Laporan Presiden; **Portofolio → Matriks**: ekspor Excel matriks Daftar PSN |
 | Sesuai jadwal | **Perencanaan**: ambil usulan dari PSI, susun **Jalur Kritis** (tonggak kesiapan & uji KU3), nilai, jadwalkan pleno, tetapkan dan kirim rekomendasi |

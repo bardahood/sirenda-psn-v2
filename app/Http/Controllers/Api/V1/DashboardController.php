@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\PeriodeCutoff;
+use App\Services\CriticalPathDashboardService;
 use App\Services\DashboardService;
 use App\Services\EwsService;
 use App\Services\IkhtisarPortofolioService;
@@ -105,6 +106,12 @@ class DashboardController extends Controller
     public function ews(Request $r, EwsService $ews): JsonResponse
     {
         return $this->jawab($r, fn ($c, $f) => $ews->ringkasan($c, $f));
+    }
+
+    /** GET /api/v1/dashboard/critical-path -- status critical path pelaksanaan & isu penghambat (butir 8 notulensi). */
+    public function criticalPath(Request $r, CriticalPathDashboardService $cp): JsonResponse
+    {
+        return $this->jawab($r, fn ($c, $f) => $cp->ringkasan($c, $f));
     }
 
     public function aktivitas(Request $r): JsonResponse

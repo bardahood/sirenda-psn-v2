@@ -99,6 +99,9 @@ class ProyekService
     {
         $snap = $c ? DB::table('snapshot_kegiatan')->where('periode_cutoff_id', $c->id)->where('psn_id', $psn->id)->get()->keyBy('kegiatan_id') : collect();
         $semua = Kegiatan::where('psn_id', $psn->id)->with('jenis')->orderBy('id')->get();
+        $cp = $c ? DB::table('snapshot_critical_path')->where('periode_cutoff_id', $c->id)->where('psn_id', $psn->id)->get()->keyBy('kegiatan_id') : collect();
+        $jadwal = DB::table('kegiatan_jadwal')->whereIn('kegiatan_id', $semua->where('is_critical_path', true)->pluck('id'))
+            ->orderBy('tahun')->orderBy('bulan')->get()->groupBy('kegiatan_id');
 
         $bentuk = fn (Kegiatan $k) => [
             'id' => $k->id,
@@ -111,6 +114,13 @@ class ProyekService
             'status_teks' => $k->status_teks,
             'status_progres' => $snap[$k->id]->status_progres ?? null,
             'deviasi_pp' => isset($snap[$k->id]) && $snap[$k->id]->deviasi_pp !== null ? (float) $snap[$k->id]->deviasi_pp : null,
+            // Critical path: status cut-off (snapshot_critical_path) dan jadwal bulanan SIRENDA (kegiatan_jadwal).
+            'cp_status' => $cp[$k->id]->status ?? null,
+            'cp_deviasi_bulan' => isset($cp[$k->id]) && $cp[$k->id]->deviasi_bulan !== null ? (int) $cp[$k->id]->deviasi_bulan : null,
+            'jadwal_mulai' => $k->jadwal_mulai?->format('Y-m'),
+            'jadwal_akhir' => $k->jadwal_akhir?->format('Y-m'),
+            'jadwal' => ($jadwal[$k->id] ?? collect())->map(fn ($j) => ['tahun' => (int) $j->tahun, 'bulan' => (int) $j->bulan,
+                'rencana' => (bool) $j->is_rencana, 'realisasi' => (bool) $j->is_realisasi])->values()->all(),
         ];
 
         return $semua->whereNull('parent_id')->map(fn ($k) => $bentuk($k) + [
