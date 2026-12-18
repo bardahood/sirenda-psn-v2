@@ -223,7 +223,7 @@ Tes otomatis memakai server SIF tiruan yang benar-benar mendekripsi dan mengenkr
 | Q-29 | Daftar `field_key` untuk `field_notes` dan apakah PMO perlu mengisi `attachment_reviews` (id lampiran SIF) | Terjawab ERD 18 Des 2026: `field_notes` memakai path isian detail; `attachment_reviews` memakai `attachments[].id`. Keduanya dikirim |
 | Q-33 | Label kode `profil_psn.sumber_pembiayaan` dan satuan `durasi` jalur kritis | Kode ditampilkan apa adanya; `durasi` dibaca dalam bulan |
 | Q-30 | Kunci untuk membungkus kunci sesi: dokumen Portal menyebut kunci publik **server**, dokumen Integrasi menyebut kunci publik **client** | Memakai kunci publik client (`konsultan-psn-public.pem`) sesuai dokumen Integrasi v1.3; cukup ganti berkas `SIF_KUNCI_PUBLIK` bila ternyata kunci server |
-| Q-31 | `X-API-Key` dan alamat host SIF (uji coba & produksi) | Belum diterima; integrasi siap begitu keduanya diisi di `.env` |
+| Q-31 | `X-API-Key` dan alamat host SIF (uji coba & produksi) | Terjawab: ERD 18 Des 2026 memakai host dan API key yang sama dengan sebelumnya; `.env` tidak perlu diubah |
 | Q-32 | Kunci privat client ikut dikirim melalui kanal biasa, padahal dokumen Portal §7 melarangnya | Kunci privat tidak dipakai SIRENDA; sebaiknya Dit. PSI membuat pasangan kunci baru untuk produksi |
 
 ## Lampiran A. API masuk SIRENDA (opsional, tidak dipakai SIF)
