@@ -169,7 +169,7 @@
                             <div id="b3" class="scroll-mt-24">
                                 <span class="label block" x-text="jenis === 'NON_FISIK' ? 'B3.b Milestone persiapan program (wajib bila tahap Penyiapan/Transaksi; minimal 1)' : 'B3.a Milestone pra konstruksi (wajib bila tahap Penyiapan/Transaksi; minimal 1)'"></span>
                                 @if (($bekalMs ?? collect())->isNotEmpty())
-                                    <p class="mt-1 rounded-md bg-sky-50 p-2 text-label text-sky-900" role="status">Isian awal B3 diambil dari <b>jalur kritis tahap perencanaan</b> usulan PSN ini ({{ $bekalMs->count() }} tonggak). Periksa dan simpan untuk menetapkannya.</p>
+                                    <p class="mt-1 rounded-md bg-sky-50 p-2 text-label text-sky-900" role="status">Isian awal B3 diambil dari <b>jalur kritis tahap perencanaan</b> usulan PSN ini ({{ $bekalMs->count() }} titik). Periksa dan simpan untuk menetapkannya.</p>
                                 @endif
                                 @php($baris = 0)
                                 @foreach ($cfg['milestone'] as $jenisMs => $daftarMs)

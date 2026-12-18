@@ -20,6 +20,20 @@
 | `sumber` | varchar(20) |  |  | APLIKASI\|IMPOR_LEGACY |
 | `created_at` | timestamp | ya |  | null = riwayat sistem lama tanpa stempel waktu |
 
+## `cp_sif_realisasi`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `usulan_id` | bigint(20) unsigned |  | → `usulan_psn.id` |  |
+| `kode` | varchar(30) |  |  | usulan_jalur_kritis.kode (id kegiatan jalur kritis di SIF) |
+| `tahun` | smallint(5) unsigned |  |  |  |
+| `bulan` | tinyint(3) unsigned |  |  | 1-12 |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+
 ## `dampak_psn`
 
 | Kolom | Tipe | Null | Relasi | Keterangan |
@@ -378,6 +392,7 @@
 | `target_akhir_1` | decimal(24,4) | ya |  |  |
 | `target_akhir_2` | decimal(24,4) | ya |  |  |
 | `is_critical_path` | tinyint(1) |  |  |  |
+| `sumber_cp` | varchar(10) | ya |  | asal butir critical path: SIRENDA\|SIF |
 | `sumber_dana_id` | bigint(20) unsigned | ya | → `ref_sumber_dana.id` |  |
 | `status_teks` | varchar(100) | ya |  | isian bebas lama, mis. "99,7 %" / "Selesai" |
 | `keterangan` | text | ya |  |  |
@@ -1511,18 +1526,33 @@
 | `created_at` | timestamp | ya |  |  |
 | `updated_at` | timestamp | ya |  |  |
 
+## `usulan_catatan_isian`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `usulan_id` | bigint(20) unsigned |  | → `usulan_psn.id` |  |
+| `path` | varchar(150) |  |  | path field SIF (field_notes key) |
+| `catatan` | text |  |  | maks. 5.000 karakter |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+
 ## `usulan_dokumen`
 
 | Kolom | Tipe | Null | Relasi | Keterangan |
 |---|---|---|---|---|
 | `id` | bigint(20) unsigned |  | PK |  |
 | `usulan_id` | bigint(20) unsigned |  | → `usulan_psn.id` |  |
+| `sif_lampiran_id` | bigint(20) unsigned | ya |  | usulan_psn_attachments.id di SIF |
 | `jenis` | varchar(30) |  |  | PDF_USULAN\|SURAT_PENGUSULAN\|LAMPIRAN |
 | `judul` | varchar(255) | ya |  |  |
 | `nama_berkas` | varchar(255) | ya |  |  |
 | `url` | varchar(1000) | ya |  | lokasi berkas di PSI |
 | `ukuran` | bigint(20) unsigned | ya |  |  |
 | `sha256` | varchar(64) | ya |  |  |
+| `review_status_sif` | varchar(20) | ya |  | review_status lampiran di SIF: pending\|sesuai\|perlu_perbaikan |
 | `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `created_at` | timestamp | ya |  |  |
@@ -1538,6 +1568,9 @@
 | `kode` | varchar(30) |  |  | ID langkah dari PSI |
 | `kegiatan` | text |  |  |  |
 | `target_selesai` | varchar(100) | ya |  | teks bebas PSI, mis. "Jul–Ags 2025" |
+| `durasi_bulan` | decimal(6,1) | ya |  | jalur_kritis[].durasi SIF (bulan) |
+| `strategi` | text | ya |  | jalur_kritis[].strategi SIF |
+| `kanvas` | longtext | ya |  | posisi diagram SIF {x,y,w,h} |
 | `sebelumnya` | longtext | ya |  | kode langkah pendahulu |
 | `is_jalur_kritis` | tinyint(1) |  |  |  |
 | `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
@@ -1615,6 +1648,8 @@
 | `surat_id` | bigint(20) unsigned | ya | → `usulan_surat.id` |  |
 | `versi` | int(10) unsigned |  |  | versi isian PSI terakhir yang diterima |
 | `status_psi` | varchar(20) |  |  | DIAJUKAN\|DIREVISI\|DITARIK (status di aplikasi PSI) |
+| `status_sif` | varchar(20) | ya |  | usulan_psns.status di SIF: submitted\|under_review\|pmo_assessed\|revision_needed\|approved\|rejected |
+| `sudah_dinilai_sif` | tinyint(1) | ya |  | sudah_dinilai pada daftar SIF (GET /) |
 | `diajukan_at` | timestamp | ya |  | waktu pengajuan di PSI |
 | `diterima_at` | timestamp | ya |  | pertama kali diterima SIRENDA |
 | `diperbarui_at` | timestamp | ya |  | versi terakhir diterima SIRENDA |
@@ -1625,12 +1660,16 @@
 | `klaster_teks` | varchar(255) | ya |  | klaster sebagaimana dikirim PSI |
 | `jenis_psn` | varchar(100) | ya |  |  |
 | `kontak` | longtext | ya |  |  |
+| `profil_psn` | longtext | ya |  | profil_psn SIF: pemrakarsa, penanggung_jawab, sumber_pembiayaan, nilai_investasi_miliar, provinsi[] |
+| `infomemo` | longtext | ya |  | data_umum.infomemo SIF (profil proyek) |
 | `tujuan` | text | ya |  |  |
 | `sasaran` | text | ya |  |  |
 | `lingkup_pekerjaan_html` | longtext | ya |  |  |
 | `rincian_lain` | longtext | ya |  | [{judul, isi_html}] bagian rincian lain dari PSI |
 | `penjelasan_jalur_kritis_html` | longtext | ya |  |  |
 | `diagram_jalur_kritis_url` | varchar(1000) | ya |  |  |
+| `diagram_jalur_kritis` | longtext | ya |  | kesiapan.jalur_kritis_anotasi[] (kanvas SIF) |
+| `struktur_kelembagaan` | longtext | ya |  | kesiapan.struktur_kelembagaan {pihak[], relasi[]} (kanvas SIF) |
 | `kesiapan_lain` | longtext | ya |  | [{judul, isi_html}] |
 | `peringatan_impor` | longtext | ya |  | nilai yang tidak dapat dipetakan ke referensi SIRENDA |
 | `payload_terakhir` | longtext | ya |  | payload mentah terakhir (audit) |
@@ -1710,6 +1749,20 @@
 | `updated_at` | timestamp | ya |  |  |
 | `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `deleted_at` | timestamp | ya |  |  |
+
+## `usulan_tinjauan_lampiran`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `usulan_id` | bigint(20) unsigned |  | → `usulan_psn.id` |  |
+| `sif_lampiran_id` | bigint(20) unsigned |  |  | usulan_psn_attachments.id di SIF |
+| `review_status` | varchar(20) |  |  | pending\|sesuai\|perlu_perbaikan (attachment_reviews[].review_status) |
+| `review_note` | text | ya |  | maks. 5.000 karakter |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
 
 ## `usulan_tonggak_kritis`
 

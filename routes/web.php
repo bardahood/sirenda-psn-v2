@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\ReferensiController;
 use App\Http\Controllers\Api\V1\RisikoController;
 use App\Http\Controllers\Api\V1\UsulanController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\CriticalPathSifController;
 use App\Http\Controllers\DampakPsnController;
 use App\Http\Controllers\DokumenPsnController;
 use App\Http\Controllers\EvaluasiStatusController;
@@ -31,6 +32,7 @@ use App\Http\Controllers\PlenoController;
 use App\Http\Controllers\ProyekController;
 use App\Http\Controllers\PsnTitikController;
 use App\Http\Controllers\RekomendasiController;
+use App\Http\Controllers\TinjauanSifController;
 use App\Support\MenuAplikasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -63,6 +65,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::put('/proyek/{psn}/titik/{titik}', [PsnTitikController::class, 'simpan'])->middleware('can:detail.lihat')->whereNumber(['psn', 'titik'])->name('proyek.titik.update');
     Route::delete('/proyek/{psn}/titik/{titik}', [PsnTitikController::class, 'hapus'])->middleware('can:detail.lihat')->whereNumber(['psn', 'titik'])->name('proyek.titik.destroy');
     Route::get('/dokumen/{dokumen}', [DokumenPsnController::class, 'unduh'])->middleware('can:detail.lihat')->whereNumber('dokumen')->name('dokumen.unduh');
+    Route::put('/proyek/{psn}/cp-sif/{kegiatan}', [CriticalPathSifController::class, 'realisasi'])->middleware('can:detail.input')->whereNumber(['psn', 'kegiatan'])->name('proyek.cp-sif.realisasi');
     Route::get('/proyek/{psn}/form-pengendalian', [FormPengendalianController::class, 'show'])->middleware('can:detail.lihat')->whereNumber('psn')->name('proyek.form-pengendalian');
     // Evaluasi keberlanjutan status PSN (docs/evaluasi-status-psn.md).
     Route::get('/evaluasi-status', [EvaluasiStatusController::class, 'index'])->middleware('can:evaluasi.lihat')->name('evaluasi.index');
@@ -187,6 +190,8 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     });
     Route::post('/perencanaan/{usulan}/rekomendasi', [RekomendasiController::class, 'simpan'])->whereNumber('usulan')->name('perencanaan.rekomendasi');
     Route::post('/perencanaan/{usulan}/kirim-psi', [RekomendasiController::class, 'kirim'])->whereNumber('usulan')->name('perencanaan.kirim-psi');
+    Route::put('/perencanaan/{usulan}/catatan-isian', [TinjauanSifController::class, 'catatan'])->whereNumber('usulan')->name('perencanaan.catatan-isian');
+    Route::put('/perencanaan/{usulan}/tinjauan-lampiran', [TinjauanSifController::class, 'lampiran'])->whereNumber('usulan')->name('perencanaan.tinjauan-lampiran');
     Route::post('/perencanaan/sinkron-psi', [IntegrasiSifController::class, 'sinkron'])->name('perencanaan.sinkron-psi');
     Route::get('/perencanaan/{usulan}/dokumen/{dokumen}', [IntegrasiSifController::class, 'unduh'])->whereNumber(['usulan', 'dokumen'])->name('perencanaan.dokumen');
     Route::put('/perencanaan/{usulan}/pemetaan', [PerencanaanController::class, 'ubahPemetaan'])->whereNumber('usulan')->name('perencanaan.pemetaan');

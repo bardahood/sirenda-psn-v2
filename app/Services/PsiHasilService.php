@@ -105,12 +105,21 @@ class PsiHasilService
 
         $rek = $u->rekomendasiFinal;
         $plenoTerkirim = array_column($pleno, 'pleno_id');
+        $maks = (int) config('psn_dashboard.psi.sif.catatan_maks');
+        // ERD 18 Des 2026: catatan per isian (field_notes) dan tinjauan per lampiran SIF (attachment_reviews).
+        $catatanIsian = $u->catatanIsian()->get()->mapWithKeys(fn ($c) => [$c->path => Str::limit($c->catatan, $maks, '')])->all();
+        $lampiranSif = $u->dokumen()->whereNotNull('sif_lampiran_id')->pluck('sif_lampiran_id')->all();
+        $tinjauan = $u->tinjauanLampiran()->whereIn('sif_lampiran_id', $lampiranSif)->orderBy('sif_lampiran_id')->get()
+            ->map(fn ($t) => array_filter(['id' => (int) $t->sif_lampiran_id, 'review_status' => $t->review_status,
+                'review_note' => blank($t->review_note) ? null : Str::limit($t->review_note, $maks, '')], fn ($v) => $v !== null))->values()->all();
 
         return [
             'penilaian' => array_filter([
                 'skor_pmo' => $p['nilai_akhir'] ?? null,
                 'catatan_pmo' => $baris ? Str::limit(implode("\n", $baris), 10000, '') : null,
                 'penilaian_id' => $p['id'] ?? null,
+                'field_notes' => $catatanIsian ?: null,
+                'attachment_reviews' => $tinjauan ?: null,
             ], fn ($v) => $v !== null),
             'pleno' => $pleno,
             'rekomendasi' => $rek ? array_filter([
@@ -132,9 +141,6 @@ class PsiHasilService
     public function kirim(UsulanPsn $u): array
     {
         $psi = $u->psi ?? throw new RuntimeException('Usulan ini tidak berasal dari aplikasi PSI.');
-        if (! $u->rekomendasiFinal) {
-            throw new RuntimeException('Rekomendasi resmi belum ditetapkan FINAL.');
-        }
         if ($k = $this->sif->kendala()) {
             throw new RuntimeException($k);
         }
@@ -148,7 +154,10 @@ class PsiHasilService
         foreach ($payload['pleno'] as $pl) {
             $langkah[] = ['KIRIM_PLENO', "Hasil pleno #{$pl['pleno_id']} ({$pl['keputusan']})", fn ($b) => $this->sif->kirimPleno($psi->psi_id, $b), $pl];
         }
-        $langkah[] = ['KIRIM_REKOMENDASI', "Rekomendasi {$payload['rekomendasi']['rekomendasi']}", fn ($b) => $this->sif->kirimRekomendasi($psi->psi_id, $b), $payload['rekomendasi']];
+        // Alur ERD 18 Des 2026: penilaian dapat dikirim lebih dulu (status SIF -> pmo_assessed); pleno & rekomendasi menyusul.
+        if ($payload['rekomendasi']) {
+            $langkah[] = ['KIRIM_REKOMENDASI', "Rekomendasi {$payload['rekomendasi']['rekomendasi']}", fn ($b) => $this->sif->kirimRekomendasi($psi->psi_id, $b), $payload['rekomendasi']];
+        }
 
         $gagal = null;
         foreach ($langkah as [$aksi, $judul, $kirim, $body]) {
@@ -167,10 +176,11 @@ class PsiHasilService
         }
 
         $ok = $gagal === null;
-        $psi->forceFill(['kirim_status' => $ok ? 'TERKIRIM' : 'GAGAL', 'kirim_terakhir_at' => now()])->save();
+        $psi->forceFill(['kirim_status' => $ok ? 'TERKIRIM' : 'GAGAL', 'kirim_terakhir_at' => now()] + ($ok ? ['status_sif' => 'pmo_assessed', 'sudah_dinilai_sif' => true] : []))->save();
         AuditLog::create(['user_id' => Auth::id(), 'user_label' => Auth::user()?->username ?? 'sistem', 'tabel' => 'usulan_psi', 'record_id' => $psi->id,
             'psn_id' => $u->psn_id, 'aksi' => 'PUBLISH', 'nilai_baru' => ['kirim_status' => $ok ? 'TERKIRIM' : 'GAGAL', 'skor_pmo' => $payload['penilaian']['skor_pmo'],
-                'pleno' => array_column($payload['pleno'], 'keputusan', 'pleno_id'), 'rekomendasi' => $u->rekomendasiFinal->rekomendasi]]);
+                'pleno' => array_column($payload['pleno'], 'keputusan', 'pleno_id'), 'rekomendasi' => $u->rekomendasiFinal?->rekomendasi,
+                'catatan_isian' => count($payload['penilaian']['field_notes'] ?? []), 'tinjauan_lampiran' => count($payload['penilaian']['attachment_reviews'] ?? [])]]);
 
         if (! $ok) {
             throw new RuntimeException("Pengiriman ke SIF gagal pada langkah {$gagal}. Lihat tab Riwayat untuk rinciannya; coba kirim ulang.");

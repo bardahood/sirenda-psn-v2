@@ -6,7 +6,7 @@ Bentuk respons: `{ "data": …, "meta": { "cutoff": …, "filter": {…}, … } 
 
 ## Filter global
 
-Berlaku untuk semua endpoint dashboard, portofolio, kualitas data, dan peta. Nilai yang tidak valid menghasilkan **422**; cut-off yang belum terbit menghasilkan **404**.
+Berlaku untuk semua endpoint dashboard, profile PSN, kualitas data, dan peta. Nilai yang tidak valid menghasilkan **422**; cut-off yang belum terbit menghasilkan **404**.
 
 | Parameter | Contoh | Keterangan |
 |---|---|---|
@@ -41,7 +41,7 @@ Berlaku untuk semua endpoint dashboard, portofolio, kualitas data, dan peta. Nil
 | `GET /dashboard/distribusi?dim=pulau\|komposisi_dana` | `ringkasan.lihat` | sda | PSN per kelompok pulau (dihitung sekali per pulau); komposisi investasi per kombinasi skema yang saling lepas (Σ = K2) |
 | `GET /dashboard/dp-proyek` | `ringkasan.lihat` | sda | Proyek klaster Direktif Presiden (tahun selesai, status, realisasi) untuk timeline |
 | `GET /dashboard/aktivitas` | `ringkasan.lihat` | tanpa cache | Aktivitas terbaru dari jejak audit |
-| `GET /proyek` | `portofolio.lihat` | 5 menit | Portofolio (paginasi). Opsi: `q`, `urut`, `arah`, `kritis`, `tahap`, `nonaktif`, `per_halaman`, `page`, `format=csv\|xlsx` |
+| `GET /proyek` | `portofolio.lihat` | 5 menit | Profile PSN (paginasi). Opsi: `q`, `urut`, `arah`, `kritis`, `tahap`, `nonaktif`, `per_halaman`, `page`, `format=csv\|xlsx` |
 | `GET /proyek/{id}` | `detail.lihat` + `PsnPolicy::view` | tanpa cache | Header, profil, KP/RO, progres |
 | `GET /kualitas-data` | `kualitas.lihat` | harian | KPI kualitas, per sektor, heatmap, field kosong, aktivitas |
 | `GET /peta` | `ringkasan.lihat` | sda dashboard | Jumlah PSN per provinsi + koordinat |

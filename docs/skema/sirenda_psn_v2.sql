@@ -57,6 +57,27 @@ CREATE TABLE `cache_locks` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `cp_sif_realisasi` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `usulan_id` bigint(20) unsigned NOT NULL,
+  `kode` varchar(30) NOT NULL COMMENT 'usulan_jalur_kritis.kode (id kegiatan jalur kritis di SIF)',
+  `tahun` smallint(5) unsigned NOT NULL,
+  `bulan` tinyint(3) unsigned NOT NULL COMMENT '1-12',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `cp_sif_realisasi_usulan_id_kode_tahun_bulan_unique` (`usulan_id`,`kode`,`tahun`,`bulan`),
+  KEY `cp_sif_realisasi_created_by_foreign` (`created_by`),
+  KEY `cp_sif_realisasi_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `cp_sif_realisasi_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `cp_sif_realisasi_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `cp_sif_realisasi_usulan_id_foreign` FOREIGN KEY (`usulan_id`) REFERENCES `usulan_psn` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `dampak_psn` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `psn_id` bigint(20) unsigned NOT NULL,
@@ -593,6 +614,7 @@ CREATE TABLE `kegiatan` (
   `target_akhir_1` decimal(24,4) DEFAULT NULL,
   `target_akhir_2` decimal(24,4) DEFAULT NULL,
   `is_critical_path` tinyint(1) NOT NULL DEFAULT 0,
+  `sumber_cp` varchar(10) DEFAULT NULL COMMENT 'asal butir critical path: SIRENDA|SIF',
   `sumber_dana_id` bigint(20) unsigned DEFAULT NULL,
   `status_teks` varchar(100) DEFAULT NULL COMMENT 'isian bebas lama, mis. "99,7 %" / "Selesai"',
   `keterangan` text DEFAULT NULL,
@@ -2285,15 +2307,37 @@ CREATE TABLE `users` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `usulan_catatan_isian` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `usulan_id` bigint(20) unsigned NOT NULL,
+  `path` varchar(150) NOT NULL COMMENT 'path field SIF (field_notes key)',
+  `catatan` text NOT NULL COMMENT 'maks. 5.000 karakter',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `usulan_catatan_isian_usulan_id_path_unique` (`usulan_id`,`path`),
+  KEY `usulan_catatan_isian_created_by_foreign` (`created_by`),
+  KEY `usulan_catatan_isian_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `usulan_catatan_isian_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `usulan_catatan_isian_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `usulan_catatan_isian_usulan_id_foreign` FOREIGN KEY (`usulan_id`) REFERENCES `usulan_psn` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `usulan_dokumen` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `usulan_id` bigint(20) unsigned NOT NULL,
+  `sif_lampiran_id` bigint(20) unsigned DEFAULT NULL COMMENT 'usulan_psn_attachments.id di SIF',
   `jenis` varchar(30) NOT NULL COMMENT 'PDF_USULAN|SURAT_PENGUSULAN|LAMPIRAN',
   `judul` varchar(255) DEFAULT NULL,
   `nama_berkas` varchar(255) DEFAULT NULL,
   `url` varchar(1000) DEFAULT NULL COMMENT 'lokasi berkas di PSI',
   `ukuran` bigint(20) unsigned DEFAULT NULL,
   `sha256` varchar(64) DEFAULT NULL,
+  `review_status_sif` varchar(20) DEFAULT NULL COMMENT 'review_status lampiran di SIF: pending|sesuai|perlu_perbaikan',
   `created_by` bigint(20) unsigned DEFAULT NULL,
   `updated_by` bigint(20) unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
@@ -2316,6 +2360,9 @@ CREATE TABLE `usulan_jalur_kritis` (
   `kode` varchar(30) NOT NULL COMMENT 'ID langkah dari PSI',
   `kegiatan` text NOT NULL,
   `target_selesai` varchar(100) DEFAULT NULL COMMENT 'teks bebas PSI, mis. "Jul–Ags 2025"',
+  `durasi_bulan` decimal(6,1) DEFAULT NULL COMMENT 'jalur_kritis[].durasi SIF (bulan)',
+  `strategi` text DEFAULT NULL COMMENT 'jalur_kritis[].strategi SIF',
+  `kanvas` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'posisi diagram SIF {x,y,w,h}' CHECK (json_valid(`kanvas`)),
   `sebelumnya` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'kode langkah pendahulu' CHECK (json_valid(`sebelumnya`)),
   `is_jalur_kritis` tinyint(1) NOT NULL DEFAULT 0,
   `created_by` bigint(20) unsigned DEFAULT NULL,
@@ -2420,6 +2467,8 @@ CREATE TABLE `usulan_psi` (
   `surat_id` bigint(20) unsigned DEFAULT NULL,
   `versi` int(10) unsigned NOT NULL DEFAULT 1 COMMENT 'versi isian PSI terakhir yang diterima',
   `status_psi` varchar(20) NOT NULL DEFAULT 'DIAJUKAN' COMMENT 'DIAJUKAN|DIREVISI|DITARIK (status di aplikasi PSI)',
+  `status_sif` varchar(20) DEFAULT NULL COMMENT 'usulan_psns.status di SIF: submitted|under_review|pmo_assessed|revision_needed|approved|rejected',
+  `sudah_dinilai_sif` tinyint(1) DEFAULT NULL COMMENT 'sudah_dinilai pada daftar SIF (GET /)',
   `diajukan_at` timestamp NULL DEFAULT NULL COMMENT 'waktu pengajuan di PSI',
   `diterima_at` timestamp NULL DEFAULT NULL COMMENT 'pertama kali diterima SIRENDA',
   `diperbarui_at` timestamp NULL DEFAULT NULL COMMENT 'versi terakhir diterima SIRENDA',
@@ -2430,12 +2479,16 @@ CREATE TABLE `usulan_psi` (
   `klaster_teks` varchar(255) DEFAULT NULL COMMENT 'klaster sebagaimana dikirim PSI',
   `jenis_psn` varchar(100) DEFAULT NULL,
   `kontak` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`kontak`)),
+  `profil_psn` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'profil_psn SIF: pemrakarsa, penanggung_jawab, sumber_pembiayaan, nilai_investasi_miliar, provinsi[]' CHECK (json_valid(`profil_psn`)),
+  `infomemo` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'data_umum.infomemo SIF (profil proyek)' CHECK (json_valid(`infomemo`)),
   `tujuan` text DEFAULT NULL,
   `sasaran` text DEFAULT NULL,
   `lingkup_pekerjaan_html` longtext DEFAULT NULL,
   `rincian_lain` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT '[{judul, isi_html}] bagian rincian lain dari PSI' CHECK (json_valid(`rincian_lain`)),
   `penjelasan_jalur_kritis_html` longtext DEFAULT NULL,
   `diagram_jalur_kritis_url` varchar(1000) DEFAULT NULL,
+  `diagram_jalur_kritis` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'kesiapan.jalur_kritis_anotasi[] (kanvas SIF)' CHECK (json_valid(`diagram_jalur_kritis`)),
+  `struktur_kelembagaan` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'kesiapan.struktur_kelembagaan {pihak[], relasi[]} (kanvas SIF)' CHECK (json_valid(`struktur_kelembagaan`)),
   `kesiapan_lain` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT '[{judul, isi_html}]' CHECK (json_valid(`kesiapan_lain`)),
   `peringatan_impor` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'nilai yang tidak dapat dipetakan ke referensi SIRENDA' CHECK (json_valid(`peringatan_impor`)),
   `payload_terakhir` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'payload mentah terakhir (audit)' CHECK (json_valid(`payload_terakhir`)),
@@ -2566,6 +2619,27 @@ CREATE TABLE `usulan_surat` (
   CONSTRAINT `usulan_surat_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `usulan_surat_deleted_by_foreign` FOREIGN KEY (`deleted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `usulan_surat_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `usulan_tinjauan_lampiran` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `usulan_id` bigint(20) unsigned NOT NULL,
+  `sif_lampiran_id` bigint(20) unsigned NOT NULL COMMENT 'usulan_psn_attachments.id di SIF',
+  `review_status` varchar(20) NOT NULL DEFAULT 'pending' COMMENT 'pending|sesuai|perlu_perbaikan (attachment_reviews[].review_status)',
+  `review_note` text DEFAULT NULL COMMENT 'maks. 5.000 karakter',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `usulan_tinjauan_lampiran_usulan_id_sif_lampiran_id_unique` (`usulan_id`,`sif_lampiran_id`),
+  KEY `usulan_tinjauan_lampiran_created_by_foreign` (`created_by`),
+  KEY `usulan_tinjauan_lampiran_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `usulan_tinjauan_lampiran_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `usulan_tinjauan_lampiran_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `usulan_tinjauan_lampiran_usulan_id_foreign` FOREIGN KEY (`usulan_id`) REFERENCES `usulan_psn` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

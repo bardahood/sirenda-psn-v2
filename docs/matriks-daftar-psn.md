@@ -1,6 +1,6 @@
 # Matriks Daftar PSN
 
-Memenuhi rancangan konsep §6.10 (deliverable D). Menu **Portofolio → tombol "Matriks Daftar PSN"** (`/proyek?tampil=matriks`). Filter global, pencarian, tahap, dan urutan berlaku sama dengan tampilan Ringkas.
+Memenuhi rancangan konsep §6.10 (deliverable D). Menu **Profile PSN → tombol "Matriks Daftar PSN"** (`/proyek?tampil=matriks`). Filter global, pencarian, tahap, dan urutan berlaku sama dengan tampilan Ringkas.
 
 | Dimensi konsep | Kolom | Sumber & aturan |
 |---|---|---|

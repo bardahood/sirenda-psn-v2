@@ -185,3 +185,7 @@
                 </section>
             </div>
         @endif
+
+@if ($usulan->psi)
+    @include('perencanaan.tab._catatan-sif')
+@endif

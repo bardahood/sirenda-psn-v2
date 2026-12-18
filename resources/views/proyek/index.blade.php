@@ -1,13 +1,13 @@
-<x-app-layout judul="Portofolio PSN">
+<x-app-layout judul="Profile PSN">
     <x-slot:filter>
-        {{-- Portofolio selalu memakai cut-off terbit terbaru: pilihan Periode Data disembunyikan. --}}
+        {{-- Profile PSN selalu memakai cut-off terbit terbaru: pilihan Periode Data disembunyikan. --}}
         <x-filter-global :periode="false" />
     </x-slot:filter>
 
     <div x-data="halamanPortofolio" class="mx-auto max-w-[1376px]">
         <nav class="label mb-4" aria-label="Breadcrumb">
             <a :href="$store.filter.tautan('/dashboard')" href="/dashboard" class="text-aksen-700 hover:underline">Ringkasan Eksekutif</a>
-            <span aria-hidden="true">/</span> <span aria-current="page">Portofolio PSN</span>
+            <span aria-hidden="true">/</span> <span aria-current="page">Profile PSN</span>
         </nav>
 
         <section class="kartu" aria-labelledby="judul-portofolio">
@@ -173,7 +173,7 @@
                 <p class="mt-2 text-label text-slate-500">Waktu: target tahun selesai profil PSN · proyeksi dari Evaluasi Status PSN. Biaya: realisasi anggaran s.d. cut-off terhadap pagu tahun berjalan. Manfaat: capaian rata-rata indikator Trisula &amp; penerima manfaat tahun berjalan. Isu &amp; tindak lanjut: register isu terkini. Keberlanjutan: hasil Evaluasi Status PSN terbaru. Peringatan (EWS): level Hijau/Kuning/Oranye/Merah dari aturan Peringatan Dini; perkiraan selesai dari Evaluasi (D3) atau proyeksi laju progres.</p>
             </div>
 
-            <x-paginasi-alpine class="mt-4" meta="meta" ke="ke" label="Halaman portofolio" />
+            <x-paginasi-alpine class="mt-4" meta="meta" ke="ke" label="Halaman profile PSN" />
         </section>
     </div>
 </x-app-layout>

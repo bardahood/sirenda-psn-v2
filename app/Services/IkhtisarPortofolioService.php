@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Dashboard "Ikhtisar Portofolio": angka gaya paparan Bahan Rapat Tim Koordinasi PSN (16 Nov 2026).
+ * Dashboard "Ikhtisar Profile": angka gaya paparan Bahan Rapat Tim Koordinasi PSN (16 Nov 2026).
  *  - Perjalanan daftar PSN dalam RKP (slide 4): tahap bersejarah dari config, dua tahap terakhir dari basis data.
  *  - PKPN, sebaran per wilayah, porsi skema pendanaan 3 kelompok (slide 6).
  *  - PSN Kumulatif Selesai menurut kebutuhan status, status & target selesai terhadap 2029 (slide 13, 21, 25-31).

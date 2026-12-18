@@ -1,6 +1,6 @@
 const angka = (v, d = 1) => (v === null || v === undefined ? '–' : new Intl.NumberFormat('id-ID', { maximumFractionDigits: d }).format(v));
 
-/** Tabel Portofolio PSN: paginasi server, urut, cari; state di query string. */
+/** Tabel Profile PSN: paginasi server, urut, cari; state di query string. */
 export function halamanPortofolio() {
     const q = new URLSearchParams(window.location.search);
     return {
@@ -53,7 +53,7 @@ export function halamanPortofolio() {
                 this.baris = r.data.data;
                 this.meta = r.data.meta;
             } catch (e) {
-                this.galat = e.response?.data?.message || 'Data portofolio gagal dimuat.';
+                this.galat = e.response?.data?.message || 'Data Profile PSN gagal dimuat.';
             } finally {
                 this.memuat = false;
             }

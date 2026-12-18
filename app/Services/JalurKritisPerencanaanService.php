@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Jalur kritis tahap perencanaan (notulensi serah terima butir 10; docs/jalur-kritis-perencanaan.md).
  *
- * Tonggak kesiapan pra-konstruksi / pra-peluncuran per usulan. Status jadwal, prakiraan mulai, jalur penentu,
+ * Titik kesiapan pra-konstruksi / pra-peluncuran per usulan. Status jadwal, prakiraan mulai, jalur penentu,
  * dan uji KU3 dihitung di sini (tidak disimpan). Aturan status usulan dipakai bersama oleh analisis rinci (PHP)
  * dan daftar usulan (SQL, sqlRingkas + sqlStatus) agar keduanya selalu sama.
  */
@@ -31,13 +31,13 @@ class JalurKritisPerencanaanService
         return $u->is_infrastruktur ? 'FISIK' : 'NON_FISIK';
     }
 
-    /** Katalog tonggak untuk jenis usulan: kode => label (sama dengan B3 Form Evaluasi Status PSN). */
+    /** Katalog titik untuk jenis usulan: kode => label (sama dengan B3 Form Evaluasi Status PSN). */
     public function katalog(string $jenis): array
     {
         return config("psn_dashboard.evaluasi_status.milestone.{$jenis}", []);
     }
 
-    /** Label tonggak (nama_lain untuk kode LAIN/LAIN_NF). */
+    /** Label titik (nama_lain untuk kode LAIN/LAIN_NF). */
     public function nama(UsulanTonggakKritis $t): string
     {
         $label = $this->katalog('FISIK')[$t->kode] ?? $this->katalog('NON_FISIK')[$t->kode] ?? $t->kode;
@@ -62,7 +62,7 @@ class JalurKritisPerencanaanService
         return $baris;
     }
 
-    /** Buat tonggak dari templat bila usulan belum punya. Mengembalikan jumlah tonggak dibuat. */
+    /** Buat titik dari templat bila usulan belum punya. Mengembalikan jumlah titik dibuat. */
     public function susunTemplat(UsulanPsn $u): int
     {
         if ($u->tonggakKritis()->exists()) {
@@ -86,7 +86,7 @@ class JalurKritisPerencanaanService
         $per = $tonggak->keyBy('kode');
         $batasDekat = $hari->addDays((int) $this->cfg('mendekati_hari'));
 
-        // Status jadwal per tonggak.
+        // Status jadwal per titik.
         $status = $tonggak->mapWithKeys(fn ($t) => [$t->kode => $this->statusTonggak($t, $hari, $batasDekat)])->all();
 
         // Prakiraan selesai (maju): maks(target, hari ini bila terlambat, prakiraan pendahulu). Aman terhadap siklus.
@@ -126,13 +126,13 @@ class JalurKritisPerencanaanService
             $prakiraan($k);
         }
 
-        // Tonggak mulai konstruksi / pelaksanaan.
+        // Titik mulai konstruksi / pelaksanaan.
         $kodeMulai = array_values($this->cfg('kode_mulai'));
         $mulai = $tonggak->first(fn ($t) => in_array($t->kode, $kodeMulai, true) && $t->status !== 'NA');
         $targetMulai = $mulai ? ($mulai->realisasi_tanggal ?? $mulai->target_tanggal) : null;
         $prakiraanMulai = $mulai ? $memo[$mulai->kode] : ['tgl' => null, 'tentu' => false];
 
-        // Jalur penentu: telusuri mundur dari tonggak mulai lewat pendahulu berprakiraan terakhir.
+        // Jalur penentu: telusuri mundur dari titik mulai lewat pendahulu berprakiraan terakhir.
         $penentu = [];
         $kini = $mulai?->kode;
         while ($kini && ! in_array($kini, $penentu, true)) {
@@ -147,7 +147,7 @@ class JalurKritisPerencanaanService
         foreach ($tonggak as $t) {
             foreach ($t->sebelumnya ?? [] as $p) {
                 if (! isset($per[$p])) {
-                    $peringatan[] = "{$t->kode}: pendahulu {$p} tidak ada dalam daftar tonggak.";
+                    $peringatan[] = "{$t->kode}: pendahulu {$p} tidak ada dalam daftar titik.";
                 } elseif ($t->target_tanggal && $per[$p]->target_tanggal && $per[$p]->status !== 'NA'
                     && $t->status !== 'NA' && $t->target_tanggal->lt($per[$p]->target_tanggal)) {
                     $peringatan[] = "Target {$this->nama($t)} ({$t->target_tanggal->translatedFormat('j M Y')}) lebih awal daripada pendahulunya {$this->nama($per[$p])} ({$per[$p]->target_tanggal->translatedFormat('j M Y')}).";
@@ -156,7 +156,7 @@ class JalurKritisPerencanaanService
         }
         $batas = (int) $this->cfg('batas_mulai_tahun');
         if ($mulai && $prakiraanMulai['tgl'] && $prakiraanMulai['tgl']->year > $batas && ! ($targetMulai && $targetMulai->year > $batas)) {
-            $peringatan[] = "Prakiraan mulai {$prakiraanMulai['tgl']->translatedFormat('j M Y')} melewati batas KU3 (tahun {$batas}) karena keterlambatan tonggak pendahulu.";
+            $peringatan[] = "Prakiraan mulai {$prakiraanMulai['tgl']->translatedFormat('j M Y')} melewati batas KU3 (tahun {$batas}) karena keterlambatan titik pendahulu.";
         }
 
         $kritis = $tonggak->filter(fn ($t) => $t->is_kritis && $t->status !== 'NA');
@@ -188,7 +188,7 @@ class JalurKritisPerencanaanService
         ];
     }
 
-    /** Status jadwal satu tonggak (kode config status_tonggak). */
+    /** Status jadwal satu titik (kode config status_tonggak). */
     public function statusTonggak(UsulanTonggakKritis $t, CarbonInterface $hari, CarbonInterface $batasDekat): string
     {
         return match (true) {

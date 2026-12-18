@@ -53,7 +53,7 @@ Status selalu ditampilkan sebagai badge berlabel, tidak pernah warna saja.
 | P7 | Peta Sebaran | COUNT PSN per provinsi; PSN multi-lokasi dihitung di tiap provinsi (tooltip) | `snapshot_psn.provinsi_kode` |
 | P8 | Kontribusi Trisula | **Metodologi belum ditetapkan**: komponen placeholder dengan penanda | `trisula`, `trisula_target` |
 
-## Ikhtisar Portofolio (Dashboard, tampilan bawaan)
+## Ikhtisar Profile (Dashboard, tampilan bawaan)
 
 Tampilan gaya paparan Bahan Rapat Tim Koordinasi PSN (16 November 2026). Endpoint `GET /api/v1/dashboard/ikhtisar`, layanan `App\Services\IkhtisarPortofolioService`, pengaturan `psn_dashboard.ikhtisar`. Tab kedua, **Pemantauan Pelaksanaan** (`/dashboard/pelaksanaan`), dijelaskan di bagian berikut.
 
@@ -163,11 +163,11 @@ Tidak ada rumus baru: seluruh angka diambil dari Laporan Presiden, Peringatan Di
 
 | Kode | Indikator | Rumus | Sumber |
 |---|---|---|---|
-| JKP_KESIAPAN | Kesiapan tonggak kritis | Σ tonggak kritis Selesai ÷ Σ tonggak kritis (tanpa N/A) × 100 | `usulan_tonggak_kritis` |
-| JKP_TERLAMBAT | Tonggak kritis terlambat | Jumlah tonggak kritis belum Selesai/N/A dengan target < hari ini | `usulan_tonggak_kritis` |
-| JKP_PRAKIRAAN_MULAI | Prakiraan mulai konstruksi/pelaksanaan | Prakiraan selesai tonggak Groundbreaking/Peluncuran = maks(target, hari ini bila lewat, prakiraan pendahulu) | `usulan_tonggak_kritis` |
+| JKP_KESIAPAN | Kesiapan titik kritis | Σ titik kritis Selesai ÷ Σ titik kritis (tanpa N/A) × 100 | `usulan_tonggak_kritis` |
+| JKP_TERLAMBAT | Titik kritis terlambat | Jumlah titik kritis belum Selesai/N/A dengan target < hari ini | `usulan_tonggak_kritis` |
+| JKP_PRAKIRAAN_MULAI | Prakiraan mulai konstruksi/pelaksanaan | Prakiraan selesai titik Groundbreaking/Peluncuran = maks(target, hari ini bila lewat, prakiraan pendahulu) | `usulan_tonggak_kritis` |
 | JKP_KU3 | Uji KU3 | Tahun target mulai dan tahun prakiraan mulai ≤ `batas_mulai_tahun` (2029) | `jalur_kritis_perencanaan` |
-| JKP_STATUS | Status jalur kritis usulan | Belum disusun → Siap dimulai → Ada tonggak terlambat → Berisiko KU3 → Sesuai jadwal (dicek berurutan) | `usulan_tonggak_kritis` |
+| JKP_STATUS | Status jalur kritis usulan | Belum disusun → Siap dimulai → Ada titik terlambat → Berisiko KU3 → Sesuai jadwal (dicek berurutan) | `usulan_tonggak_kritis` |
 
 ## Gap Analisis & Capaian Trisula (menu Evaluasi; docs/gap-analisis.md)
 

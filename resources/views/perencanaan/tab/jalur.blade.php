@@ -14,9 +14,9 @@
             <div class="min-w-0 flex-1">
                 <h3 id="h-jkp" class="judul-panel">Jalur Kritis Tahap Perencanaan</h3>
                 <p class="label mt-1 max-w-4xl font-normal text-slate-600">
-                    Tonggak kesiapan {{ $jenisJalur === 'FISIK' ? 'pra-konstruksi (proyek fisik/infrastruktur)' : 'pra-peluncuran (program non-fisik)' }} yang harus dipenuhi sebelum
-                    {{ $jenisJalur === 'FISIK' ? 'konstruksi dimulai' : 'program dilaksanakan penuh' }}. Keterlambatan tonggak kritis menggeser prakiraan mulai dan diuji terhadap
-                    KU3 (mulai paling lambat {{ $cfgJ['batas_mulai_tahun'] }}). Rujukan penilaian KK1 (jalur kritis), KK3, dan KK4; setelah usulan ditetapkan menjadi PSN, tonggak ini
+                    Titik kesiapan {{ $jenisJalur === 'FISIK' ? 'pra-konstruksi (proyek fisik/infrastruktur)' : 'pra-peluncuran (program non-fisik)' }} yang harus dipenuhi sebelum
+                    {{ $jenisJalur === 'FISIK' ? 'konstruksi dimulai' : 'program dilaksanakan penuh' }}. Keterlambatan titik kritis menggeser prakiraan mulai dan diuji terhadap
+                    KU3 (mulai paling lambat {{ $cfgJ['batas_mulai_tahun'] }}). Rujukan penilaian KK1 (jalur kritis), KK3, dan KK4; setelah usulan ditetapkan menjadi PSN, titik ini
                     menjadi isian awal B3 Form Evaluasi Status PSN dan dirinci lebih lanjut pada RO <i>critical path</i> di pengendalian.
                 </p>
             </div>
@@ -33,7 +33,7 @@
                     <form method="POST" action="{{ route('perencanaan.jalur.templat', $usulan) }}" class="mt-3">@csrf
                         <button class="tombol-primer py-1.5">Susun dari templat {{ $jenisJalur === 'FISIK' ? 'proyek fisik' : 'program non-fisik' }}</button>
                     </form>
-                    <p class="label mt-2 font-normal">Templat memuat {{ count($cfgJ['templat'][$jenisJalur]) }} tonggak beserta urutan pendahulunya; dapat disesuaikan setelah disusun.
+                    <p class="label mt-2 font-normal">Templat memuat {{ count($cfgJ['templat'][$jenisJalur]) }} titik beserta urutan pendahulunya; dapat disesuaikan setelah disusun.
                         Jenis mengikuti pemetaan "infrastruktur" usulan.</p>
                 @else
                     <p class="label mt-2 font-normal">Disusun oleh tim perencanaan / direktorat pengampu.</p>
@@ -45,18 +45,18 @@
         @else
             {{-- Ringkasan --}}
             <dl class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-                <div class="rounded-lg bg-slate-50 p-3"><dt class="label">Kesiapan tonggak kritis</dt>
+                <div class="rounded-lg bg-slate-50 p-3"><dt class="label">Kesiapan titik kritis</dt>
                     <dd class="angka text-[22px] font-bold text-slate-900">{{ $jkp['kesiapan_persen'] !== null ? number_format($jkp['kesiapan_persen'], 1, ',', '.').'%' : '–' }}</dd>
                     <dd class="text-[11px] text-slate-500">{{ $jkp['kritis_selesai'] }} dari {{ $jkp['kritis'] }} selesai</dd></div>
-                <div class="rounded-lg bg-slate-50 p-3"><dt class="label">Tonggak kritis terlambat</dt>
+                <div class="rounded-lg bg-slate-50 p-3"><dt class="label">Titik kritis terlambat</dt>
                     <dd @class(['angka text-[22px] font-bold', 'text-red-700' => $jkp['terlambat'], 'text-slate-900' => ! $jkp['terlambat']])>{{ $jkp['terlambat'] }}</dd>
                     <dd class="text-[11px] text-slate-500">{{ $jkp['mendekati'] }} mendekati tenggat ({{ $cfgJ['mendekati_hari'] }} hari)</dd></div>
                 <div class="rounded-lg bg-slate-50 p-3"><dt class="label">Target mulai {{ $jenisJalur === 'FISIK' ? 'konstruksi' : 'pelaksanaan' }}</dt>
                     <dd class="angka text-[18px] font-bold text-slate-900">{{ $tgl($jkp['target_mulai']) }}</dd>
-                    <dd class="text-[11px] text-slate-500">{{ $jkp['tonggak_mulai'] ? $layananJalur->nama($jkp['tonggak_mulai']) : 'Tonggak mulai belum ada' }}</dd></div>
+                    <dd class="text-[11px] text-slate-500">{{ $jkp['tonggak_mulai'] ? $layananJalur->nama($jkp['tonggak_mulai']) : 'Titik mulai belum ada' }}</dd></div>
                 <div class="rounded-lg bg-slate-50 p-3"><dt class="label">Prakiraan mulai</dt>
                     <dd class="angka text-[18px] font-bold text-slate-900">{{ $tgl($jkp['prakiraan_mulai']) }}</dd>
-                    <dd class="text-[11px] text-slate-500">{{ $jkp['prakiraan_tentu'] ? 'memperhitungkan keterlambatan pendahulu' : 'sebagian tonggak belum bertarget' }}</dd></div>
+                    <dd class="text-[11px] text-slate-500">{{ $jkp['prakiraan_tentu'] ? 'memperhitungkan keterlambatan pendahulu' : 'sebagian titik belum bertarget' }}</dd></div>
                 <div class="rounded-lg bg-slate-50 p-3"><dt class="label">Uji KU3 (mulai ≤ {{ $cfgJ['batas_mulai_tahun'] }})</dt>
                     <dd class="mt-1">
                         @if ($jkp['lolos_ku3'] === null)<span class="badge-JKP_TANPA"><span class="titik-JKP_TANPA"></span>Belum dapat diuji</span>
@@ -66,7 +66,7 @@
                 <div class="rounded-lg bg-slate-50 p-3"><dt class="label">Langkah berikut</dt>
                     <dd class="text-isi text-slate-800">
                         @forelse ($jkp['berikut'] as $b)<span class="block truncate" title="{{ $layananJalur->nama($b) }}">{{ $layananJalur->nama($b) }} <span class="text-slate-500">· {{ $tgl($b->target_tanggal) }}</span></span>
-                        @empty<span class="text-slate-500">Semua tonggak kritis selesai</span>@endforelse
+                        @empty<span class="text-slate-500">Semua titik kritis selesai</span>@endforelse
                     </dd></div>
             </dl>
 
@@ -98,13 +98,13 @@
                     @endforeach
                 </div>
             </div>
-            <p class="label mt-1 font-normal">Kotak berbingkai kuning = jalur penentu tanggal mulai (rangkaian pendahulu dengan prakiraan selesai paling akhir). Tonggak N/A tidak digambar.</p>
+            <p class="label mt-1 font-normal">Kotak berbingkai kuning = jalur penentu tanggal mulai (rangkaian pendahulu dengan prakiraan selesai paling akhir). Titik N/A tidak digambar.</p>
 
             {{-- Tabel rinci --}}
             <div class="mt-4 overflow-x-auto" x-show="!ubah">
                 <table class="w-full min-w-[1100px] text-left text-isi">
                     <thead class="border-b border-slate-200 text-label text-slate-600"><tr>
-                        <th class="py-2 pr-3">Tonggak</th><th class="py-2 pr-3">Pendahulu</th><th class="py-2 pr-3">Target</th><th class="py-2 pr-3">Prakiraan selesai</th>
+                        <th class="py-2 pr-3">Titik</th><th class="py-2 pr-3">Pendahulu</th><th class="py-2 pr-3">Target</th><th class="py-2 pr-3">Prakiraan selesai</th>
                         <th class="py-2 pr-3">Realisasi</th><th class="py-2 pr-3">Status</th><th class="py-2 pr-3">PIC</th><th class="py-2">Keterangan / bukti</th></tr></thead>
                     <tbody class="divide-y divide-slate-100">
                         @foreach ($tonggak as $l)
@@ -128,13 +128,13 @@
             </div>
         @endif
 
-        {{-- Formulir ubah: satu baris per tonggak katalog; centang "Dipakai" untuk memasukkan ke jalur kritis --}}
+        {{-- Formulir ubah: satu baris per titik katalog; centang "Dipakai" untuk memasukkan ke jalur kritis --}}
         @if ($bolehUbah && $tonggak->isNotEmpty())
             <form method="POST" action="{{ route('perencanaan.jalur.simpan', $usulan) }}" class="mt-4" x-show="ubah" x-cloak>@csrf @method('PUT')
                 <div class="overflow-x-auto">
                     <table class="w-full min-w-[1280px] text-left text-isi">
                         <thead class="border-b border-slate-200 text-label text-slate-600"><tr>
-                            <th class="py-2 pr-2">Dipakai</th><th class="py-2 pr-2">Tonggak</th><th class="py-2 pr-2">Kritis</th><th class="py-2 pr-2">Pendahulu</th>
+                            <th class="py-2 pr-2">Dipakai</th><th class="py-2 pr-2">Titik</th><th class="py-2 pr-2">Kritis</th><th class="py-2 pr-2">Pendahulu</th>
                             <th class="py-2 pr-2">Status</th><th class="py-2 pr-2">Target selesai</th><th class="py-2 pr-2">Tanggal realisasi</th><th class="py-2 pr-2">PIC</th><th class="py-2">Keterangan / bukti</th></tr></thead>
                         <tbody class="divide-y divide-slate-100">
                             @foreach ($katalogJalur as $kode => $label)
@@ -164,7 +164,7 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="label mt-2 font-normal">Pendahulu: tahan Ctrl/⌘ untuk memilih lebih dari satu. Tonggak yang tidak dicentang "Dipakai" dihapus dari jalur kritis. Tanggal realisasi hanya disimpan bila status Selesai.</p>
+                <p class="label mt-2 font-normal">Pendahulu: tahan Ctrl/⌘ untuk memilih lebih dari satu. Titik yang tidak dicentang "Dipakai" dihapus dari jalur kritis. Tanggal realisasi hanya disimpan bila status Selesai.</p>
                 <div class="mt-3 flex gap-2"><button class="tombol-primer py-1.5">Simpan jalur kritis</button>
                     <button type="button" class="tombol-garis py-1.5" @click="ubah = false">Batal</button></div>
             </form>

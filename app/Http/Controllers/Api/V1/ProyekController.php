@@ -37,7 +37,7 @@ class ProyekController extends Controller
             return $this->csv($c, $f, $opsi);
         }
         if ($r->query('format') === 'xlsx') {
-            return Excel::download(new PortofolioExport($c, $f, $opsi), "portofolio-psn_{$c->kode}.xlsx");
+            return Excel::download(new PortofolioExport($c, $f, $opsi), "profile-psn_{$c->kode}.xlsx");
         }
 
         $perHalaman = (int) $r->query('per_halaman', 25);
@@ -72,7 +72,7 @@ class ProyekController extends Controller
 
     protected function csv($c, FilterGlobal $f, array $opsi): StreamedResponse
     {
-        $nama = "portofolio-psn_{$c->kode}.csv";
+        $nama = "profile-psn_{$c->kode}.csv";
 
         return response()->streamDownload(function () use ($c, $f, $opsi) {
             $kolom = PortofolioService::kolomEkspor();

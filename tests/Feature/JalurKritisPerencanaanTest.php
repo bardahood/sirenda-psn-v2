@@ -43,7 +43,7 @@ class JalurKritisPerencanaanTest extends TestCase
         return app(JalurKritisPerencanaanService::class);
     }
 
-    /** Isian formulir dari tonggak tersimpan, dengan timpaan per kode. */
+    /** Isian formulir dari titik tersimpan, dengan timpaan per kode. */
     protected function formulir(UsulanPsn $u, array $timpa = []): array
     {
         $isi = UsulanTonggakKritis::where('usulan_id', $u->id)->get()->keyBy('kode');
@@ -95,7 +95,7 @@ class JalurKritisPerencanaanTest extends TestCase
         $this->assertSame('JKP_MENDEKATI', $a['status']['LINGKUNGAN']);
         $this->assertSame('JKP_TERLAMBAT', $a['status_usulan']);
         $this->assertSame(1, $a['terlambat']);
-        $this->assertSame(12.5, $a['kesiapan_persen']);            // 1 dari 8 tonggak kritis
+        $this->assertSame(12.5, $a['kesiapan_persen']);            // 1 dari 8 titik kritis
         // Prakiraan: KONTRAK ditarik ke pengadaan 31 Mar 2028; GB tetap 30 Jun 2028 (lebih akhir dari pendahulu).
         $this->assertSame('2028-03-31', $a['prakiraan']['KONTRAK']->toDateString());
         $this->assertSame('2028-06-30', $a['prakiraan_mulai']->toDateString());
@@ -151,7 +151,7 @@ class JalurKritisPerencanaanTest extends TestCase
     public function test_status_daftar_sql_sama_dengan_analisis_dan_filter(): void
     {
         $this->actingAs($this->buatPengguna('Tim Koordinasi/PMO'));
-        // Usulan ketiga: semua tonggak kritis selesai -> Siap dimulai.
+        // Usulan ketiga: semua titik kritis selesai -> Siap dimulai.
         $siap = UsulanPsn::withoutGlobalScopes()->create(['tahun_rkp' => 2027, 'nama' => 'Pelabuhan Siap', 'jenis_pengusul' => 'KL', 'is_infrastruktur' => true]);
         foreach ([$this->usulan, $this->usulanLain, $siap] as $u) {
             $this->post(route('perencanaan.jalur.templat', $u));

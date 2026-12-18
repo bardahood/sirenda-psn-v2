@@ -33,7 +33,7 @@
         <div x-show="meta?.cutoff" x-cloak :aria-busy="memuat" :class="memuat && 'opacity-60 transition-opacity'"
              class="grid grid-cols-1 gap-2.5 md:grid-cols-2 layar:h-full layar:grid-cols-24 layar:grid-rows-[auto_repeat(2,minmax(0,1fr))]">
 
-            {{-- 1. Baris KPI strategis (klik -> Portofolio dengan filter yang sama) --}}
+            {{-- 1. Baris KPI strategis (klik -> Profile PSN dengan filter yang sama) --}}
             <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:col-span-2 xl:grid-cols-5 layar:col-span-full">
                 <template x-for="k in kartuPl" :key="k.kode">
                     <a :href="k.tautan" class="kartu flex items-center gap-3 !px-4 !py-2.5 transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-aksen" :aria-label="k.judul + ': ' + k.nilai">
@@ -67,7 +67,7 @@
             </div>
 
             {{-- Baris 2 --}}
-            <x-panel kode="PL_KURVA" judul="Kurva S Realisasi Anggaran Portofolio" grafik="kurva" padat class="layar:col-[span_7/span_7]">
+            <x-panel kode="PL_KURVA" judul="Kurva S Realisasi Anggaran Profile" grafik="kurva" padat class="layar:col-[span_7/span_7]">
                 <x-slot:subjudul><span x-text="teksKurva"></span></x-slot:subjudul>
                 <div class="flex flex-col layar:h-full">
                     <div x-ref="kurva" class="{{ $isiPanel }}" role="img" aria-label="Grafik garis target dan realisasi anggaran kumulatif terhadap pagu per bulan, dengan proyeksi realisasi Desember"></div>

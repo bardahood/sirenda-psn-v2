@@ -108,6 +108,7 @@ class ProyekService
             'nama' => $k->nama,
             'jenis' => $k->jenis?->nama,
             'is_critical_path' => $k->is_critical_path,
+            'sumber_cp' => $k->sumber_cp,
             'lokasi' => $k->lokasi,
             'satuan' => $k->satuan_1,
             'target_akhir' => $k->target_akhir_1 !== null ? (float) $k->target_akhir_1 : null,

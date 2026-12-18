@@ -362,7 +362,7 @@ export function trenArea(bulan) {
 }
 
 /**
- * Kurva S Realisasi Anggaran portofolio (% terhadap pagu; tooltip menampilkan Rupiah) + proyeksi realisasi Desember
+ * Kurva S Realisasi Anggaran profile (% terhadap pagu; tooltip menampilkan Rupiah) + proyeksi realisasi Desember
  * (garis putus-putus biru dari titik terakhir).
  */
 export function kurvaProyeksi(bulan, proyeksi) {

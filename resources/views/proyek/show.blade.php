@@ -9,7 +9,7 @@
         <nav class="label mb-4 flex flex-wrap items-center gap-1" aria-label="Breadcrumb">
             <a href="{{ route('dashboard').'?'.http_build_query(request()->only(['periode', 'prov', 'klaster', 'dit', 'status', 'kat', 'dana'])) }}" class="text-aksen-700 hover:underline">Ringkasan Eksekutif</a>
             <span aria-hidden="true">/</span>
-            <a href="{{ $kembali }}" class="text-aksen-700 hover:underline">Portofolio PSN</a>
+            <a href="{{ $kembali }}" class="text-aksen-700 hover:underline">Profile PSN</a>
             <span aria-hidden="true">/</span>
             <span class="max-w-md truncate" aria-current="page">{{ $header['nama'] }}</span>
         </nav>
@@ -42,7 +42,7 @@
                     <div class="flex flex-wrap justify-end gap-2">
                         <a href="{{ route('proyek.form-pengendalian', $psn) }}" target="_blank" rel="noopener" class="tombol-primer py-1.5"
                            title="Form Pengendalian PSN terisi data SIRENDA; dapat dicetak atau diunduh PDF">Cetak Form Pengendalian</a>
-                        <a href="{{ $kembali }}" class="tombol-garis py-1.5">← Kembali ke portofolio</a>
+                        <a href="{{ $kembali }}" class="tombol-garis py-1.5">← Kembali ke Profile PSN</a>
                     </div>
                 </div>
             </div>

@@ -1,4 +1,4 @@
-{{-- Baris kartu KPI dashboard (K1-K4, opsional K5 PKPN): klik -> Portofolio dengan filter yang sama. --}}
+{{-- Baris kartu KPI dashboard (K1-K4, opsional K5 PKPN): klik -> Profile PSN dengan filter yang sama. --}}
 @php($ikonInfo = '<svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>')
             <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:col-span-2 {{ $kolom }} layar:col-span-full">
                 @foreach ($kpi as $k => [$judul, $ikon])

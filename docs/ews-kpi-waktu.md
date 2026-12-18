@@ -35,6 +35,6 @@ Progres, deviasi, risiko, dan tahun selesai dibaca dari snapshot cut-off. Milest
 ## Tampilan
 - **Dashboard → tab Peringatan Dini** (`/dashboard/peringatan`, API `GET /api/v1/dashboard/ews`, layanan `App\Services\EwsService`): jumlah PSN per level, deviasi jadwal rata-rata, capaian milestone, pemicu peringatan per aturan, daftar PSN Merah & Oranye beserta alasannya, sebaran status waktu, PSN paling mundur, dan capaian per jenis milestone. Seluruh filter global berlaku.
 - **Detail Proyek**: badge *EWS {level}* di kepala halaman. Tab **Progres** memuat kartu *Peringatan Dini (EWS) & KPI Waktu*: alasan, rencana vs perkiraan selesai, deviasi, status waktu, dan daftar milestone.
-- **Portofolio → Matriks Daftar PSN**: kolom *Peringatan (EWS)*. Kolom Waktu menampilkan perkiraan selesai dan deviasi. Ekspor Excel/CSV mendapat kolom Level EWS, Peringatan EWS, Perkiraan selesai, Deviasi jadwal (bulan), dan Capaian milestone (%).
+- **Profile PSN → Matriks Daftar PSN**: kolom *Peringatan (EWS)*. Kolom Waktu menampilkan perkiraan selesai dan deviasi. Ekspor Excel/CSV mendapat kolom Level EWS, Peringatan EWS, Perkiraan selesai, Deviasi jadwal (bulan), dan Capaian milestone (%).
 
 Definisi juga ada di Kamus Indikator (`EWS_*`). EWS prediktif berbasis *machine learning* tidak termasuk tahap ini (konsep §6.12).

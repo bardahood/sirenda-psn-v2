@@ -79,7 +79,7 @@ Data Input → Validation → Approval → Dashboard → Monitoring → Analysis
 | Data Input | Data Provider | SIRENDA PEKS3 / menu Pengisian; Monitoring Lapangan; unggah dokumen |
 | Validation | Verifier, Steward | Pengisian & Verifikasi; Kualitas Data |
 | Approval | Administrator (atas arahan Steward) | Pengaturan → Cut-off & Snapshot (terbit) |
-| Dashboard | Sistem | Dashboard (Ikhtisar, Pelaksanaan, Peringatan Dini, Manfaat & Dampak), Portofolio, Peta |
+| Dashboard | Sistem | Dashboard (Ikhtisar, Pelaksanaan, Peringatan Dini, Manfaat & Dampak), Profile PSN, Peta |
 | Monitoring | Steward, Verifier | EWS 4 level, KPI Waktu, Risiko & Isu |
 | Analysis | Steward | Matriks Daftar PSN, Evaluasi Status, Debottlenecking |
 | Decision | Decision Maker | Laporan Presiden, Laporan Semester, rapat koordinasi |

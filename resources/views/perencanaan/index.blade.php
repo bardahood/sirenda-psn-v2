@@ -103,7 +103,7 @@
         @php($labelJkp = config('psn_dashboard.jalur_kritis_perencanaan.status_usulan'))
         <section class="kartu !p-4" aria-labelledby="h-jkp">
             <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <h2 id="h-jkp" class="judul-panel">Jalur Kritis Perencanaan <span class="label font-normal">tonggak kesiapan pra-konstruksi · uji KU3 mulai ≤ {{ config('psn_dashboard.jalur_kritis_perencanaan.batas_mulai_tahun') }}</span></h2>
+                <h2 id="h-jkp" class="judul-panel">Jalur Kritis Perencanaan <span class="label font-normal">titik kesiapan pra-konstruksi · uji KU3 mulai ≤ {{ config('psn_dashboard.jalur_kritis_perencanaan.batas_mulai_tahun') }}</span></h2>
                 @foreach ($labelJkp as $k => $l)
                     @php($aktif = ($filter['jalur'] ?? null) === $k)
                     <a href="{{ $tautanFilter(['jalur' => $aktif ? null : $k, 'page' => null]) }}" aria-pressed="{{ $aktif ? 'true' : 'false' }}"
@@ -184,7 +184,7 @@
                                     @else<span class="label">Belum dinilai</span>@endif
                                 </td>
                                 <td class="whitespace-nowrap py-2 pr-3"><a href="{{ route('perencanaan.show', [$u, 'tab' => 'jalur']) }}" class="hover:opacity-80" title="Buka jalur kritis perencanaan"><span class="badge-{{ $u->jkp }}"><span class="titik-{{ $u->jkp }}"></span>{{ $labelJkp[$u->jkp] ?? $u->jkp }}</span></a>
-                                    @if ($u->jk_n)<span class="block text-[11px] text-slate-500">{{ (int) $u->jk_n }} tonggak{{ $u->jk_sisa ? ' · '.(int) $u->jk_sisa.' kritis belum selesai' : '' }}</span>@endif</td>
+                                    @if ($u->jk_n)<span class="block text-[11px] text-slate-500">{{ (int) $u->jk_n }} titik{{ $u->jk_sisa ? ' · '.(int) $u->jk_sisa.' kritis belum selesai' : '' }}</span>@endif</td>
                                 <td class="whitespace-nowrap py-2"><span class="badge-ALUR_{{ $u->tahap }}"><span class="titik-ALUR_{{ $u->tahap }}"></span>{{ AlurUsulan::TAHAP[$u->tahap] ?? $u->tahap }}</span></td>
                             </tr>
                         @empty

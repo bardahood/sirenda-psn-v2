@@ -70,7 +70,7 @@ Variabel lingkungan (`.env`):
 `App\Services\SifSinkronService` membaca semua halaman daftar (`per_page` 100), mengambil detail tiap usulan, memetakannya ke struktur usulan SIRENDA, lalu menyimpannya lewat jalur impor yang sama dengan API masuk (`PsiImportService`).
 
 - **Idempoten per `kode_usulan`.** Sidik jari SHA-256 dari isi detail disimpan. Bila isinya tidak berubah, usulan dilewati (status "tetap").
-- **Versi.** Versi naik setiap kali isi berubah. Perubahan `status` SIF (`submitted`/`under_review`) tidak dihitung. Bila penilaian sudah FINAL, usulan ditandai **Versi baru dari PSI** (perlu tinjau ulang).
+- **Versi.** Versi naik setiap kali isi berubah. Perubahan `status` SIF (`submitted`/`under_review`/`pmo_assessed`) tidak dihitung, tetapi status dan `sudah_dinilai` dari daftar tetap disimpan (`usulan_psi.status_sif`, `sudah_dinilai_sif`). Bila penilaian sudah FINAL, usulan ditandai **Versi baru dari PSI** (perlu tinjau ulang).
 - **Galat per usulan tidak menghentikan sinkron.** Setiap galat dicatat di tab Riwayat (aksi *Ambil usulan*) dan di ringkasan sinkron.
 - Penilaian, pleno, dan rekomendasi yang sudah dibuat di SIRENDA tidak disentuh. Penetapan PMO (direktorat pengampu, klaster, jenis pengusul) dipertahankan, kecuali nilai dari SIF dapat dipetakan.
 
@@ -87,20 +87,38 @@ Variabel lingkungan (`.env`):
 | `data_umum.nama_usulan_psn` (atau `proyek.nama`) | Nama usulan | |
 | `data_umum.klaster` | Klaster | Nama klaster SIF identik dengan `ref_klaster`; "Lainnya" memakai `klaster_lainnya` dan menjadi peringatan pemetaan |
 | `data_umum.{sektor, jenis_psn}` | Sektor, jenis PSN | `jenis_psn` "Infrastruktur" mengaktifkan KK3–KK4 |
-| `rincian_tambahan.capex` | Nilai investasi | Teks seperti "Rp 12.500.000.000.000" atau "12,5 triliun" diurai; bila gagal dibiarkan kosong (teks asli tetap tampil) |
+| `status` (detail/daftar), `sudah_dinilai` (daftar) | `usulan_psi.status_sif`, `sudah_dinilai_sif`; tampil di tab Data Umum | ERD 18 Des 2026: `submitted`, `under_review`, `pmo_assessed` terlihat lewat API |
+| `profil_psn.{pemrakarsa, penanggung_jawab, sumber_pembiayaan, nilai_investasi_miliar, provinsi[]}` | `usulan_psi.profil_psn`; kartu **Profil PSN (SIF)** di tab Data Umum | Fallback `data_umum.psn_*`. Kode `sumber_pembiayaan` ditampilkan apa adanya sampai labelnya dikonfirmasi (`psi.sif.sumber_pembiayaan`) |
+| `profil_psn.nilai_investasi_miliar` | Nilai investasi (× 10⁹ Rupiah) | Prioritas pertama; bila kosong dipakai `rincian_tambahan.capex` |
+| `profil_psn.provinsi[]` | Lokasi provinsi | Prioritas pertama; bila kosong dipakai teks lokasi proyek |
+| `data_umum.infomemo.{subjudul … hal_yang_diperhatikan}` (19 isian) | `usulan_psi.infomemo`; kartu **Profil Proyek (Infomemo)** | Hanya kunci yang dikenal (`psi.sif.infomemo`) yang disimpan |
+| `rincian_tambahan.capex` | Nilai investasi (cadangan) | Teks seperti "Rp 12.500.000.000.000" atau "12,5 triliun" diurai; bila gagal dibiarkan kosong (teks asli tetap tampil) |
 | `rincian_usulan.profil_proyek.lokasi`, `proyek.lokasi` | Lokasi provinsi | Nama provinsi yang disebut di teks dicocokkan ke `ref_wilayah` |
 | `profil_proyek.{tujuan, sasaran, rangkuman_lingkup}` | Tab Rincian Usulan | |
 | `kriteria_utama`, `kriteria_pendukung`, `kriteria_kesiapan`, `rincian_tambahan`, `proyek_list` (jamak), `catatan_review_bappenas` | Tab Rincian Usulan, berupa tabel | Bahan bagi penilai untuk mengisi KU/KP/KK |
-| `kesiapan.jalur_kritis[]{id, periode, kegiatan, kritis, pendahulu, strategi}` | Diagram dan tabel jalur kritis; strategi di penjelasan | Pendahulu yang tidak dikenal menjadi peringatan |
+| `kesiapan.jalur_kritis[]{id, periode, kegiatan, durasi, kritis, pendahulu, strategi, x, y, w, h}` | `usulan_jalur_kritis` (+ `durasi_bulan`, `strategi`, `kanvas`); diagram kanvas SVG dan tabel jalur kritis | Pendahulu yang tidak dikenal menjadi peringatan. Bila usulan sudah menjadi PSN, kegiatan `kritis` diteruskan ke critical path PSN (§3.2) |
+| `kesiapan.jalur_kritis_anotasi[]{id, teks, x, y, w, h, bentuk, isi, tepi, warna_teks, putus}` | `usulan_psi.diagram_jalur_kritis` | Angka dibatasi, warna hanya `#rrggbb`, bentuk hanya `kotak/bulat/elips/teks/bingkai/garis` |
+| `kesiapan.struktur_kelembagaan.{pihak[], relasi[]{dari, ke, label, dua_arah, putus, siku}}` | `usulan_psi.struktur_kelembagaan` + tabel di tab Kesiapan | |
+| `attachments[]{id, review_status}` | `usulan_dokumen.sif_lampiran_id`, `review_status_sif` | Dasar `attachment_reviews` (§4.1) |
 | `kesiapan.struktur_kelembagaan`, `manajemen_risiko`, `dokumen_lampiran` | Tab Kesiapan Proyek, berupa tabel | |
 | `files.dokumen_usulan` | PDF & Lampiran: Dokumen PDF Usulan | |
 | `files.lampiran[]` + `attachments[]` | PDF & Lampiran | `surat_persetujuan_menteri`, `surat_rekomendasi` → Surat Pengusulan; lainnya → Lampiran Pendukung |
 
-Contoh detail lengkap ada di `docs/contoh/sif-usulan-detail.json`.
+Contoh detail lengkap ada di `docs/contoh/sif-usulan-detail.json` (kolom ERD 18 Des 2026 dicontohkan di `tests/Feature/SifErdTest.php`).
+
+### 3.2 Jalur kritis usulan → critical path PSN
+
+Usulan yang sudah ditetapkan menjadi PSN (`usulan_psn.psn_id` terisi) meneruskan setiap kegiatan jalur kritis bertanda `kritis` ke `kegiatan` PSN tersebut (`App\Services\CriticalPathSifService`):
+
+- `is_critical_path = 1`, `sumber_cp = 'SIF'`, `legacy_ref = sif:{usulan_id}:{id kegiatan SIF}`; tampil di Dashboard → Critical Path dan Detail PSN → KP/RO dengan label **Sumber: SIF**.
+- Jadwal dari `periode` + `durasi` (bulan): `Q1 2026` → Jan–Mar 2026 (atau Jan–Jun bila durasi 6), `S2 2026` → Jul–Des, `2027` → Jan–Des, `2026-03`/`Maret 2026` → satu bulan. Periode yang tidak terbaca membuat butir berstatus "Tanpa data".
+- PEKS3 tidak memuat butir ini, sehingga realisasi bulanan dicatat di Detail PSN → KP/RO (**Catat realisasi bulanan**, izin `detail.input`, tercatat di jejak audit) dan disimpan di `cp_sif_realisasi`. Status cut-off draf dihitung ulang seketika; cut-off terbit tetap beku.
+- Dijalankan otomatis setiap impor usulan dan setelah impor ulang PEKS3 (`peks3:terapkan`). Manual: `php artisan psi:cp-sif` lalu `php artisan psn:snapshot-cp`. Nonaktifkan dengan `psi.sif.cp_dari_sif = false`.
+- Kegiatan yang tidak lagi kritis atau hilang di versi SIF terbaru dihapus lunak; realisasi yang sudah dicatat tetap tersimpan.
 
 ## 4. Pengiriman hasil (SIRENDA → SIF)
 
-Mengikuti dokumen "Payload API dari PMO ke SIF" (Dit. PSI, Des 2026). Tombol **Kirim ke PSI** aktif setelah rekomendasi resmi FINAL dan mengirim tiga langkah berurutan (`PsiHasilService::kirim`). Bila satu langkah ditolak, langkah berikutnya tidak dicoba, karena `/pleno` dan `/rekomendasi` baru diterima SIF setelah status usulan menjadi `pmo_assessed`.
+Mengikuti dokumen "Payload API dari PMO ke SIF" dan ERD Endpoint Integrasi Dashboard PSN (Dit. PSI, 18 Des 2026). Tombol **Kirim ke PSI** aktif setelah penilaian FINAL dan mengirim langkah berurutan (`PsiHasilService::kirim`): penilaian, lalu keputusan pleno yang sudah ada, lalu rekomendasi resmi bila sudah FINAL. Dengan demikian penilaian dapat dikirim lebih dulu (status SIF menjadi `pmo_assessed`), sedangkan pleno dan rekomendasi menyusul pada kiriman berikutnya. Bila satu langkah ditolak, langkah berikutnya tidak dicoba, karena `/pleno` dan `/rekomendasi` baru diterima SIF setelah status usulan menjadi `pmo_assessed`.
 
 ### 4.1 `POST /{kode_usulan}/penilaian`
 
@@ -109,7 +127,8 @@ Mengikuti dokumen "Payload API dari PMO ke SIF" (Dit. PSI, Des 2026). Tombol **K
 | `skor_pmo` | Nilai akhir penilaian FINAL (0–100) |
 | `catatan_pmo` | Nilai akhir dan status gate KU1–KU3, skor komponen, catatan penilaian, dan temuan per kriteria. Maksimal 10.000 karakter |
 | `penilaian_id` | `penilaian.id` (penilaian FINAL terbaru) |
-| `field_notes`, `attachment_reviews` | Belum dikirim, karena kunci `field_key` SIF belum dipetakan ke kriteria SIRENDA dan SIRENDA belum mencatat review per lampiran (Q-29) |
+| `field_notes` `{path: catatan}` | Tab Penilaian → **Catatan per Isian untuk Pengusul** (`usulan_catatan_isian`). Path mengikuti struktur detail SIF, mis. `data_umum.klaster`, `profil_psn.nilai_investasi_miliar`, `data_umum.infomemo.eirr`; daftar pilihan di `psi.sif.catatan_isian`. Maks. 5.000 karakter per catatan |
+| `attachment_reviews[] {id, review_status, review_note}` | Tab Penilaian → **Tinjauan Lampiran** (`usulan_tinjauan_lampiran`): `pending`, `sesuai`, `perlu_perbaikan` per lampiran SIF. Hanya id lampiran yang masih ada di versi terbaru yang dikirim |
 
 Setelah diterima, status usulan di SIF menjadi `pmo_assessed`. Kiriman ulang menimpa skor dan catatan sebelumnya.
 
@@ -139,7 +158,7 @@ Rekomendasi `DIREKOMENDASIKAN` membuka persetujuan staf Bappenas di SIF agar usu
 
 ### 4.4 Status dan pencatatan
 
-- Status kiriman (Belum, Terkirim, Gagal) dan jumlah percobaan tampil di tab Rekomendasi & Kirim. Status menjadi Terkirim hanya bila ketiga langkah berhasil.
+- Status kiriman (Belum, Terkirim, Gagal) dan jumlah percobaan tampil di tab Rekomendasi & Kirim. Status menjadi Terkirim bila semua langkah yang dikirim berhasil; `status_sif` dicatat `pmo_assessed`.
 - Setiap langkah tercatat di tab Riwayat (`KIRIM_PENILAIAN`, `KIRIM_PLENO`, `KIRIM_REKOMENDASI`) beserta payload dan respons. Setiap pengiriman juga tercatat di jejak audit (`PUBLISH`).
 - Penetapan rekomendasi FINAL baru mengembalikan status kiriman menjadi Belum agar hasil terbaru dikirim ulang.
 - SIF menolak dengan 422 bila status usulan tidak sesuai (mis. sudah diputus staf Bappenas), bila `pleno_id` belum pernah dikirim, atau bila `pleno_id`/`rekomendasi_id` sudah dipakai usulan lain. Status kiriman menjadi Gagal dan pesan SIF ditampilkan.
@@ -197,11 +216,12 @@ Tes otomatis memakai server SIF tiruan yang benar-benar mendekripsi dan mengenkr
 | No | Pertanyaan | Asumsi sementara |
 |---|---|---|
 | Q-18 | Daftar baku "Jenis Instansi" dan "Jenis PSN" di PSI | Dipetakan lewat `config/psn_dashboard.php` → `psi` |
-| Q-21 | Apakah PSI perlu menerima hasil sementara, mis. penilaian FINAL sebelum pleno? | Tidak; push hanya setelah rekomendasi FINAL. Pull selalu mengembalikan keadaan terkini. |
+| Q-21 | Apakah PSI perlu menerima hasil sementara, mis. penilaian FINAL sebelum pleno? | Ya (ERD 18 Des 2026): penilaian dikirim lebih dulu, pleno & rekomendasi menyusul. |
 | Q-22 | Direktorat pengampu: ditentukan PSI atau PMO SIRENDA? | Ditetapkan PMO di SIRENDA |
 
 | Q-28 | SIF tidak mengirim tahun RKP usulan | Tahun `submitted_at` + 1 (mis. diajukan 2026 → RKP 2027); dapat ditimpa `SIF_TAHUN_RKP` |
-| Q-29 | Daftar `field_key` untuk `field_notes` dan apakah PMO perlu mengisi `attachment_reviews` (id lampiran SIF) | Belum dikirim; temuan per kriteria masuk `catatan_pmo` |
+| Q-29 | Daftar `field_key` untuk `field_notes` dan apakah PMO perlu mengisi `attachment_reviews` (id lampiran SIF) | Terjawab ERD 18 Des 2026: `field_notes` memakai path isian detail; `attachment_reviews` memakai `attachments[].id`. Keduanya dikirim |
+| Q-33 | Label kode `profil_psn.sumber_pembiayaan` dan satuan `durasi` jalur kritis | Kode ditampilkan apa adanya; `durasi` dibaca dalam bulan |
 | Q-30 | Kunci untuk membungkus kunci sesi: dokumen Portal menyebut kunci publik **server**, dokumen Integrasi menyebut kunci publik **client** | Memakai kunci publik client (`konsultan-psn-public.pem`) sesuai dokumen Integrasi v1.3; cukup ganti berkas `SIF_KUNCI_PUBLIK` bila ternyata kunci server |
 | Q-31 | `X-API-Key` dan alamat host SIF (uji coba & produksi) | Belum diterima; integrasi siap begitu keduanya diisi di `.env` |
 | Q-32 | Kunci privat client ikut dikirim melalui kanal biasa, padahal dokumen Portal §7 melarangnya | Kunci privat tidak dipakai SIRENDA; sebaiknya Dit. PSI membuat pasangan kunci baru untuk produksi |

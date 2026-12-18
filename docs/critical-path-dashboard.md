@@ -2,7 +2,7 @@
 
 Menu **Dashboard → tab "Critical Path"**. Dasar: Notulensi Rapat Serah Terima butir 8: "Data yang bersifat critical path (perlu fokus atau penanganan khusus) telah masuk pada aplikasi SIRENDA, dan supaya muncul di aplikasi dashboard."
 
-Halaman ini melengkapi **Jalur Kritis Tahap Perencanaan** (butir 10; `docs/jalur-kritis-perencanaan.md`). Perencanaan memantau tonggak kesiapan sebelum konstruksi. Halaman ini memantau critical path **pelaksanaan** yang lebih rinci per KP/RO.
+Halaman ini melengkapi **Jalur Kritis Tahap Perencanaan** (butir 10; `docs/jalur-kritis-perencanaan.md`). Perencanaan memantau titik kesiapan sebelum konstruksi. Halaman ini memantau critical path **pelaksanaan** yang lebih rinci per KP/RO.
 
 ## 1. Sumber data SIRENDA
 
@@ -13,6 +13,8 @@ Halaman ini melengkapi **Jalur Kritis Tahap Perencanaan** (butir 10; `docs/jalur
 | `psn_kegiatan_cp.tahun`, `bulan_mulai`, `bulan_akhir` | `kegiatan.jadwal_mulai`, `kegiatan.jadwal_akhir` | Format Okt 2026. Menerima "YYYY-MM" atau nomor bulan |
 | `psn_kegiatan_cp.target_1..12`, `realisasi_1..12` (tanda 0/1) | `kegiatan_jadwal` (satu baris per bulan bertanda: `is_rencana`, `is_realisasi`) | Sebelumnya hanya dicatat di keterangan (Q-25) |
 | `psn_kegiatan_detil_cp` | `kegiatan_target` | Progres bulanan bila diisi |
+
+| SIF: `kesiapan.jalur_kritis[]` usulan yang sudah menjadi PSN (`kritis = true`) | `kegiatan` dengan `sumber_cp = 'SIF'`, jadwal dari `periode` + `durasi` | ERD SIF 18 Des 2026; realisasi bulanan dicatat di Detail PSN → KP/RO (`cp_sif_realisasi`). Rincian: `docs/integrasi-psi.md` §3.2 |
 
 Data diperbarui setiap kali SIRENDA PEKS3 mengirim perubahan. Proses `peks3:terapkan` mengimpor ulang data dan membangun ulang snapshot seluruh cut-off, termasuk status critical path.
 

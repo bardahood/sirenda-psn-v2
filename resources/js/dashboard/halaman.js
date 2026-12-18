@@ -9,7 +9,7 @@ const angka = (v, digit = 1) => (v === null || v === undefined ? '–' : new Int
 // Pemantauan Pelaksanaan: kartu & seluruh panel dalam satu endpoint; kpi dipakai untuk meta cut-off.
 const ENDPOINT = { kpi: 'dashboard/kpi', statusData: 'dashboard/status-data', pelaksanaan: 'dashboard/pelaksanaan' };
 
-// Ikhtisar Portofolio: kartu memakai K1-K4 yang sama + seluruh panel paparan dalam satu endpoint.
+// Ikhtisar Profile: kartu memakai K1-K4 yang sama + seluruh panel paparan dalam satu endpoint.
 const ENDPOINT_IKHTISAR = { kpi: 'dashboard/kpi', kpiTren: 'dashboard/kpi-tren', statusData: 'dashboard/status-data', ikhtisar: 'dashboard/ikhtisar' };
 
 // Manfaat & Dampak: kartu & seluruh panel dalam satu endpoint; kpi dipakai untuk meta cut-off.
@@ -351,7 +351,7 @@ export function halamanDashboard(kamus, kelasPeta, mode = 'pelaksanaan') {
             return urut.map((k) => g.find((x) => x.kode === k)).filter((x) => x && (x.jumlah > 0 || ['MEMBAIK', 'MEMBURUK'].includes(x.kode)))
                 .map((x) => ({ ...x, warna: WARNA_GERAK[x.kode], lebar: `${(x.jumlah / total) * 100}%` }));
         },
-        // ---- Ikhtisar Portofolio
+        // ---- Ikhtisar Profile
         get rkpTahap() {
             return this.d.ikhtisar?.rkp ?? [];
         },

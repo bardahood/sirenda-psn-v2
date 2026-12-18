@@ -24,7 +24,7 @@
         <div x-show="meta?.cutoff" x-cloak :aria-busy="memuat" :class="memuat && 'opacity-60 transition-opacity'"
              class="grid grid-cols-1 gap-2.5 md:grid-cols-2 layar:h-full layar:grid-cols-24 layar:grid-rows-[auto_repeat(2,minmax(0,1fr))]">
 
-            {{-- 1. Kartu KPI Manfaat & Dampak (klik -> Portofolio tampilan Matriks, kolom Manfaat) --}}
+            {{-- 1. Kartu KPI Manfaat & Dampak (klik -> Profile PSN tampilan Matriks, kolom Manfaat) --}}
             <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:col-span-2 xl:grid-cols-5 layar:col-span-full">
                 <template x-for="k in kartuMf" :key="k.kode">
                     <a :href="k.tautan" class="kartu flex items-center gap-3 !px-4 !py-2.5 transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-aksen" :aria-label="k.judul + ': ' + k.nilai">

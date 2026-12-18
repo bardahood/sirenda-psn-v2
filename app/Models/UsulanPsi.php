@@ -22,7 +22,8 @@ class UsulanPsi extends Model
         return [
             'diajukan_at' => 'datetime', 'diterima_at' => 'datetime', 'diperbarui_at' => 'datetime', 'kirim_terakhir_at' => 'datetime',
             'perlu_tinjau_ulang' => 'boolean', 'kontak' => 'array', 'rincian_lain' => 'array', 'kesiapan_lain' => 'array',
-            'peringatan_impor' => 'array', 'payload_terakhir' => 'array',
+            'peringatan_impor' => 'array', 'payload_terakhir' => 'array', 'sudah_dinilai_sif' => 'boolean',
+            'profil_psn' => 'array', 'infomemo' => 'array', 'diagram_jalur_kritis' => 'array', 'struktur_kelembagaan' => 'array',
         ];
     }
 

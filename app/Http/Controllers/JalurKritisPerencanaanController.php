@@ -18,17 +18,17 @@ class JalurKritisPerencanaanController extends Controller
 {
     public function __construct(protected JalurKritisPerencanaanService $layanan) {}
 
-    /** Susun tonggak dari templat bawaan jenis usulan (fisik / non-fisik). */
+    /** Susun titik dari templat bawaan jenis usulan (fisik / non-fisik). */
     public function templat(UsulanPsn $usulan)
     {
         Gate::authorize('update', $usulan);
         $n = DB::transaction(fn () => $this->layanan->susunTemplat($usulan));
 
         return redirect()->route('perencanaan.show', [$usulan, 'tab' => 'jalur'])
-            ->with('status', $n ? "Jalur kritis disusun dari templat: {$n} tonggak. Lengkapi target tanggal, status, dan PIC." : 'Jalur kritis sudah ada; templat tidak diterapkan.');
+            ->with('status', $n ? "Jalur kritis disusun dari templat: {$n} titik. Lengkapi target tanggal, status, dan PIC." : 'Jalur kritis sudah ada; templat tidak diterapkan.');
     }
 
-    /** Simpan seluruh tonggak (baris yang tidak dicentang "dipakai" dihapus). */
+    /** Simpan seluruh titik (baris yang tidak dicentang "dipakai" dihapus). */
     public function simpan(Request $r, UsulanPsn $usulan)
     {
         Gate::authorize('update', $usulan);
@@ -59,10 +59,10 @@ class JalurKritisPerencanaanController extends Controller
         $galat = [];
         foreach ($dipakai as $t) {
             if (str_starts_with($t['kode'], 'LAIN') && blank($t['nama_lain'] ?? null)) {
-                $galat[] = 'Nama tonggak lain wajib diisi bila tonggak "'.$katalog[$t['kode']].'" dipakai.';
+                $galat[] = 'Nama titik lain wajib diisi bila titik "'.$katalog[$t['kode']].'" dipakai.';
             }
             if (in_array($t['kode'], $t['sebelumnya'] ?? [], true)) {
-                $galat[] = "Tonggak {$katalog[$t['kode']]} tidak boleh menjadi pendahulu dirinya sendiri.";
+                $galat[] = "Titik {$katalog[$t['kode']]} tidak boleh menjadi pendahulu dirinya sendiri.";
             }
         }
         $galat && throw ValidationException::withMessages(['tonggak' => $galat]);
@@ -76,7 +76,7 @@ class JalurKritisPerencanaanController extends Controller
                     'urutan' => array_search($t['kode'], $kode, true) + 1,
                     'nama_lain' => str_starts_with($t['kode'], 'LAIN') ? ($t['nama_lain'] ?? null) : null,
                     'is_kritis' => ! empty($t['is_kritis']),
-                    // Pendahulu hanya di antara tonggak yang dipakai.
+                    // Pendahulu hanya di antara titik yang dipakai.
                     'sebelumnya' => array_values(array_intersect($t['sebelumnya'] ?? [], $kodeDipakai)) ?: null,
                     'status' => $t['status'],
                     'target_tanggal' => $t['target_tanggal'] ?? null,
@@ -87,6 +87,6 @@ class JalurKritisPerencanaanController extends Controller
             }
         });
 
-        return redirect()->route('perencanaan.show', [$usulan, 'tab' => 'jalur'])->with('status', 'Jalur kritis perencanaan disimpan ('.count($kodeDipakai).' tonggak).');
+        return redirect()->route('perencanaan.show', [$usulan, 'tab' => 'jalur'])->with('status', 'Jalur kritis perencanaan disimpan ('.count($kodeDipakai).' titik).');
     }
 }

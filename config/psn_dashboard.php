@@ -124,7 +124,7 @@ return [
         // Tingkat bersifat kumulatif (lihat < input < verifikasi < kelola); hanya tingkat di 'aksi' yang ditampilkan.
         'modul' => [
             'ringkasan' => ['label' => 'Dashboard & Peta', 'menu' => ['Dashboard', 'Peta Sebaran'], 'aksi' => ['lihat' => 'Melihat dashboard dan peta sebaran']],
-            'portofolio' => ['label' => 'Portofolio PSN', 'menu' => ['Portofolio PSN'], 'aksi' => ['lihat' => 'Melihat daftar PSN dan profilnya']],
+            'portofolio' => ['label' => 'Profile PSN', 'menu' => ['Profile PSN'], 'aksi' => ['lihat' => 'Melihat daftar PSN dan profilnya']],
             'detail' => ['label' => 'Detail Proyek & Pengisian', 'menu' => ['Detail Proyek', 'Pengisian & Verifikasi (mulai tingkat Input)'], 'aksi' => [
                 'lihat' => 'Melihat detail proyek', 'input' => 'Mengisi pemutakhiran per cut-off', 'verifikasi' => 'Memverifikasi isian', 'kelola' => 'Mengelola seluruh data proyek']],
             'perencanaan' => ['label' => 'Perencanaan', 'menu' => ['Perencanaan (usulan, penilaian, pleno)'], 'aksi' => [
@@ -175,7 +175,7 @@ return [
     ],
 
     // Kelas ukuran simbol provinsi pada peta ringkas dashboard (jumlah PSN, batas bawah inklusif).
-    // Dashboard "Ikhtisar Portofolio" (gaya paparan Bahan Rapat 16 Nov 2026). docs/kamus-indikator.md bagian Ikhtisar.
+    // Dashboard "Ikhtisar Profile" (gaya paparan Bahan Rapat 16 Nov 2026). docs/kamus-indikator.md bagian Ikhtisar.
     'ikhtisar' => [
         // Wilayah paparan (slide 6). PSN dengan lokasi di tepat satu wilayah masuk wilayah itu; PSN di beberapa
         // wilayah atau tanpa lokasi masuk "Nasional & Lintas Pulau", sehingga jumlah seluruh wilayah = jumlah PSN.
@@ -370,6 +370,40 @@ return [
             'tahun_rkp' => env('SIF_TAHUN_RKP'),
             // Ambil usulan otomatis setiap jam (scheduler). Bisa juga manual: php artisan psi:sinkron.
             'sinkron_otomatis' => (bool) env('SIF_SINKRON_OTOMATIS', false),
+            // Status usulan_psns.status di SIF (ERD 18 Des 2026 §3); hanya submitted/under_review/pmo_assessed yang terlihat di API.
+            'status_dikenal' => ['submitted', 'under_review', 'pmo_assessed', 'revision_needed', 'approved', 'rejected'],
+            'status_label' => [
+                'submitted' => 'Diajukan (siap dinilai)', 'under_review' => 'Ditinjau SIF', 'pmo_assessed' => 'Sudah dinilai Dashboard PSN',
+                'revision_needed' => 'Dikembalikan untuk revisi', 'approved' => 'Disetujui', 'rejected' => 'Ditolak',
+            ],
+            // Kode profil_psn.sumber_pembiayaan SIF -> label. Kosong = ditampilkan sebagai kode (menunggu konfirmasi Dit. PSI, Q-26).
+            'sumber_pembiayaan' => [],
+            // Isian data_umum.infomemo (profil proyek) yang disimpan dan ditampilkan, berurutan.
+            'infomemo' => [
+                'subjudul' => 'Subjudul', 'deskripsi_singkat' => 'Deskripsi singkat', 'tujuan_dan_manfaat_proyek' => 'Tujuan dan manfaat proyek',
+                'output_yang_dihasilkan' => 'Output yang dihasilkan', 'lingkup_pekerjaan' => 'Lingkup pekerjaan', 'pihak_terkait_dan_perannya' => 'Pihak terkait dan perannya',
+                'prioritas_nasional' => 'Prioritas nasional', 'program_prioritas' => 'Program prioritas', 'kegiatan_prioritas' => 'Kegiatan prioritas',
+                'trisula_sdm' => 'Trisula: SDM', 'trisula_ekonomi' => 'Trisula: pertumbuhan ekonomi', 'trisula_kemiskinan' => 'Trisula: pengentasan kemiskinan',
+                'estimasi_opex' => 'Estimasi OPEX', 'eirr' => 'EIRR', 'firr' => 'FIRR', 'npv' => 'NPV', 'bcr' => 'BCR',
+                'dukungan_diperlukan' => 'Dukungan yang diperlukan', 'hal_yang_diperhatikan' => 'Hal yang perlu diperhatikan',
+            ],
+            // Isian yang dapat diberi catatan PMO (field_notes pada POST /{kode}/penilaian): path SIF => label. Path lain di bawah
+            // data_umum.*, rincian_usulan.*, rincian_tambahan.*, kesiapan.*, profil_psn.*, surat.*, proyek.* juga diterima.
+            'catatan_isian' => [
+                'data_umum.nama_usulan_psn' => 'Nama usulan PSN', 'data_umum.klaster' => 'Klaster', 'data_umum.sektor' => 'Sektor', 'data_umum.jenis_psn' => 'Jenis PSN',
+                'profil_psn.pemrakarsa' => 'Pemrakarsa', 'profil_psn.penanggung_jawab' => 'Penanggung jawab', 'profil_psn.sumber_pembiayaan' => 'Sumber pembiayaan',
+                'profil_psn.nilai_investasi_miliar' => 'Nilai investasi', 'profil_psn.provinsi' => 'Provinsi',
+                'data_umum.infomemo.deskripsi_singkat' => 'Infomemo: deskripsi singkat', 'data_umum.infomemo.tujuan_dan_manfaat_proyek' => 'Infomemo: tujuan dan manfaat',
+                'data_umum.infomemo.output_yang_dihasilkan' => 'Infomemo: output', 'data_umum.infomemo.lingkup_pekerjaan' => 'Infomemo: lingkup pekerjaan',
+                'data_umum.infomemo.eirr' => 'Infomemo: EIRR', 'data_umum.infomemo.firr' => 'Infomemo: FIRR', 'data_umum.infomemo.npv' => 'Infomemo: NPV', 'data_umum.infomemo.bcr' => 'Infomemo: BCR',
+                'data_umum.infomemo.dukungan_diperlukan' => 'Infomemo: dukungan diperlukan',
+                'rincian_usulan.kriteria_utama' => 'Kriteria utama', 'rincian_usulan.kriteria_pendukung' => 'Kriteria pendukung', 'rincian_usulan.kriteria_kesiapan' => 'Kriteria kesiapan',
+                'rincian_tambahan.capex' => 'CAPEX', 'rincian_tambahan.opex' => 'OPEX', 'rincian_tambahan.target_penyelesaian' => 'Target penyelesaian',
+                'kesiapan.jalur_kritis' => 'Jalur kritis', 'kesiapan.struktur_kelembagaan' => 'Struktur kelembagaan', 'kesiapan.manajemen_risiko' => 'Manajemen risiko',
+            ],
+            'catatan_maks' => 5000,       // field_notes & review_note (SIF: maks. 5.000 karakter)
+            // Jalur kritis usulan SIF -> butir critical path PSN hasil penetapan (Dashboard > Critical Path). Hanya kegiatan kritis=true.
+            'cp_dari_sif' => true,
             // Jenis lampiran SIF -> jenis dokumen SIRENDA + judul.
             'jenis_lampiran' => [
                 'surat_persetujuan_menteri' => ['SURAT_PENGUSULAN', 'Surat Persetujuan Menteri'],
@@ -448,7 +482,7 @@ return [
         'teks_maks' => 2000,           // panjang maksimum isian teks
     ],
 
-    // Matriks Daftar PSN (konsep §6.10): kolom waktu, biaya, manfaat, isu, tindak lanjut, keberlanjutan di Portofolio & ekspornya.
+    // Matriks Daftar PSN (konsep §6.10): kolom waktu, biaya, manfaat, isu, tindak lanjut, keberlanjutan di Profile PSN & ekspornya.
     'matriks' => [
         'kode_status_selesai' => '1',  // ref_status_psn.kode "Selesai" (status waktu = Selesai)
         'manfaat_capaian_maks' => 100, // capaian per indikator manfaat dibatasi agar satu indikator tidak mendominasi rata-rata
@@ -555,7 +589,7 @@ return [
             'gap-analisis' => ['judul' => 'Gap Analisis & Capaian Trisula', 'berkas' => 'docs/gap-analisis.md', 'ringkas' => 'Rasio target–realisasi RO, anggaran, dan indikator Trisula per PSN; isian analisis gap.', 'izin' => null],
             'ringkasan-pimpinan' => ['judul' => 'Ringkasan Pimpinan', 'berkas' => 'docs/ringkasan-pimpinan.md', 'ringkas' => 'Tampilan satu layar untuk top level (Menteri/pimpinan) dan cara menyesuaikannya atas masukan pimpinan.', 'izin' => null],
             'critical-path-dashboard' => ['judul' => 'Critical Path di Dashboard', 'berkas' => 'docs/critical-path-dashboard.md', 'ringkas' => 'Status critical path pelaksanaan per cut-off dari SIRENDA: jadwal bulanan, progres, dan isu penghambat.', 'izin' => null],
-            'jalur-kritis-perencanaan' => ['judul' => 'Jalur Kritis Tahap Perencanaan', 'berkas' => 'docs/jalur-kritis-perencanaan.md', 'ringkas' => 'Tonggak kesiapan pra-konstruksi per usulan, prakiraan mulai, dan uji KU3.', 'izin' => null],
+            'jalur-kritis-perencanaan' => ['judul' => 'Jalur Kritis Tahap Perencanaan', 'berkas' => 'docs/jalur-kritis-perencanaan.md', 'ringkas' => 'Titik kesiapan pra-konstruksi per usulan, prakiraan mulai, dan uji KU3.', 'izin' => null],
             'debottlenecking' => ['judul' => 'Debottlenecking Isu', 'berkas' => 'docs/debottlenecking.md', 'ringkas' => 'Alur analisis isu dan aksi tindak lanjut.', 'izin' => null],
             'panduan-administrator' => ['judul' => 'Panduan Administrator', 'berkas' => 'docs/panduan-administrator.md', 'ringkas' => 'Pengguna & peran, cut-off, integrasi, cadangan, pembaruan, dan penanganan masalah.', 'izin' => 'pengaturan.kelola'],
         ],
@@ -834,31 +868,31 @@ return [
         'isu_top_n' => 12,
     ],
     // Jalur Kritis Tahap Perencanaan (menu Perencanaan, tab "Jalur Kritis"; docs/jalur-kritis-perencanaan.md).
-    // Notulensi serah terima butir 10: jalur kritis ditarik sejak perencanaan (tonggak kesiapan pra-konstruksi /
-    // pra-peluncuran per usulan); pengendalian merincinya pada RO critical path. Katalog tonggak = evaluasi_status.milestone
+    // Notulensi serah terima butir 10: jalur kritis ditarik sejak perencanaan (titik kesiapan pra-konstruksi /
+    // pra-peluncuran per usulan); pengendalian merincinya pada RO critical path. Katalog titik = evaluasi_status.milestone
     // sehingga isian terbawa ke B3 Form Evaluasi Status PSN saat usulan ditetapkan menjadi PSN.
     'jalur_kritis_perencanaan' => [
         // KU3: konstruksi / pelaksanaan dimulai paling lambat tahun ini.
         'batas_mulai_tahun' => 2029,
-        // Tonggak penanda mulai konstruksi / pelaksanaan penuh per jenis.
+        // Titik penanda mulai konstruksi / pelaksanaan penuh per jenis.
         'kode_mulai' => ['FISIK' => 'GROUNDBREAKING', 'NON_FISIK' => 'PELUNCURAN'],
         'mendekati_hari' => 30,              // target <= n hari lagi dan belum selesai => "Mendekati tenggat"
         'maks_tonggak' => 30,
         'teks_maks' => 1000,
-        // Status per tonggak (dihitung dari isian status + tanggal; tidak disimpan).
+        // Status per titik (dihitung dari isian status + tanggal; tidak disimpan).
         'status_tonggak' => [
             'JKP_SELESAI' => 'Selesai', 'JKP_TERLAMBAT' => 'Terlambat', 'JKP_MENDEKATI' => 'Mendekati tenggat',
             'JKP_SESUAI' => 'Sesuai jadwal', 'JKP_TANPA' => 'Belum dijadwalkan', 'JKP_NA' => 'Tidak berlaku',
         ],
         // Status jalur kritis per usulan (urutan pengecekan dari atas).
         'status_usulan' => [
-            'JKP_KOSONG' => 'Belum disusun',          // belum ada tonggak
-            'JKP_SIAP' => 'Siap dimulai',             // seluruh tonggak kritis Selesai/N/A
-            'JKP_TERLAMBAT' => 'Ada tonggak terlambat', // >= 1 tonggak kritis lewat target dan belum selesai
+            'JKP_KOSONG' => 'Belum disusun',          // belum ada titik
+            'JKP_SIAP' => 'Siap dimulai',             // seluruh titik kritis Selesai/N/A
+            'JKP_TERLAMBAT' => 'Ada titik terlambat', // >= 1 titik kritis lewat target dan belum selesai
             'JKP_BERISIKO' => 'Berisiko KU3',         // target mulai kosong / setelah batas_mulai_tahun / prakiraan melewati batas
             'JKP_SESUAI' => 'Sesuai jadwal',
         ],
-        // Templat bawaan: tonggak kritis dan pendahulu (urutan logis perizinan & penyiapan proyek).
+        // Templat bawaan: titik kritis dan pendahulu (urutan logis perizinan & penyiapan proyek).
         // Fisik: FS -> KKPR -> AMDAL -> Penlok; FS -> DED & pendanaan -> pengadaan -> kontrak/FC -> groundbreaking.
         'templat' => [
             'FISIK' => [
@@ -885,7 +919,7 @@ return [
                 'PELUNCURAN' => ['kritis' => true, 'sebelumnya' => ['KELEMBAGAAN', 'SASARAN', 'PENDANAAN_NF', 'PILOT']],
             ],
         ],
-        // Dokumen bukti yang lazim per tonggak (petunjuk isian).
+        // Dokumen bukti yang lazim per titik (petunjuk isian).
         'bukti' => [
             'FS' => 'Dokumen Pra-FS/FS (OBC untuk KPBU)', 'KKPR' => 'Persetujuan/konfirmasi KKPR (OSS) atau rekomendasi tata ruang',
             'LINGKUNGAN' => 'SK Kelayakan Lingkungan (AMDAL) / PKPLH (UKL-UPL); PPKH bila kawasan hutan', 'PENLOK' => 'SK Penetapan Lokasi Gubernur; dokumen perencanaan pengadaan tanah/LARAP',

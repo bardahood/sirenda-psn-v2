@@ -28,8 +28,8 @@
             {{-- Ringkasan --}}
             <section aria-label="Ringkasan gap analisis" class="grid grid-cols-2 gap-3 lg:grid-cols-5">
                 @foreach ([
-                    ['Rasio RO portofolio', $persen($ringkasan['rasio_ro']), $n($ringkasan['psn_ro']).' PSN dengan RO berpasangan'],
-                    ['Rasio anggaran portofolio', $persen($ringkasan['rasio_anggaran']), $n($ringkasan['psn_anggaran']).' PSN dengan rencana anggaran'],
+                    ['Rasio RO profile', $persen($ringkasan['rasio_ro']), $n($ringkasan['psn_ro']).' PSN dengan RO berpasangan'],
+                    ['Rasio anggaran profile', $persen($ringkasan['rasio_anggaran']), $n($ringkasan['psn_anggaran']).' PSN dengan rencana anggaran'],
                     ['PSN dengan gap besar', $n($ringkasan['gap_besar']), 'rasio RO atau anggaran < '.$cfg['ambang']['ringan_min'].'%'],
                     ['PSN berdata Trisula', $n($ringkasan['trisula_berdata']), 'tahun data '.$tahunTrisula],
                     ['Isian gap analisis', $n($ringkasan['terisi']).' / '.$n($ringkasan['psn']), 'PSN sudah dianalisis'],

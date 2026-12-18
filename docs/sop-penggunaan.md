@@ -24,11 +24,11 @@ Dashboard → Data → Ringkasan → Laporan → Keputusan → Tindak lanjut
 | Menu | Kegunaan utama |
 |---|---|
 | Dashboard → Ringkasan Pimpinan | Satu layar untuk top level: pesan kunci, angka utama, isu perlu keputusan, PSN perlu perhatian, klaster, siap diresmikan (`docs/ringkasan-pimpinan.md`) |
-| Dashboard → Ikhtisar Portofolio | Jumlah, nilai, sebaran, dan status PSN (5 pertanyaan eksekutif §6.21) |
+| Dashboard → Ikhtisar Profile | Jumlah, nilai, sebaran, dan status PSN (5 pertanyaan eksekutif §6.21) |
 | Dashboard → Pemantauan Pelaksanaan | Kurva progres, deviasi, KP/RO kritis, tren |
 | Dashboard → Peringatan Dini | EWS 4 level (Hijau/Kuning/Oranye/Merah), pemicu, KPI waktu, milestone |
 | Dashboard → Manfaat & Dampak | Capaian Trisula dan penerima manfaat, dampak ekonomi/sosial |
-| Portofolio | Daftar dan matriks Daftar PSN; ekspor Excel |
+| Profile PSN | Daftar dan matriks Daftar PSN; ekspor Excel |
 | Detail Proyek | Profil, perencanaan, KP/RO, progres & anggaran, risiko & isu, regulasi, stakeholder, dokumen/lapangan/riwayat |
 | Perencanaan | Usulan, penilaian, sidang pleno, rekomendasi |
 | Evaluasi | Evaluasi status PSN; tab **Gap Analisis & Trisula** untuk rasio RO, anggaran, dan Trisula per PSN beserta isian analisis gap |
@@ -47,7 +47,7 @@ Dashboard → Data → Ringkasan → Laporan → Keputusan → Tindak lanjut
 ### 4.1 Pimpinan (Decision Maker)
 | Kapan | Langkah |
 |---|---|
-| Setiap terbit cut-off | 1. Buka **Dashboard → Ikhtisar Portofolio**: jumlah PSN, nilai investasi, status. 2. Buka **Peringatan Dini**: PSN level Merah/Oranye dan pemicunya. 3. Klik PSN untuk melihat Detail Proyek: penyebab, isu, dan tindak lanjut |
+| Setiap terbit cut-off | 1. Buka **Dashboard → Ikhtisar Profile**: jumlah PSN, nilai investasi, status. 2. Buka **Peringatan Dini**: PSN level Merah/Oranye dan pemicunya. 3. Klik PSN untuk melihat Detail Proyek: penyebab, isu, dan tindak lanjut |
 | Rapat pimpinan | Unduh **PDF Ringkasan** dari dashboard (mengikuti filter) atau **Laporan Presiden** dari menu Laporan |
 | Semester | Baca **Laporan Semester** (Juni/Desember) |
 | Setelah keputusan | Sampaikan arahan kepada PMO untuk dicatat sebagai rekomendasi/aksi tindak lanjut pada isu terkait |
@@ -59,8 +59,8 @@ Dashboard → Data → Ringkasan → Laporan → Keputusan → Tindak lanjut
 | Mingguan | **Lapangan**: pastikan temuan kunjungan sudah dijadikan isu |
 | Bulanan | **Dashboard → Critical Path**: tinjau butir critical path Terlambat/Berisiko dan isu penghambatnya; minta K/L memperbarui jadwal di SIRENDA |
 | Bulanan (H+11 s.d. H+13) | **Kualitas Data** dan **Peringatan Dini**: susun daftar tindak lanjut kualitas data (SOP Pemutakhiran §5.3) |
-| Bulanan (H+15) | **Laporan**: unduh Laporan Presiden; **Portofolio → Matriks**: ekspor Excel matriks Daftar PSN |
-| Sesuai jadwal | **Perencanaan**: ambil usulan dari PSI, susun **Jalur Kritis** (tonggak kesiapan & uji KU3), nilai, jadwalkan pleno, tetapkan dan kirim rekomendasi |
+| Bulanan (H+15) | **Laporan**: unduh Laporan Presiden; **Profile PSN → Matriks**: ekspor Excel matriks Daftar PSN |
+| Sesuai jadwal | **Perencanaan**: ambil usulan dari PSI, susun **Jalur Kritis** (titik kesiapan & uji KU3), nilai, jadwalkan pleno, tetapkan dan kirim rekomendasi |
 | Semester | Susun Laporan Semester dari menu Laporan; susun catatan perbaikan berkelanjutan (Tata Kelola §7) |
 
 ### 4.3 Direktorat Sektor (Verifier)

@@ -7,7 +7,7 @@ use App\Models\Concerns\HasJejak;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Tonggak jalur kritis tahap perencanaan per usulan PSN (docs/jalur-kritis-perencanaan.md). */
+/** Titik jalur kritis tahap perencanaan per usulan PSN (docs/jalur-kritis-perencanaan.md). */
 class UsulanTonggakKritis extends Model
 {
     use Auditable, HasJejak;
