@@ -47,8 +47,8 @@ Arti simbol:
 | Menu / fungsi | URL | Super Admin | Pimpinan | PMO | Direktorat | Operator K/L |
 |---|---|:-:|:-:|:-:|:-:|:-:|
 | Dashboard | `/dashboard` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
-| Portofolio PSN | `/proyek` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
-| Detail proyek | `/proyek/{id}` (`?tab=profil\|kpro\|progres\|dokumen`) | ✓ | ✓ | ✓ | ✓ | ✓¹ |
+| Profile PSN | `/proyek` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
+| Detail proyek | `/proyek/{id}` (`?tab=profil\|perencanaan\|kpro\|progres\|risiko\|regulasi\|stakeholder\|dokumen`) | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Perencanaan (daftar & detail usulan) | `/perencanaan`, `/perencanaan/{id}` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Usulan baru | `/perencanaan/baru` | ✓ | ✗ | ✓ | ✓ | ✓ |
 | Sidang Pleno (lihat agenda & keputusan) | `/perencanaan/pleno`, `/perencanaan/pleno/{id}` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
@@ -56,6 +56,10 @@ Arti simbol:
 | Pengisian & Verifikasi | `/pengisian` | ✓ | ✗ | ✗ | ✓ | ✓¹ |
 | Formulir pengisian | `/pengisian/{YYYY-MM}/{id_psn}` | ✓ | ✗ | ✗ | ✓ (ubah ✓¹) | ✓¹ |
 | Risiko, Isu & Regulasi | `/risiko` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
+| Monitoring Lapangan (lihat) | `/monitoring-lapangan`, `/monitoring-lapangan/{id}` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
+| Catat kunjungan lapangan, jadikan temuan isu | `/monitoring-lapangan/baru` | ✓ | ✗ | ✓ | ✓¹ | ✓¹ |
+| Unggah/hapus bukti dokumen PSN | Detail proyek `?tab=dokumen`, halaman isu, halaman kunjungan | ✓ | ✗ | ✓ | ✓¹ | ✓¹ |
+| Buka berkas dokumen | `/dokumen/{id}` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Peta Sebaran | `/peta` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Kualitas Data | `/kualitas-data` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Laporan (arsip per cut-off) | `/laporan` | ✓ | ✓ | ✓ | ✓ | ✗ |
@@ -63,8 +67,9 @@ Arti simbol:
 | PDF Ringkasan Eksekutif | `/laporan/ringkasan.pdf?periode=YYYY-MM` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Excel Register Risiko | `/laporan/risiko.xlsx?periode=YYYY-MM` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Excel Rekap Pengisian | `/laporan/pengisian.xlsx?periode=YYYY-MM` | ✓ | ✓ | ✓ | ✓ | ✗ |
-| Excel Portofolio | `/api/v1/proyek?format=xlsx` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
+| Excel Profile PSN | `/api/v1/proyek?format=xlsx` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Kamus Indikator | `/kamus-indikator` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Panduan & SOP (menu nama pengguna) | `/panduan` (Panduan Administrator hanya Super Admin) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Pengaturan: Pengguna & Peran | `/pengaturan/pengguna` | ✓ | ✗ | ✗ | ✗ | ✗ |
 | Pengaturan: Cut-off & Snapshot | `/pengaturan/cutoff` | ✓ | ✗ | ✗ | ✗ | ✗ |
 | Pengaturan: Master Data | `/pengaturan/master` | ✓ | ✗ | ✗ | ✗ | ✗ |
@@ -88,7 +93,7 @@ Menu navigasi berada di **topbar** (bagian atas layar; pada layar kecil di balik
    - Klik batang, titik peta, atau irisan grafik untuk menambah filter.
    - Klik kartu KPI untuk membuka daftar PSN terkait.
 2. Unduh **PDF Ringkasan** dari tombol di dashboard. Hasilnya mengikuti filter yang sedang aktif.
-3. Arsip bulanan tersedia di `/laporan`: PDF, Excel portofolio, register risiko, dan rekap pengisian per cut-off.
+3. Arsip bulanan tersedia di `/laporan`: PDF, Excel profile PSN, register risiko, dan rekap pengisian per cut-off.
 4. Pimpinan hanya melihat; formulir ubah tidak ditampilkan.
 
 ### 5.3 Tim Koordinasi/PMO
@@ -110,7 +115,7 @@ Menu navigasi berada di **topbar** (bagian atas layar; pada layar kecil di balik
 3. Laporan arsip di `/laporan`.
 
 ### 5.4 Direktorat Sektor
-1. Melihat semua PSN di Dashboard, Portofolio, Risiko, dan Peta.
+1. Melihat semua PSN di Dashboard, Profile PSN, Risiko, dan Peta.
 2. **Verifikasi pengisian bulanan:** buka `/pengisian`.
    - Secara default daftar menampilkan "Hanya PSN unit saya"; hapus centang untuk melihat semua PSN.
    - PSN berstatus **Diajukan** tampil di atas dengan tautan **Tinjau**.

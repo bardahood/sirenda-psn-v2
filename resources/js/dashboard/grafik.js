@@ -5,6 +5,10 @@ import * as echarts from 'echarts/core';
 import { BarChart, LineChart, HeatmapChart, PieChart, ScatterChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, MarkPointComponent, MarkAreaComponent, VisualMapComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
+import { dataUrlKeBlob, simpanBlob } from '../unduh';
+
+/** Escape HTML untuk tooltip (ECharts merender formatter tooltip sebagai innerHTML). */
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 echarts.use([BarChart, LineChart, HeatmapChart, PieChart, ScatterChart, GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, MarkPointComponent, MarkAreaComponent, VisualMapComponent, CanvasRenderer]);
 
@@ -48,11 +52,8 @@ export function render(el, opsi, onKlik) {
 
 export function png(el, nama) {
     const c = instans.get(el);
-    if (!c) return;
-    const a = document.createElement('a');
-    a.href = c.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' });
-    a.download = `${nama}.png`;
-    a.click();
+    if (!c || !el.clientWidth || !el.clientHeight) return false; // grafik tersembunyi -> kanvas kosong
+    return simpanBlob(dataUrlKeBlob(c.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' })), `${nama}.png`);
 }
 
 /** Batang horizontal satu seri; kategori dengan nilai terbesar di atas. */
@@ -60,7 +61,7 @@ export function batangHorizontal(baris, { nilai = 'jumlah', satuan = 'PSN', klik
     const data = [...baris].reverse();
     return {
         grid: { left: 8, right: 48, top: 8, bottom: 8, containLabel: true },
-        tooltip: { ...dasar.tooltip, trigger: 'item', formatter: (p) => `${p.name}<br/><b>${angka(p.value)}</b> ${satuan}${klik ? '<br/><span style="color:#64748b">Klik untuk memfilter</span>' : ''}` },
+        tooltip: { ...dasar.tooltip, trigger: 'item', formatter: (p) => `${esc(p.name)}<br/><b>${angka(p.value)}</b> ${satuan}${klik ? '<br/><span style="color:#64748b">Klik untuk memfilter</span>' : ''}` },
         xAxis: { type: 'value', minInterval: satuan === 'PSN' ? 1 : 0, splitLine: { show: sumbuX, lineStyle: { color: WARNA.grid } }, axisLabel: { show: sumbuX, color: WARNA.teksSamar, fontSize: 11 } },
         yAxis: {
             type: 'category',
@@ -85,7 +86,7 @@ export function batangHorizontal(baris, { nilai = 'jumlah', satuan = 'PSN', klik
 export function kolom(baris, { satuan = 'PSN' } = {}) {
     return {
         grid: { left: 8, right: 8, top: 24, bottom: 8, containLabel: true },
-        tooltip: { ...dasar.tooltip, trigger: 'item', formatter: (p) => `${p.name}<br/><b>${angka(p.value)}</b> ${satuan}` },
+        tooltip: { ...dasar.tooltip, trigger: 'item', formatter: (p) => `${esc(p.name)}<br/><b>${angka(p.value)}</b> ${satuan}` },
         xAxis: { type: 'category', data: baris.map((d) => d.label), axisTick: { show: false }, axisLine: { lineStyle: { color: WARNA.grid } }, axisLabel: { color: WARNA.teks, fontSize: 11, interval: 0 } },
         yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: WARNA.grid } }, axisLabel: { color: WARNA.teksSamar, fontSize: 11 } },
         series: [{
@@ -181,7 +182,7 @@ const RAMP_BIRU = ['#cde2fb', '#9ec5f4', '#6da7ec', '#3987e5', '#256abf', '#184f
 export function heatmap(baris, kolom, sel) {
     return {
         grid: { left: 8, right: 16, top: 8, bottom: 56, containLabel: true },
-        tooltip: { ...dasar.tooltip, trigger: 'item', formatter: (p) => `${baris[p.value[1]]}<br/>${kolom[p.value[0]]}: <b>${p.value[2] === null ? 'tidak ada data' : angka(p.value[2]) + '%'}</b>` },
+        tooltip: { ...dasar.tooltip, trigger: 'item', formatter: (p) => `${esc(baris[p.value[1]])}<br/>${esc(kolom[p.value[0]])}: <b>${p.value[2] === null ? 'tidak ada data' : angka(p.value[2]) + '%'}</b>` },
         xAxis: { type: 'category', data: kolom, position: 'top', axisTick: { show: false }, axisLine: { show: false }, axisLabel: { rotate: 60, fontSize: 10, color: WARNA.teks, interval: 0, width: 120, overflow: 'truncate' } },
         yAxis: { type: 'category', data: baris, inverse: true, axisTick: { show: false }, axisLine: { show: false }, axisLabel: { fontSize: 10, color: WARNA.teks, width: 190, overflow: 'truncate' } },
         visualMap: { min: 0, max: 100, calculable: false, orient: 'horizontal', left: 'center', bottom: 0, itemHeight: 160, text: ['100%', '0%'], textStyle: { fontSize: 11, color: WARNA.teksSamar }, inRange: { color: RAMP_BIRU } },
@@ -201,7 +202,7 @@ export function batangSorot(baris) {
     const data = [...baris].reverse();
     return {
         grid: { left: 8, right: 48, top: 8, bottom: 8, containLabel: true },
-        tooltip: { ...dasar.tooltip, trigger: 'item', formatter: (p) => `${p.name}<br/>Nilai akhir <b>${angka(p.value, 2)}</b>${data[p.dataIndex].ditolak ? '<br/>Ditolak (gate)' : ''}` },
+        tooltip: { ...dasar.tooltip, trigger: 'item', formatter: (p) => `${esc(p.name)}<br/>Nilai akhir <b>${angka(p.value, 2)}</b>${data[p.dataIndex].ditolak ? '<br/>Ditolak (gate)' : ''}` },
         xAxis: { type: 'value', min: 0, max: 100, splitLine: { lineStyle: { color: WARNA.grid } }, axisLabel: { color: WARNA.teksSamar, fontSize: 11 } },
         yAxis: { type: 'category', data: data.map((d) => d.label), axisTick: { show: false }, axisLine: { lineStyle: { color: WARNA.grid } }, axisLabel: { color: WARNA.teks, fontSize: 11, width: 200, overflow: 'truncate' } },
         series: [{
@@ -247,7 +248,7 @@ export function garisMini(titik, warna, format = (v) => angka(v)) {
     return {
         animation: false,
         grid: { left: 2, right: 6, top: 6, bottom: 2 },
-        tooltip: { ...dasar.tooltip, trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: WARNA.grid } }, formatter: (p) => `Cut-off ${p[0].name}<br/><b>${format(p[0].value)}</b>` },
+        tooltip: { ...dasar.tooltip, trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: WARNA.grid } }, formatter: (p) => `Cut-off ${esc(p[0].name)}<br/><b>${format(p[0].value)}</b>` },
         xAxis: { type: 'category', show: false, boundaryGap: false, data: titik.map((t) => t.label) },
         yAxis: { type: 'value', show: false, scale: true },
         series: [{
@@ -261,7 +262,7 @@ export function garisMini(titik, warna, format = (v) => angka(v)) {
 /** Donat komposisi (bagian dari keseluruhan); celah 2px antar-irisan; label di legenda HTML. */
 export function donat(segmen, { satuan = 'Rp triliun', klik = false } = {}) {
     return {
-        tooltip: { ...dasar.tooltip, trigger: 'item', formatter: (p) => `${p.name}<br/><b>${angka(p.value)}</b> ${satuan} (${angka(p.percent)}%)<br/>${angka(p.data.jumlah, 0)} PSN${klik && p.data.kode ? '<br/><span style="color:#64748b">Klik untuk memfilter</span>' : ''}` },
+        tooltip: { ...dasar.tooltip, trigger: 'item', formatter: (p) => `${esc(p.name)}<br/><b>${angka(p.value)}</b> ${satuan} (${angka(p.percent)}%)<br/>${angka(p.data.jumlah, 0)} PSN${klik && p.data.kode ? '<br/><span style="color:#64748b">Klik untuk memfilter</span>' : ''}` },
         series: [{
             type: 'pie', radius: ['62%', '90%'], center: ['50%', '50%'], avoidLabelOverlap: false, label: { show: false }, labelLine: { show: false },
             itemStyle: { borderColor: '#fff', borderWidth: 2, borderRadius: 3 }, cursor: klik ? 'pointer' : 'default',
@@ -284,7 +285,7 @@ export function petaRingkas(prov, pulau, kelas) {
     const POSISI = { Sumatera: 'left', Jawa: 'bottom', 'Bali & Nusa Tenggara': 'right', Kalimantan: 'top', Sulawesi: 'right', Maluku: 'top', Papua: 'top' };
     return {
         grid: { left: 8, right: 8, top: 8, bottom: 8 },
-        tooltip: { ...dasar.tooltip, trigger: 'item', formatter: (p) => (p.seriesIndex === 0 ? `${p.data.nama}<br/><b>${angka(p.data.jumlah, 0)}</b> PSN<br/><span style="color:#64748b">Klik untuk memfilter</span>` : `${p.data.nama}<br/><b>${angka(p.data.jumlah, 0)}</b> PSN (dihitung sekali per pulau)`) },
+        tooltip: { ...dasar.tooltip, trigger: 'item', formatter: (p) => (p.seriesIndex === 0 ? `${esc(p.data.nama)}<br/><b>${angka(p.data.jumlah, 0)}</b> PSN<br/><span style="color:#64748b">Klik untuk memfilter</span>` : `${esc(p.data.nama)}<br/><b>${angka(p.data.jumlah, 0)}</b> PSN (dihitung sekali per pulau)`) },
         xAxis: { type: 'value', min: 94, max: 142, show: false },
         yAxis: { type: 'value', min: -14.5, max: 7.5, show: false },
         series: [
@@ -361,7 +362,7 @@ export function trenArea(bulan) {
 }
 
 /**
- * Kurva S Realisasi Anggaran portofolio (% terhadap pagu; tooltip menampilkan Rupiah) + proyeksi realisasi Desember
+ * Kurva S Realisasi Anggaran profile (% terhadap pagu; tooltip menampilkan Rupiah) + proyeksi realisasi Desember
  * (garis putus-putus biru dari titik terakhir).
  */
 export function kurvaProyeksi(bulan, proyeksi) {
@@ -420,7 +421,7 @@ export function kuadran(q, warnaStatus, labelStatus) {
     return {
         grid: { left: 22, right: 16, top: 26, bottom: 22, containLabel: true },
         legend: { top: 0, right: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: WARNA.teks, fontSize: 11 } },
-        tooltip: { ...dasar.tooltip, trigger: 'item', formatter: (p) => `<b>${p.data.nama}</b>${p.data.pj ? `<br/>${p.data.pj}` : ''}<br/>Deviasi ${p.data.deviasi_pp > 0 ? '+' : ''}${angka(p.data.deviasi_pp)} pp · ${labelStatus[p.data.status]}<br/>Investasi Rp ${angka(p.data.investasi_triliun, 2)} T · ${p.data.isu} isu terbuka<br/><span style="color:#64748b">Klik untuk membuka detail</span>` },
+        tooltip: { ...dasar.tooltip, trigger: 'item', formatter: (p) => `<b>${esc(p.data.nama)}</b>${p.data.pj ? `<br/>${esc(p.data.pj)}` : ''}<br/>Deviasi ${p.data.deviasi_pp > 0 ? '+' : ''}${angka(p.data.deviasi_pp)} pp · ${labelStatus[p.data.status]}<br/>Investasi Rp ${angka(p.data.investasi_triliun, 2)} T · ${p.data.isu} isu terbuka<br/><span style="color:#64748b">Klik untuk membuka detail</span>` },
         xAxis: { type: 'value', min: Math.floor(xMin / 10) * 10, max: Math.ceil(xMax / 10) * 10, name: 'Deviasi realisasi terhadap rencana (pp)', nameLocation: 'middle', nameGap: 20, nameTextStyle: { color: WARNA.teksSamar, fontSize: 10.5 },
             axisLabel: { color: WARNA.teksSamar, fontSize: 10.5 }, splitLine: { lineStyle: { color: WARNA.grid } } },
         yAxis: { type: 'log', logBase: 10, min: 10 ** Math.floor(Math.log10(Math.max(0.001, Math.min(...q.titik.map((t) => t.investasi_triliun).filter((v) => v > 0), 1)))), name: 'Investasi (Rp T, skala log)', nameLocation: 'middle', nameGap: 38, nameTextStyle: { color: WARNA.teksSamar, fontSize: 10.5 },

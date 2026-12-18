@@ -41,6 +41,9 @@ class PsiSinkron extends Command
 
         $h = $sinkron->sinkron((bool) $this->option('belum-dinilai'), fn ($m) => $this->line($m));
         $this->info(sprintf('Selesai: %d baru, %d diperbarui, %d tetap, %d gagal.', $h['baru'], $h['diperbarui'], $h['tetap'], $h['gagal']));
+        if ($h['tidak_terlihat'] ?? 0) {
+            $this->warn("{$h['tidak_terlihat']} usulan tersimpan tidak lagi terlihat di API SIF (status_sif = tidak_terlihat).");
+        }
         foreach ($h['galat'] as $g) {
             $this->warn($g);
         }

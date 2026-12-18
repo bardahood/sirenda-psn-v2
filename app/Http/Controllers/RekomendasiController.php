@@ -61,11 +61,12 @@ class RekomendasiController extends Controller
     {
         Gate::authorize('kelola', UsulanPsn::class);
         try {
-            $hasil->kirim($usulan->load('psi', 'rekomendasiFinal'));
+            $p = $hasil->kirim($usulan->load('psi', 'rekomendasiFinal'));
         } catch (RuntimeException $e) {
             return back()->withErrors(['kirim' => $e->getMessage()]);
         }
+        $bagian = array_filter(['hasil penilaian', $p['pleno'] ? count($p['pleno']).' keputusan pleno' : null, $p['rekomendasi'] ? 'rekomendasi resmi' : null]);
 
-        return back()->with('status', 'Hasil penilaian, catatan pleno, dan rekomendasi berhasil dikirim ke aplikasi PSI.');
+        return back()->with('status', 'Terkirim ke aplikasi PSI (SIF): '.implode(', ', $bagian).'.'.($p['rekomendasi'] ? '' : ' Rekomendasi resmi dikirim setelah ditetapkan FINAL.'));
     }
 }

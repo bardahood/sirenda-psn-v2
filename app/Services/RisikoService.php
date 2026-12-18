@@ -25,7 +25,7 @@ class RisikoService
 {
     public const TAHAP_REGULASI = ['IDENTIFIKASI' => 'Identifikasi', 'PENYUSUNAN' => 'Penyusunan', 'HARMONISASI' => 'Harmonisasi', 'DITETAPKAN' => 'Ditetapkan'];
 
-    public function __construct(protected DashboardService $dashboard, protected StatusResolver $status) {}
+    public function __construct(protected DashboardService $dashboard, protected StatusResolver $status, protected DebottleneckingService $debottlenecking) {}
 
     /** @return int[] psn_id aktif yang lolos filter global pada cut-off */
     public function psnIds(PeriodeCutoff $c, FilterGlobal $f): array
@@ -72,6 +72,8 @@ class RisikoService
                 'regulasi' => collect(self::TAHAP_REGULASI)->map(fn ($l, $k) => ['tahap' => $k, 'label' => $l, 'jumlah' => (int) ($regulasi[$k] ?? 0)])->values()->all(),
                 'isu' => ['terbuka' => (clone $isu)->count(), 'lewat_tenggat' => (clone $isu)->whereNotNull('tenggat')->where('tenggat', '<', now()->toDateString())->count(),
                     'tanpa_pic' => (clone $isu)->whereNull('pic_nama')->whereNull('pic_unit_kerja_id')->count()],
+                // KPI debottlenecking (BR-10) terpisah agar bentuk 'isu' tetap kompatibel.
+                'isu_kpi' => $this->debottlenecking->kpi($ids),
                 'kategori' => DB::table('ref_kode')->where('tipe', 'RISK')->orderBy('urutan')->get(['id as nilai', 'nama as label']),
             ];
         });
@@ -131,6 +133,10 @@ class RisikoService
             ->when(! ($o['termasuk_selesai'] ?? false), fn ($q) => $q->where('isu.status', '<>', 'SELESAI'))
             ->when($o['lewat_tenggat'] ?? false, fn ($q) => $q->whereNotNull('isu.tenggat')->where('isu.tenggat', '<', $hariIni))
             ->select(['isu.*', 'p.nama as psn_nama', 'u.nama as pic_unit'])
+            ->selectSub(fn ($q) => $q->from('isu_tindak_lanjut as t')->whereColumn('t.isu_id', 'isu.id')->whereNull('t.deleted_at')->where('t.status', '<>', 'BATAL')->selectRaw('COUNT(*)'), 'aksi')
+            ->selectSub(fn ($q) => $q->from('isu_tindak_lanjut as t')->whereColumn('t.isu_id', 'isu.id')->whereNull('t.deleted_at')->where('t.status', 'SELESAI')->selectRaw('COUNT(*)'), 'aksi_selesai')
+            ->selectSub(fn ($q) => $q->from('isu_tindak_lanjut as t')->whereColumn('t.isu_id', 'isu.id')->whereNull('t.deleted_at')->whereNotIn('t.status', ['SELESAI', 'BATAL'])
+                ->whereNotNull('t.target_tanggal')->where('t.target_tanggal', '<', $hariIni)->selectRaw('COUNT(*)'), 'aksi_lewat')
             ->orderByRaw('(isu.tenggat IS NOT NULL AND isu.tenggat < ?) DESC', [$hariIni])->orderByRaw('isu.tenggat IS NULL')->orderBy('isu.tenggat')->orderBy('isu.id')
             ->paginate($perHalaman);
 
@@ -138,6 +144,9 @@ class RisikoService
             'id' => $i->id, 'psn_id' => $i->psn_id, 'psn' => $i->psn_nama, 'uraian' => $i->uraian, 'kebutuhan_dukungan' => $i->kebutuhan_dukungan,
             'pic' => $i->pic_nama ?? $i->pic_unit, 'tenggat' => $i->tenggat?->toDateString(), 'status' => $i->status,
             'lewat_tenggat' => $i->tenggat !== null && $i->tenggat->toDateString() < $hariIni && $i->status !== 'SELESAI',
+            // Keterisian analisis debottlenecking (akar masalah, dampak, rekomendasi) dan aksi tindak lanjut.
+            'analisis' => collect([$i->akar_masalah, $i->dampak, $i->rekomendasi])->filter(fn ($v) => trim((string) $v) !== '')->count(),
+            'aksi' => (int) $i->aksi, 'aksi_selesai' => (int) $i->aksi_selesai, 'aksi_lewat' => (int) $i->aksi_lewat,
         ]));
 
         return $hasil;

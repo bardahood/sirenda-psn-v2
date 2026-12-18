@@ -7,6 +7,7 @@
     @if ($usulan->jalurKritis->isEmpty())
         <p class="text-slate-500">PSI tidak menyertakan jalur kritis.</p>
     @else
+        @include('perencanaan.tab._kanvas-jk')
         {{-- Diagram kotak-panah: kolom = tingkat ketergantungan --}}
         <div class="overflow-x-auto pb-2">
             <div class="flex min-w-max items-stretch gap-3" role="img" aria-label="Diagram jalur kritis proyek, {{ $usulan->jalurKritis->count() }} kegiatan">
@@ -27,11 +28,13 @@
         </div>
         <div class="mt-4 overflow-x-auto">
             <table class="w-full min-w-[640px] text-left text-isi">
-                <thead class="border-b border-slate-200 text-label text-slate-600"><tr><th class="py-2 pr-3">Kode</th><th class="py-2 pr-3">Kegiatan</th><th class="py-2 pr-3">Target selesai</th><th class="py-2 pr-3">Kegiatan sebelumnya</th><th class="py-2">Jalur kritis</th></tr></thead>
+                <thead class="border-b border-slate-200 text-label text-slate-600"><tr><th class="py-2 pr-3">Kode</th><th class="py-2 pr-3">Kegiatan</th><th class="py-2 pr-3">Periode / target</th><th class="py-2 pr-3">Durasi</th><th class="py-2 pr-3">Kegiatan sebelumnya</th><th class="py-2 pr-3">Strategi</th><th class="py-2">Jalur kritis</th></tr></thead>
                 <tbody class="divide-y divide-slate-100">
                     @foreach ($usulan->jalurKritis as $l)
                         <tr><td class="py-2 pr-3 font-semibold">{{ $l->kode }}</td><td class="py-2 pr-3">{{ $l->kegiatan }}</td><td class="py-2 pr-3">{{ $l->target_selesai ?: '–' }}</td>
+                            <td class="angka py-2 pr-3">{{ $l->durasi_bulan !== null ? number_format($l->durasi_bulan, 1, ',', '.').' bln' : '–' }}</td>
                             <td class="py-2 pr-3 text-slate-600">{{ collect($l->sebelumnya)->map(fn ($k) => $k.' '.\Illuminate\Support\Str::limit($nama[$k] ?? '', 40))->implode('; ') ?: '–' }}</td>
+                            <td class="py-2 pr-3 text-slate-600">{{ $l->strategi ?: '–' }}</td>
                             <td class="py-2">{{ $l->is_jalur_kritis ? 'Ya' : 'Tidak' }}</td></tr>
                     @endforeach
                 </tbody>

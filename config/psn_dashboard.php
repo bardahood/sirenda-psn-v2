@@ -124,14 +124,14 @@ return [
         // Tingkat bersifat kumulatif (lihat < input < verifikasi < kelola); hanya tingkat di 'aksi' yang ditampilkan.
         'modul' => [
             'ringkasan' => ['label' => 'Dashboard & Peta', 'menu' => ['Dashboard', 'Peta Sebaran'], 'aksi' => ['lihat' => 'Melihat dashboard dan peta sebaran']],
-            'portofolio' => ['label' => 'Portofolio PSN', 'menu' => ['Portofolio PSN'], 'aksi' => ['lihat' => 'Melihat daftar PSN dan profilnya']],
+            'portofolio' => ['label' => 'Profile PSN', 'menu' => ['Profile PSN'], 'aksi' => ['lihat' => 'Melihat daftar PSN dan profilnya']],
             'detail' => ['label' => 'Detail Proyek & Pengisian', 'menu' => ['Detail Proyek', 'Pengisian & Verifikasi (mulai tingkat Input)'], 'aksi' => [
                 'lihat' => 'Melihat detail proyek', 'input' => 'Mengisi pemutakhiran per cut-off', 'verifikasi' => 'Memverifikasi isian', 'kelola' => 'Mengelola seluruh data proyek']],
             'perencanaan' => ['label' => 'Perencanaan', 'menu' => ['Perencanaan (usulan, penilaian, pleno)'], 'aksi' => [
                 'lihat' => 'Melihat usulan dan penilaian', 'input' => 'Membuat usulan dan mengisi penilaian', 'verifikasi' => 'Memverifikasi penilaian', 'kelola' => 'Memfinalkan, pleno, dan rekomendasi']],
             'evaluasi' => ['label' => 'Evaluasi Status PSN', 'menu' => ['Evaluasi Status PSN'], 'aksi' => [
                 'lihat' => 'Melihat pemantauan evaluasi', 'input' => 'Mengisi formulir dan kertas kerja', 'verifikasi' => 'Pengecekan dan analisis', 'kelola' => 'Menetapkan indikasi status']],
-            'risiko' => ['label' => 'Risiko, Isu & Regulasi', 'menu' => ['Risiko, Isu & Regulasi'], 'aksi' => ['lihat' => 'Melihat register risiko dan isu', 'input' => 'Memperbarui pemantauan risiko dan isu']],
+            'risiko' => ['label' => 'Risiko, Isu & Regulasi', 'menu' => ['Risiko, Isu & Regulasi'], 'aksi' => ['lihat' => 'Melihat register risiko dan isu', 'input' => 'Memperbarui pemantauan risiko, isu, dan debottlenecking (analisis & tindak lanjut)']],
             'kualitas' => ['label' => 'Kualitas Data', 'menu' => ['Kualitas Data'], 'aksi' => ['lihat' => 'Melihat keterisian dan kualitas data']],
             'laporan' => ['label' => 'Laporan', 'menu' => ['Laporan'], 'aksi' => ['lihat' => 'Melihat dan mengunduh laporan']],
             'info' => ['label' => 'Info PSN', 'menu' => ['Info PSN (berita, galeri foto, video)'], 'aksi' => ['lihat' => 'Membaca info PSN', 'kelola' => 'Menulis, menerbitkan, dan menghapus info']],
@@ -175,7 +175,7 @@ return [
     ],
 
     // Kelas ukuran simbol provinsi pada peta ringkas dashboard (jumlah PSN, batas bawah inklusif).
-    // Dashboard "Ikhtisar Portofolio" (gaya paparan Bahan Rapat 16 Nov 2026). docs/kamus-indikator.md bagian Ikhtisar.
+    // Dashboard "Ikhtisar Profile" (gaya paparan Bahan Rapat 16 Nov 2026). docs/kamus-indikator.md bagian Ikhtisar.
     'ikhtisar' => [
         // Wilayah paparan (slide 6). PSN dengan lokasi di tepat satu wilayah masuk wilayah itu; PSN di beberapa
         // wilayah atau tanpa lokasi masuk "Nasional & Lintas Pulau", sehingga jumlah seluruh wilayah = jumlah PSN.
@@ -370,6 +370,42 @@ return [
             'tahun_rkp' => env('SIF_TAHUN_RKP'),
             // Ambil usulan otomatis setiap jam (scheduler). Bisa juga manual: php artisan psi:sinkron.
             'sinkron_otomatis' => (bool) env('SIF_SINKRON_OTOMATIS', false),
+            // Status usulan_psns.status di SIF (ERD 18 Des 2026 §3); hanya submitted/under_review/pmo_assessed yang terlihat di API.
+            'status_dikenal' => ['submitted', 'under_review', 'pmo_assessed', 'revision_needed', 'approved', 'rejected'],
+            'status_label' => [
+                'submitted' => 'Diajukan (siap dinilai)', 'under_review' => 'Ditinjau SIF', 'pmo_assessed' => 'Sudah dinilai Dashboard PSN',
+                'revision_needed' => 'Dikembalikan untuk revisi', 'approved' => 'Disetujui', 'rejected' => 'Ditolak',
+                // Penanda dashboard (bukan status SIF): usulan tidak lagi muncul di daftar/detail API SIF untuk PMO.
+                'tidak_terlihat' => 'Tidak terlihat di API SIF',
+            ],
+            // Kode profil_psn.sumber_pembiayaan SIF -> label. Kosong = ditampilkan sebagai kode (menunggu konfirmasi Dit. PSI, Q-26).
+            'sumber_pembiayaan' => [],
+            // Isian data_umum.infomemo (profil proyek) yang disimpan dan ditampilkan, berurutan.
+            'infomemo' => [
+                'subjudul' => 'Subjudul', 'deskripsi_singkat' => 'Deskripsi singkat', 'tujuan_dan_manfaat_proyek' => 'Tujuan dan manfaat proyek',
+                'output_yang_dihasilkan' => 'Output yang dihasilkan', 'lingkup_pekerjaan' => 'Lingkup pekerjaan', 'pihak_terkait_dan_perannya' => 'Pihak terkait dan perannya',
+                'prioritas_nasional' => 'Prioritas nasional', 'program_prioritas' => 'Program prioritas', 'kegiatan_prioritas' => 'Kegiatan prioritas',
+                'trisula_sdm' => 'Trisula: SDM', 'trisula_ekonomi' => 'Trisula: pertumbuhan ekonomi', 'trisula_kemiskinan' => 'Trisula: pengentasan kemiskinan',
+                'estimasi_opex' => 'Estimasi OPEX', 'eirr' => 'EIRR', 'firr' => 'FIRR', 'npv' => 'NPV', 'bcr' => 'BCR',
+                'dukungan_diperlukan' => 'Dukungan yang diperlukan', 'hal_yang_diperhatikan' => 'Hal yang perlu diperhatikan',
+            ],
+            // Isian yang dapat diberi catatan PMO (field_notes pada POST /{kode}/penilaian): path SIF => label. Path lain di bawah
+            // data_umum.*, rincian_usulan.*, rincian_tambahan.*, kesiapan.*, profil_psn.*, surat.*, proyek.* juga diterima.
+            'catatan_isian' => [
+                'data_umum.nama_usulan_psn' => 'Nama usulan PSN', 'data_umum.klaster' => 'Klaster', 'data_umum.sektor' => 'Sektor', 'data_umum.jenis_psn' => 'Jenis PSN',
+                'profil_psn.pemrakarsa' => 'Pemrakarsa', 'profil_psn.penanggung_jawab' => 'Penanggung jawab', 'profil_psn.sumber_pembiayaan' => 'Sumber pembiayaan',
+                'profil_psn.nilai_investasi_miliar' => 'Nilai investasi', 'profil_psn.provinsi' => 'Provinsi',
+                'data_umum.infomemo.deskripsi_singkat' => 'Infomemo: deskripsi singkat', 'data_umum.infomemo.tujuan_dan_manfaat_proyek' => 'Infomemo: tujuan dan manfaat',
+                'data_umum.infomemo.output_yang_dihasilkan' => 'Infomemo: output', 'data_umum.infomemo.lingkup_pekerjaan' => 'Infomemo: lingkup pekerjaan',
+                'data_umum.infomemo.eirr' => 'Infomemo: EIRR', 'data_umum.infomemo.firr' => 'Infomemo: FIRR', 'data_umum.infomemo.npv' => 'Infomemo: NPV', 'data_umum.infomemo.bcr' => 'Infomemo: BCR',
+                'data_umum.infomemo.dukungan_diperlukan' => 'Infomemo: dukungan diperlukan',
+                'rincian_usulan.kriteria_utama' => 'Kriteria utama', 'rincian_usulan.kriteria_pendukung' => 'Kriteria pendukung', 'rincian_usulan.kriteria_kesiapan' => 'Kriteria kesiapan',
+                'rincian_tambahan.capex' => 'CAPEX', 'rincian_tambahan.opex' => 'OPEX', 'rincian_tambahan.target_penyelesaian' => 'Target penyelesaian',
+                'kesiapan.jalur_kritis' => 'Jalur kritis', 'kesiapan.struktur_kelembagaan' => 'Struktur kelembagaan', 'kesiapan.manajemen_risiko' => 'Manajemen risiko',
+            ],
+            'catatan_maks' => 5000,       // field_notes & review_note (SIF: maks. 5.000 karakter)
+            // Jalur kritis usulan SIF -> butir critical path PSN hasil penetapan (Dashboard > Critical Path). Hanya kegiatan kritis=true.
+            'cp_dari_sif' => true,
             // Jenis lampiran SIF -> jenis dokumen SIRENDA + judul.
             'jenis_lampiran' => [
                 'surat_persetujuan_menteri' => ['SURAT_PENGUSULAN', 'Surat Persetujuan Menteri'],
@@ -441,11 +477,157 @@ return [
         'peta_label_top_n' => 8,      // provinsi berlabel pada peta gelembung
     ],
 
+    // Debottlenecking (konsep §6.5.4, BR-10): rantai Isu → Akar Masalah → Dampak → Rekomendasi → PIC → Target → Status → Penyelesaian.
+    'debottlenecking' => [
+        'status_tindak_lanjut' => ['RENCANA' => 'Rencana', 'PROSES' => 'Dalam proses', 'SELESAI' => 'Selesai', 'BATAL' => 'Dibatalkan'],
+        'tindak_lanjut_maks' => 20,    // aksi per isu
+        'teks_maks' => 2000,           // panjang maksimum isian teks
+    ],
+
+    // Matriks Daftar PSN (konsep §6.10): kolom waktu, biaya, manfaat, isu, tindak lanjut, keberlanjutan di Profile PSN & ekspornya.
+    'matriks' => [
+        'kode_status_selesai' => '1',  // ref_status_psn.kode "Selesai" (status waktu = Selesai)
+        'manfaat_capaian_maks' => 100, // capaian per indikator manfaat dibatasi agar satu indikator tidak mendominasi rata-rata
+        'manfaat_baik_min' => 90,      // capaian manfaat ≥ nilai ini = hijau
+        'manfaat_waspada_min' => 60,   // ≥ nilai ini = kuning; di bawahnya merah
+    ],
+
+    // Early Warning System 4 level (konsep §6.12) dan KPI Waktu (§6.11.3). Level PSN = level tertinggi dari aturan
+    // yang terpenuhi; tanpa aturan terpenuhi = HIJAU. Ambang jumlah: nilai >= ambang memberi level tersebut.
+    'ews' => [
+        'level' => [
+            'HIJAU' => ['label' => 'Hijau', 'kondisi' => 'Sesuai rencana', 'tindakan' => 'Monitoring'],
+            'KUNING' => ['label' => 'Kuning', 'kondisi' => 'Potensi deviasi', 'tindakan' => 'Perhatian'],
+            'ORANYE' => ['label' => 'Oranye', 'kondisi' => 'Deviasi signifikan', 'tindakan' => 'Intervensi'],
+            'MERAH' => ['label' => 'Merah', 'kondisi' => 'Kondisi kritis', 'tindakan' => 'Eskalasi'],
+        ],
+        'aturan' => [
+            // Progres di bawah rencana: status Berisiko = Kuning, deviasi <= oranye_deviasi = Oranye, status Terlambat = Merah.
+            'progres' => ['label' => 'Progres di bawah rencana', 'oranye_deviasi' => -10],
+            'tanpa_data' => ['label' => 'Tidak ada pembaruan progres', 'level' => 'KUNING'],
+            // Perkiraan selesai mundur dari target (bulan); melewati target tahun selesai = level lewat_target.
+            'waktu' => ['label' => 'Jadwal penyelesaian mundur', 'kuning' => 1, 'oranye' => 6, 'merah' => 12, 'lewat_target' => 'MERAH'],
+            'milestone' => ['label' => 'Milestone terlambat', 'kuning' => 1, 'oranye' => 2, 'merah' => 4],
+            // Level risiko tertinggi pada snapshot (label config risiko.level) => level EWS.
+            'risiko' => ['label' => 'Risiko tinggi', 'peta' => ['Tinggi' => 'ORANYE', 'Sangat Tinggi' => 'MERAH']],
+            'isu' => ['label' => 'Isu melewati tenggat', 'kuning' => 1, 'oranye' => 3, 'merah' => 5],
+            'tindak_lanjut' => ['label' => 'Tindak lanjut melewati target', 'kuning' => 1, 'oranye' => 3, 'merah' => 5],
+        ],
+        'eskalasi_oranye' => 3,        // >= n aturan berlevel Oranye/Merah sekaligus => Merah (eskalasi)
+        'daftar_top_n' => 12,          // daftar peringatan di dashboard
+        'mundur_top_n' => 8,           // PSN dengan perkiraan selesai paling mundur
+        // Perkiraan selesai bila Evaluasi Status PSN belum mengisi D3: proyeksi linier laju progres fisik
+        // dari maksimal n cut-off terbit terakhir; laju <= 0 atau sisa > batas bulan = tidak dapat diproyeksikan.
+        'proyeksi_cutoff' => 6,
+        'proyeksi_maks_bulan' => 240,
+        'status_waktu' => [
+            'SELESAI' => 'Selesai', 'SESUAI' => 'Sesuai jadwal', 'MUNDUR' => 'Perkiraan mundur', 'LEWAT_TARGET' => 'Melewati target',
+            'TANPA_PROYEKSI' => 'Belum dapat diproyeksikan', 'TANPA_TARGET' => 'Target belum diisi',
+        ],
+    ],
+
+    // Dashboard > Manfaat & Dampak (konsep §6.11.5–6.11.6, BR-07). Ambang capaian memakai 'matriks' di atas.
+    'manfaat_dampak' => [
+        'terendah_top_n' => 8,         // PSN dengan capaian manfaat terendah yang ditampilkan
+        'klaster_top_n' => 8,          // klaster teratas (jumlah PSN) di panel capaian per klaster
+        'teks_maks' => 3000,           // panjang maksimum isian uraian dampak
+        'tahun_mundur' => 5,           // pilihan tahun penilaian: tahun berjalan - n s.d. tahun berjalan
+        // Aspek KPI Dampak: kolom dampak_psn => label
+        'aspek' => [
+            'dampak_ekonomi' => 'Dampak ekonomi',
+            'dampak_sosial' => 'Dampak sosial',
+            'kontribusi_nasional' => 'Kontribusi pembangunan nasional',
+            'prioritas_wilayah' => 'Keterkaitan prioritas wilayah',
+        ],
+        // Hasil sampling penilaian manfaat PSN terhadap Trisula pembangunan
+        'penilaian' => ['TINGGI' => 'Tinggi', 'SEDANG' => 'Sedang', 'RENDAH' => 'Rendah'],
+    ],
+
+    // Laporan Semester PSN (konsep §6.5.5/§6.22/§6.29): rekap kinerja Semester I (Jan–Jun) / II (Jul–Des).
+    // Posisi akhir = cut-off terbit terakhir dalam semester; pembanding = cut-off terbit terakhir sebelum semester.
+    // Bukti dokumen per PSN (§6.17). Berkas disimpan di disk privat dan hanya diunduh lewat rute berizin (cakupan PSN).
+    'dokumen' => [
+        'disk' => 'local',
+        'folder' => 'dokumen',
+        'maks_kb' => 20480,
+        'maks_berkas' => 10,                 // berkas per sekali unggah
+        'ekstensi' => ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'],
+        'tampil_inline' => ['pdf', 'jpg', 'jpeg', 'png'],
+        'jenis' => [
+            'PERENCANAAN' => 'Dokumen perencanaan',
+            'LAPORAN_PROGRES' => 'Laporan progres',
+            'LAPORAN_MONITORING' => 'Laporan monitoring',
+            'BERITA_ACARA' => 'Berita acara',
+            'VERIFIKASI' => 'Dokumen verifikasi',
+            'FOTO_LAPANGAN' => 'Foto lapangan',
+            'REKOMENDASI' => 'Rekomendasi',
+            'TINDAK_LANJUT' => 'Bukti tindak lanjut',
+            'PENDUKUNG' => 'Dokumen pendukung',
+        ],
+    ],
+
+    // Monitoring lapangan (§6.16): kunjungan → verifikasi → temuan → isu/tindak lanjut.
+    'monitoring_lapangan' => [
+        'hasil_verifikasi' => [
+            'SESUAI' => ['label' => 'Sesuai laporan', 'nada' => 'ON_TRACK'],
+            'SEBAGIAN' => ['label' => 'Sebagian sesuai', 'nada' => 'BERISIKO'],
+            'TIDAK_SESUAI' => ['label' => 'Tidak sesuai', 'nada' => 'TERLAMBAT'],
+        ],
+        'teks_maks' => 5000,
+        'per_halaman' => 25,
+        'tahun_mundur' => 5,
+    ],
+
+    // Panduan & SOP (halaman /panduan): dokumen serah terima dibaca dari folder docs/. 'izin' null = semua pengguna.
+    'panduan' => [
+        'dokumen' => [
+            'sop-penggunaan' => ['judul' => 'SOP Penggunaan Dashboard', 'berkas' => 'docs/sop-penggunaan.md', 'ringkas' => 'Pemanfaatan dashboard per peran: pimpinan, PMO, direktorat sektor, operator K/L.', 'izin' => null],
+            'sop-pemutakhiran-data' => ['judul' => 'SOP Pemutakhiran Data', 'berkas' => 'docs/sop-pemutakhiran-data.md', 'ringkas' => 'Siklus bulanan pengisian, verifikasi, cut-off, penerbitan, dan koreksi data.', 'izin' => null],
+            'tata-kelola-data' => ['judul' => 'Tata Kelola Data', 'berkas' => 'docs/tata-kelola-data.md', 'ringkas' => 'Prinsip, peran tata kelola (Data Owner s.d. Decision Maker), RACI, dan dimensi kualitas data.', 'izin' => null],
+            'akses-peran' => ['judul' => 'Panduan Akses per Peran', 'berkas' => 'docs/panduan-akses-peran.md', 'ringkas' => 'Cara masuk, menu, dan alamat halaman yang dapat dibuka setiap peran.', 'izin' => null],
+            'kamus-indikator' => ['judul' => 'Kamus Indikator', 'berkas' => 'docs/kamus-indikator.md', 'ringkas' => 'Definisi, rumus, dan sumber setiap indikator dashboard.', 'izin' => null],
+            'dokumen-lapangan' => ['judul' => 'Bukti Dokumen & Monitoring Lapangan', 'berkas' => 'docs/dokumen-monitoring-lapangan.md', 'ringkas' => 'Unggah bukti berjenis dan alur kunjungan lapangan → temuan → isu.', 'izin' => null],
+            'kabupaten-kota' => ['judul' => 'Tingkat Kabupaten/Kota', 'berkas' => 'docs/kabupaten-kota.md', 'ringkas' => 'Titik lokasi proyek, peta titik, daftar kab/kota, dan kolom wilayah di matriks.', 'izin' => null],
+            'gap-analisis' => ['judul' => 'Gap Analisis & Capaian Trisula', 'berkas' => 'docs/gap-analisis.md', 'ringkas' => 'Rasio target–realisasi RO, anggaran, dan indikator Trisula per PSN; isian analisis gap.', 'izin' => null],
+            'ringkasan-pimpinan' => ['judul' => 'Ringkasan Pimpinan', 'berkas' => 'docs/ringkasan-pimpinan.md', 'ringkas' => 'Tampilan satu layar untuk top level (Menteri/pimpinan) dan cara menyesuaikannya atas masukan pimpinan.', 'izin' => null],
+            'critical-path-dashboard' => ['judul' => 'Critical Path di Dashboard', 'berkas' => 'docs/critical-path-dashboard.md', 'ringkas' => 'Status critical path pelaksanaan per cut-off dari SIRENDA: jadwal bulanan, progres, dan isu penghambat.', 'izin' => null],
+            'jalur-kritis-perencanaan' => ['judul' => 'Jalur Kritis Tahap Perencanaan', 'berkas' => 'docs/jalur-kritis-perencanaan.md', 'ringkas' => 'Titik kesiapan pra-konstruksi per usulan, prakiraan mulai, dan uji KU3.', 'izin' => null],
+            'debottlenecking' => ['judul' => 'Debottlenecking Isu', 'berkas' => 'docs/debottlenecking.md', 'ringkas' => 'Alur analisis isu dan aksi tindak lanjut.', 'izin' => null],
+            'panduan-administrator' => ['judul' => 'Panduan Administrator', 'berkas' => 'docs/panduan-administrator.md', 'ringkas' => 'Pengguna & peran, cut-off, integrasi, cadangan, pembaruan, dan penanganan masalah.', 'izin' => 'pengaturan.kelola'],
+        ],
+    ],
+
+    // Pemetaan peran tata kelola data (Bab 6 §6.18.2) ke peran aplikasi; ditampilkan di Pengaturan → Peran & Hak Akses.
+    'tata_kelola' => [
+        'peran' => [
+            'Data Owner' => ['tugas' => 'Pemilik informasi; menetapkan kebenaran substansi dan menyetujui koreksi material', 'pelaksana' => 'Pimpinan K/L penanggung jawab PSN; Kedeputian Sarana dan Prasarana Bappenas', 'peran_aplikasi' => []],
+            'Data Steward' => ['tugas' => 'Pengelola kualitas data; memantau keterisian, konsistensi, ketepatan waktu', 'pelaksana' => 'Tim Koordinasi/PMO PSN', 'peran_aplikasi' => ['Tim Koordinasi/PMO']],
+            'Data Provider' => ['tugas' => 'Penyedia data; mengisi dan memutakhirkan data beserta bukti', 'pelaksana' => 'Unit pengampu di K/L', 'peran_aplikasi' => ['Operator K/L']],
+            'Verifier' => ['tugas' => 'Memverifikasi atau mengembalikan isian dengan catatan', 'pelaksana' => 'Direktorat sektor pengampu Bappenas', 'peran_aplikasi' => ['Direktorat Sektor']],
+            'Dashboard Administrator' => ['tugas' => 'Administrasi sistem: akun, peran, cut-off, integrasi, cadangan', 'pelaksana' => 'Pengelola TI/Pusdatin Bappenas', 'peran_aplikasi' => ['Super Admin']],
+            'Decision Maker' => ['tugas' => 'Pemanfaatan informasi untuk keputusan dan arahan tindak lanjut', 'pelaksana' => 'Pimpinan Bappenas dan Kemenko terkait', 'peran_aplikasi' => ['Pimpinan']],
+        ],
+    ],
+
+    'laporan_semester' => [
+        'judul' => 'Laporan Semester Proyek Strategis Nasional',
+        'penyusun' => 'Kementerian PPN/Bappenas',
+        'daftar_top_n' => 10,         // daftar PSN memburuk / membaik / selesai pada isi laporan (lampiran Excel memuat semua PSN)
+    ],
+
     'peta' => [
         'geojson' => 'geo/provinsi.geojson',
         'kode_prop' => 'kode',
         'tile_url' => env('PETA_TILE_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
         'tile_atribusi' => env('PETA_TILE_ATRIBUSI', '&copy; kontributor OpenStreetMap'),
+        // Titik lokasi PSN (tabel psn_titik, tingkat kabupaten/kota): batas koordinat wilayah Indonesia untuk validasi
+        // isian, jumlah titik maksimum per PSN, dan jumlah titik maksimum yang dikirim ke peta.
+        'titik' => [
+            'lat' => [-11.5, 6.5],
+            'lng' => [94.0, 141.5],
+            'maks_per_psn' => 50,
+            'maks_peta' => 5000,
+        ],
     ],
 
     // TTL cache dalam detik. Cache per cut-off dibatalkan saat snapshot baru diterbitkan.
@@ -612,6 +794,145 @@ return [
             'serapan_min_persen' => 50,        // realisasi anggaran < 50% pagu s.d. cut-off
             'mundur_tahun' => 2,               // proyeksi selesai (D3) mundur >= 2 tahun dari target (A7)
             'penyiapan_maks_tahun' => 3,       // masih Penyiapan/Transaksi >= 3 tahun sejak ditetapkan (A6)
+        ],
+    ],
+    // Gap Analisis & Capaian Trisula (menu Evaluasi; docs/gap-analisis.md). Angka RO & anggaran dari snapshot cut-off,
+    // Trisula dari trisula_target TAHUNAN. Rasio = realisasi ÷ target × 100 (tidak dibatasi 100%).
+    'gap_analisis' => [
+        // Kategori gap per rasio (RO, anggaran, Trisula). Urutan dicek dari atas; rasio null → GAP_TANPA.
+        'kategori' => [
+            'GAP_LAMPAU' => 'Melampaui target',   // rasio > lampau_min: perlu klarifikasi target/satuan
+            'GAP_TERCAPAI' => 'Tercapai',         // tercapai_min <= rasio <= lampau_min
+            'GAP_RINGAN' => 'Gap ringan',         // ringan_min <= rasio < tercapai_min
+            'GAP_BESAR' => 'Gap besar',           // rasio < ringan_min
+            'GAP_TANPA' => 'Tanpa data',
+        ],
+        'ambang' => ['tercapai_min' => 100, 'ringan_min' => 80, 'lampau_min' => 150],
+        // Isian analis per PSN per cut-off (label formulir).
+        'isian' => [
+            'analisis_ro' => 'Analisis gap Rincian Output (RO)',
+            'analisis_anggaran' => 'Analisis gap anggaran',
+            'analisis_trisula' => 'Analisis capaian Trisula',
+            'penyebab' => 'Faktor penyebab gap',
+            'rekomendasi' => 'Rekomendasi / tindak lanjut',
+        ],
+        'teks_maks' => 5000,
+        'per_halaman' => 20,                 // baris per halaman tiap tabel (Tabel A & Tabel B dipaginasi terpisah)
+        // Kolom Trisula. Indikator dipetakan otomatis menurut kategori (ref_kode KTAC: A Kemiskinan, B Pertumbuhan Ekonomi,
+        // C SDM) dan kata kunci pada teks indikator/kontribusi/satuan; pemetaan dapat dikoreksi per indikator di halaman PSN.
+        'trisula_kolom' => [
+            'CAPEX_APBN' => 'CAPEX APBN',
+            'CAPEX_NON_APBN' => 'CAPEX Non-APBN',
+            'OPEX_APBN' => 'OPEX APBN',
+            'OPEX_NON_APBN' => 'OPEX Non-APBN',
+            'KEMISKINAN_DOMESTIK' => 'Kemiskinan Domestik',
+            'KEMISKINAN_ASING' => 'Kemiskinan Asing',
+            'SDM' => 'SDM',
+        ],
+        'trisula_pola' => [
+            'capex' => '/capex|capital\s*exp|belanja\s*modal|investasi|nilai\s*proyek|konstruksi/i',
+            'opex' => '/opex|operational\s*exp|belanja\s*operasi|operasional|pemeliharaan|biaya\s*operasi/i',
+            'non_apbn' => '/non[\s\-]*apbn|swasta|bumn|bumd|kpbu|badan\s*usaha|investor|pihak\s*ketiga|pinjaman|hibah\s*luar/i',
+            'asing' => '/asing|wna|luar\s*negeri|internasional|tka\b/i',
+        ],
+        // Kategori Pertumbuhan Ekonomi tanpa kata kunci CAPEX/OPEX dimasukkan ke kolom ini (null = tidak dihitung).
+        'trisula_bawaan_ekonomi' => 'CAPEX',
+    ],
+    // Ringkasan Pimpinan (Dashboard > tab pertama; notulensi serah terima butir 15; docs/ringkasan-pimpinan.md).
+    // Disusun dari Laporan Presiden, Peringatan Dini, dan Critical Path (tanpa hitung ulang). Ubah bagian ini untuk
+    // menyesuaikan tampilan dengan masukan pimpinan (urutan kartu, panel yang tampil, jumlah baris), lalu config:clear.
+    'ringkasan_pimpinan' => [
+        // Kartu angka utama berurutan (maks. 8 agar muat satu baris). Pilihan: PSN, INVESTASI, FISIK, ANGGARAN, KRITIS,
+        // EWS, CP, KEPUTUSAN, RESMI.
+        'kartu' => ['PSN', 'INVESTASI', 'FISIK', 'ANGGARAN', 'KRITIS', 'EWS', 'CP', 'KEPUTUSAN'],
+        // Panel yang tampil (false = disembunyikan; ruangnya diambil panel di sebelahnya).
+        'panel' => ['PIM_PESAN' => true, 'PIM_KEPUTUSAN' => true, 'PIM_PERHATIAN' => true, 'PIM_KLASTER' => true, 'PIM_RESMI' => true],
+        'pesan_maks' => 7,          // kalimat pesan kunci
+        'keputusan_top_n' => 8,     // isu yang membutuhkan keputusan pimpinan (aturan pilih: laporan_presiden)
+        'perhatian_top_n' => 10,    // PSN Merah/Oranye dan PSN dengan critical path terlambat
+        'peresmian_top_n' => 8,
+    ],
+
+    // Critical path pelaksanaan (Dashboard > tab Critical Path; notulensi serah terima butir 8; docs/critical-path-dashboard.md).
+    // Butir critical path = kegiatan.is_critical_path (KP/RO "kunci" SIRENDA dan turunan psn_kegiatan_cp). Status per cut-off
+    // disimpan di snapshot_critical_path: dari jadwal bulanan bila ada, selain itu dari status progres snapshot_kegiatan.
+    'critical_path' => [
+        'status' => [
+            'CP_TERLAMBAT' => 'Terlambat', 'CP_BERISIKO' => 'Berisiko', 'CP_SESUAI' => 'Sesuai jadwal',
+            'CP_SELESAI' => 'Selesai', 'CP_BELUM' => 'Belum mulai', 'CP_TANPA' => 'Tanpa data',
+        ],
+        // Jadwal bulanan: deviasi = bulan terealisasi - bulan terjadwal s.d. cut-off.
+        'terlambat_bulan' => 2,          // deviasi <= -n bulan, atau bulan akhir lewat dan belum seluruhnya terealisasi => Terlambat
+        'berisiko_bulan' => 1,           // deviasi <= -n bulan => Berisiko
+        'daftar_top_n' => 15,            // butir pada panel "Critical Path Perlu Penanganan"
+        'psn_top_n' => 10,               // PSN pada panel "PSN dengan Critical Path Bermasalah"
+        'klaster_top_n' => 8,
+        'isu_top_n' => 12,
+    ],
+    // Jalur Kritis Tahap Perencanaan (menu Perencanaan, tab "Jalur Kritis"; docs/jalur-kritis-perencanaan.md).
+    // Notulensi serah terima butir 10: jalur kritis ditarik sejak perencanaan (titik kesiapan pra-konstruksi /
+    // pra-peluncuran per usulan); pengendalian merincinya pada RO critical path. Katalog titik = evaluasi_status.milestone
+    // sehingga isian terbawa ke B3 Form Evaluasi Status PSN saat usulan ditetapkan menjadi PSN.
+    'jalur_kritis_perencanaan' => [
+        // KU3: konstruksi / pelaksanaan dimulai paling lambat tahun ini.
+        'batas_mulai_tahun' => 2029,
+        // Titik penanda mulai konstruksi / pelaksanaan penuh per jenis.
+        'kode_mulai' => ['FISIK' => 'GROUNDBREAKING', 'NON_FISIK' => 'PELUNCURAN'],
+        'mendekati_hari' => 30,              // target <= n hari lagi dan belum selesai => "Mendekati tenggat"
+        'maks_tonggak' => 30,
+        'teks_maks' => 1000,
+        // Status per titik (dihitung dari isian status + tanggal; tidak disimpan).
+        'status_tonggak' => [
+            'JKP_SELESAI' => 'Selesai', 'JKP_TERLAMBAT' => 'Terlambat', 'JKP_MENDEKATI' => 'Mendekati tenggat',
+            'JKP_SESUAI' => 'Sesuai jadwal', 'JKP_TANPA' => 'Belum dijadwalkan', 'JKP_NA' => 'Tidak berlaku',
+        ],
+        // Status jalur kritis per usulan (urutan pengecekan dari atas).
+        'status_usulan' => [
+            'JKP_KOSONG' => 'Belum disusun',          // belum ada titik
+            'JKP_SIAP' => 'Siap dimulai',             // seluruh titik kritis Selesai/N/A
+            'JKP_TERLAMBAT' => 'Ada titik terlambat', // >= 1 titik kritis lewat target dan belum selesai
+            'JKP_BERISIKO' => 'Berisiko KU3',         // target mulai kosong / setelah batas_mulai_tahun / prakiraan melewati batas
+            'JKP_SESUAI' => 'Sesuai jadwal',
+        ],
+        // Templat bawaan: titik kritis dan pendahulu (urutan logis perizinan & penyiapan proyek).
+        // Fisik: FS -> KKPR -> AMDAL -> Penlok; FS -> DED & pendanaan -> pengadaan -> kontrak/FC -> groundbreaking.
+        'templat' => [
+            'FISIK' => [
+                'FS' => ['kritis' => true, 'sebelumnya' => []],
+                'KKPR' => ['kritis' => true, 'sebelumnya' => ['FS']],
+                'LINGKUNGAN' => ['kritis' => true, 'sebelumnya' => ['KKPR']],
+                'PENLOK' => ['kritis' => true, 'sebelumnya' => ['LINGKUNGAN']],
+                'DED' => ['kritis' => false, 'sebelumnya' => ['FS']],
+                'PENDANAAN' => ['kritis' => true, 'sebelumnya' => ['FS']],
+                'PENGADAAN' => ['kritis' => true, 'sebelumnya' => ['DED', 'PENDANAAN']],
+                'KONTRAK' => ['kritis' => true, 'sebelumnya' => ['PENGADAAN']],
+                'GROUNDBREAKING' => ['kritis' => true, 'sebelumnya' => ['PENLOK', 'KONTRAK']],
+            ],
+            'NON_FISIK' => [
+                'KAJIAN' => ['kritis' => true, 'sebelumnya' => []],
+                'REGULASI_DASAR' => ['kritis' => true, 'sebelumnya' => ['KAJIAN']],
+                'JUKNIS' => ['kritis' => false, 'sebelumnya' => ['REGULASI_DASAR']],
+                'KELEMBAGAAN' => ['kritis' => true, 'sebelumnya' => ['REGULASI_DASAR']],
+                'SASARAN' => ['kritis' => true, 'sebelumnya' => ['KAJIAN']],
+                'PENDANAAN_NF' => ['kritis' => true, 'sebelumnya' => ['KAJIAN']],
+                'PBJ_MITRA' => ['kritis' => false, 'sebelumnya' => ['KELEMBAGAAN', 'PENDANAAN_NF']],
+                'SISTEM' => ['kritis' => false, 'sebelumnya' => ['JUKNIS']],
+                'PILOT' => ['kritis' => false, 'sebelumnya' => ['SASARAN', 'SISTEM', 'PBJ_MITRA']],
+                'PELUNCURAN' => ['kritis' => true, 'sebelumnya' => ['KELEMBAGAAN', 'SASARAN', 'PENDANAAN_NF', 'PILOT']],
+            ],
+        ],
+        // Dokumen bukti yang lazim per titik (petunjuk isian).
+        'bukti' => [
+            'FS' => 'Dokumen Pra-FS/FS (OBC untuk KPBU)', 'KKPR' => 'Persetujuan/konfirmasi KKPR (OSS) atau rekomendasi tata ruang',
+            'LINGKUNGAN' => 'SK Kelayakan Lingkungan (AMDAL) / PKPLH (UKL-UPL); PPKH bila kawasan hutan', 'PENLOK' => 'SK Penetapan Lokasi Gubernur; dokumen perencanaan pengadaan tanah/LARAP',
+            'DED' => 'Basic design / DED', 'PENDANAAN' => 'Alokasi RKP/DIPA, persetujuan PJPK/penjaminan, Blue/Green Book, atau RKAP BUMN',
+            'PENGADAAN' => 'Penetapan pemenang badan usaha/kontraktor', 'KONTRAK' => 'Kontrak/PPJT/perjanjian KPBU; financial close',
+            'GROUNDBREAKING' => 'Berita acara mulai kerja / SPMK',
+            'KAJIAN' => 'Naskah kebijakan / desain program / peta jalan', 'REGULASI_DASAR' => 'Perpres/PP/Permen dasar pelaksanaan',
+            'JUKNIS' => 'Petunjuk teknis / NSPK', 'KELEMBAGAAN' => 'SK pembentukan pelaksana/satgas, penugasan BUMN, PKS mitra',
+            'SASARAN' => 'Penetapan sasaran & basis data penerima (mis. DTSEN)', 'PENDANAAN_NF' => 'Alokasi anggaran / DIPA',
+            'PBJ_MITRA' => 'Kontrak pengadaan / perjanjian kerja sama', 'SISTEM' => 'Sistem informasi & pelaporan siap dipakai',
+            'PILOT' => 'Laporan uji coba', 'PELUNCURAN' => 'Peluncuran / mulai pelaksanaan penuh',
         ],
     ],
 ];

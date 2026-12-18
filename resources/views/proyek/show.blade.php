@@ -9,7 +9,7 @@
         <nav class="label mb-4 flex flex-wrap items-center gap-1" aria-label="Breadcrumb">
             <a href="{{ route('dashboard').'?'.http_build_query(request()->only(['periode', 'prov', 'klaster', 'dit', 'status', 'kat', 'dana'])) }}" class="text-aksen-700 hover:underline">Ringkasan Eksekutif</a>
             <span aria-hidden="true">/</span>
-            <a href="{{ $kembali }}" class="text-aksen-700 hover:underline">Portofolio PSN</a>
+            <a href="{{ $kembali }}" class="text-aksen-700 hover:underline">Profile PSN</a>
             <span aria-hidden="true">/</span>
             <span class="max-w-md truncate" aria-current="page">{{ $header['nama'] }}</span>
         </nav>
@@ -30,6 +30,11 @@
                     @if ($header['status_progres'])
                         <span class="badge-{{ $header['status_progres'] }}"><span class="titik-{{ $header['status_progres'] }}"></span>{{ $labelStatus[$header['status_progres']] }}</span>
                     @endif
+                    @if ($ews)
+                        <a href="{{ $tautan('progres') }}#h-ews" class="badge-{{ $ews['level'] }} hover:underline" title="Peringatan Dini (EWS): {{ $ews['alasan'] ? collect($ews['alasan'])->pluck('label')->implode('; ') : 'tidak ada peringatan' }}">
+                            <span class="titik-{{ $ews['level'] }}"></span>EWS {{ config('psn_dashboard.ews.level.'.$ews['level'].'.label') }}
+                        </a>
+                    @endif
                     @if ($header['is_kritis'])
                         <span class="badge bg-red-50 text-red-800 ring-red-600/40">Risiko kritis</span>
                     @endif
@@ -37,7 +42,7 @@
                     <div class="flex flex-wrap justify-end gap-2">
                         <a href="{{ route('proyek.form-pengendalian', $psn) }}" target="_blank" rel="noopener" class="tombol-primer py-1.5"
                            title="Form Pengendalian PSN terisi data SIRENDA; dapat dicetak atau diunduh PDF">Cetak Form Pengendalian</a>
-                        <a href="{{ $kembali }}" class="tombol-garis py-1.5">← Kembali ke portofolio</a>
+                        <a href="{{ $kembali }}" class="tombol-garis py-1.5">← Kembali ke Profile PSN</a>
                     </div>
                 </div>
             </div>

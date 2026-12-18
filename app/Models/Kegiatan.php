@@ -22,6 +22,8 @@ class Kegiatan extends Model
     {
         return [
             'is_critical_path' => 'boolean',
+            'jadwal_mulai' => 'date',
+            'jadwal_akhir' => 'date',
         ];
     }
 

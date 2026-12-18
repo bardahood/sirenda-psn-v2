@@ -15,6 +15,15 @@
     .tombol { @apply inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-isi font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-aksen; }
     .tombol-primer { @apply tombol bg-primer text-white hover:bg-primer-700; }
     .tombol-garis { @apply tombol border border-slate-300 bg-white text-slate-700 hover:bg-slate-50; }
+    /* Paginasi seragam (Tailwind UI): server = vendor/pagination/tailwind, Alpine = <x-paginasi-alpine>. */
+    .paginasi { @apply flex items-center justify-between gap-3 border-t border-slate-200 pt-3; }
+    .paginasi-info { @apply text-isi text-slate-600; }
+    .paginasi-grup { @apply isolate inline-flex -space-x-px rounded-lg shadow-sm; }
+    .paginasi-item { @apply relative inline-flex min-w-[2.5rem] items-center justify-center bg-white px-3 py-2 text-isi font-semibold text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus:outline-none focus-visible:ring-2 focus-visible:ring-aksen; }
+    .paginasi-aktif { @apply relative z-10 inline-flex min-w-[2.5rem] items-center justify-center bg-primer px-3 py-2 text-isi font-semibold text-white ring-1 ring-inset ring-primer; }
+    .paginasi-celah { @apply relative inline-flex items-center bg-white px-3 py-2 text-isi font-semibold text-slate-500 ring-1 ring-inset ring-slate-300; }
+    .paginasi-panah { @apply relative inline-flex items-center bg-white px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus:outline-none focus-visible:ring-2 focus-visible:ring-aksen disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white; }
+    .paginasi-panah-mati { @apply relative inline-flex cursor-not-allowed items-center bg-white px-2 py-2 text-slate-300 ring-1 ring-inset ring-slate-300; }
     /* Kotak filter header (label kecil + nilai). */
     .kotak-filter { @apply flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 py-1 text-left shadow-sm hover:border-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-aksen; }
     /* Layar lebar: kotak filter lebih lega; di bawah 1700 px dipadatkan agar judul + 8 filter tetap satu baris. */
@@ -28,10 +37,51 @@
     .badge-BERISIKO { @apply badge bg-amber-50 text-amber-900 ring-amber-600/40; }
     .badge-TERLAMBAT { @apply badge bg-red-50 text-red-800 ring-red-600/40; }
     .badge-TANPA_DATA { @apply badge bg-slate-100 text-slate-700 ring-slate-500/40; }
+    .badge-GAP_TERCAPAI { @apply badge bg-green-50 text-green-800 ring-green-600/40; }
+    .badge-GAP_LAMPAU { @apply badge bg-sky-50 text-sky-900 ring-sky-600/40; }
+    .badge-GAP_RINGAN { @apply badge bg-amber-50 text-amber-900 ring-amber-600/40; }
+    .badge-GAP_BESAR { @apply badge bg-red-50 text-red-800 ring-red-600/40; }
+    .badge-GAP_TANPA { @apply badge bg-slate-100 text-slate-700 ring-slate-500/40; }
+    .titik-GAP_TERCAPAI { @apply h-2 w-2 rounded-full bg-green-600; }
+    .titik-GAP_LAMPAU { @apply h-2 w-2 rounded-full bg-sky-600; }
+    .titik-GAP_RINGAN { @apply h-2 w-2 rounded-full bg-amber-600; }
+    .titik-GAP_BESAR { @apply h-2 w-2 rounded-full bg-red-600; }
+    .titik-GAP_TANPA { @apply h-2 w-2 rounded-full bg-slate-400; }
+    /* Critical path pelaksanaan (dashboard) */
+    .badge-CP_SELESAI { @apply badge bg-green-50 text-green-800 ring-green-600/40; }
+    .badge-CP_SESUAI { @apply badge bg-sky-50 text-sky-900 ring-sky-600/40; }
+    .badge-CP_BERISIKO { @apply badge bg-amber-50 text-amber-900 ring-amber-600/40; }
+    .badge-CP_TERLAMBAT { @apply badge bg-red-50 text-red-800 ring-red-600/40; }
+    .badge-CP_BELUM, .badge-CP_TANPA { @apply badge bg-slate-100 text-slate-700 ring-slate-500/40; }
+    .titik-CP_SELESAI { @apply h-2 w-2 rounded-full bg-green-600; }
+    .titik-CP_SESUAI { @apply h-2 w-2 rounded-full bg-sky-600; }
+    .titik-CP_BERISIKO { @apply h-2 w-2 rounded-full bg-amber-600; }
+    .titik-CP_TERLAMBAT { @apply h-2 w-2 rounded-full bg-red-600; }
+    .titik-CP_BELUM, .titik-CP_TANPA { @apply h-2 w-2 rounded-full bg-slate-400; }
+    /* Jalur kritis tahap perencanaan (titik & usulan) */
+    .badge-JKP_SELESAI, .badge-JKP_SIAP { @apply badge bg-green-50 text-green-800 ring-green-600/40; }
+    .badge-JKP_SESUAI { @apply badge bg-sky-50 text-sky-900 ring-sky-600/40; }
+    .badge-JKP_MENDEKATI, .badge-JKP_BERISIKO { @apply badge bg-amber-50 text-amber-900 ring-amber-600/40; }
+    .badge-JKP_TERLAMBAT { @apply badge bg-red-50 text-red-800 ring-red-600/40; }
+    .badge-JKP_TANPA, .badge-JKP_NA, .badge-JKP_KOSONG { @apply badge bg-slate-100 text-slate-700 ring-slate-500/40; }
+    .titik-JKP_SELESAI, .titik-JKP_SIAP { @apply h-2 w-2 rounded-full bg-green-600; }
+    .titik-JKP_SESUAI { @apply h-2 w-2 rounded-full bg-sky-600; }
+    .titik-JKP_MENDEKATI, .titik-JKP_BERISIKO { @apply h-2 w-2 rounded-full bg-amber-600; }
+    .titik-JKP_TERLAMBAT { @apply h-2 w-2 rounded-full bg-red-600; }
+    .titik-JKP_TANPA, .titik-JKP_NA, .titik-JKP_KOSONG { @apply h-2 w-2 rounded-full bg-slate-400; }
     .titik-ON_TRACK { @apply h-2 w-2 rounded-full bg-green-600; }
     .titik-BERISIKO { @apply h-2 w-2 rounded-full bg-amber-600; }
     .titik-TERLAMBAT { @apply h-2 w-2 rounded-full bg-red-600; }
     .titik-TANPA_DATA { @apply h-2 w-2 rounded-full bg-slate-500; }
+    /* Level Early Warning System (konsep §6.12): selalu badge berlabel. */
+    .badge-HIJAU { @apply badge bg-green-50 text-green-800 ring-green-600/40; }
+    .badge-KUNING { @apply badge bg-yellow-50 text-yellow-900 ring-yellow-500/50; }
+    .badge-ORANYE { @apply badge bg-orange-50 text-orange-800 ring-orange-600/40; }
+    .badge-MERAH { @apply badge bg-red-50 text-red-800 ring-red-600/40; }
+    .titik-HIJAU { @apply h-2 w-2 rounded-full bg-green-600; }
+    .titik-KUNING { @apply h-2 w-2 rounded-full bg-yellow-400; }
+    .titik-ORANYE { @apply h-2 w-2 rounded-full bg-orange-600; }
+    .titik-MERAH { @apply h-2 w-2 rounded-full bg-red-600; }
     /* Status pengisian & verifikasi. */
     .badge-BELUM { @apply badge bg-slate-100 text-slate-700 ring-slate-500/40; }
     .badge-DRAFT { @apply badge bg-sky-50 text-sky-900 ring-sky-600/40; }
@@ -92,4 +142,27 @@
     .titik-REK_PERLU_PENDALAMAN { @apply h-2 w-2 rounded-full bg-amber-600; }
     .titik-REK_DIKELUARKAN { @apply h-2 w-2 rounded-full bg-red-600; }
     .titik-REK_BELUM_CUKUP_DATA { @apply h-2 w-2 rounded-full bg-slate-500; }
+}
+
+
+/* Panduan & SOP: tipografi dokumen Markdown (docs/*.md). */
+@layer components {
+    .isi-dokumen { @apply text-isi leading-relaxed text-slate-800; }
+    .isi-dokumen h1 { @apply mb-2 text-[1.5rem] font-bold text-primer; }
+    .isi-dokumen h2 { @apply mb-2 mt-7 border-b border-slate-200 pb-1 text-panel font-bold text-primer; }
+    .isi-dokumen h3 { @apply mb-1.5 mt-5 font-semibold text-primer; }
+    .isi-dokumen h4 { @apply mb-1 mt-4 font-semibold; }
+    .isi-dokumen p { @apply my-2; }
+    .isi-dokumen ul { @apply my-2 ml-5 list-disc space-y-1; }
+    .isi-dokumen ol { @apply my-2 ml-5 list-decimal space-y-1; }
+    .isi-dokumen li > ul, .isi-dokumen li > ol { @apply my-1; }
+    .isi-dokumen a { @apply text-aksen-700 underline; }
+    .isi-dokumen code { @apply rounded bg-slate-100 px-1 py-0.5 text-[0.9em]; }
+    .isi-dokumen pre { @apply my-3 overflow-x-auto rounded-lg bg-slate-900 p-3 text-[0.85rem] text-slate-100; }
+    .isi-dokumen pre code { @apply bg-transparent p-0 text-inherit; }
+    .isi-dokumen blockquote { @apply my-3 border-l-4 border-amber-400 bg-amber-50 px-3 py-2; }
+    .isi-dokumen table { @apply my-3 block w-full overflow-x-auto border-collapse text-[0.92em]; }
+    .isi-dokumen th { @apply border border-slate-200 bg-slate-50 px-2 py-1.5 text-left align-top font-semibold; }
+    .isi-dokumen td { @apply border border-slate-200 px-2 py-1.5 align-top; }
+    .isi-dokumen hr { @apply my-5 border-slate-200; }
 }

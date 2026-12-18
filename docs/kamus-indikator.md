@@ -53,7 +53,7 @@ Status selalu ditampilkan sebagai badge berlabel, tidak pernah warna saja.
 | P7 | Peta Sebaran | COUNT PSN per provinsi; PSN multi-lokasi dihitung di tiap provinsi (tooltip) | `snapshot_psn.provinsi_kode` |
 | P8 | Kontribusi Trisula | **Metodologi belum ditetapkan**: komponen placeholder dengan penanda | `trisula`, `trisula_target` |
 
-## Ikhtisar Portofolio (Dashboard, tampilan bawaan)
+## Ikhtisar Profile (Dashboard, tampilan bawaan)
 
 Tampilan gaya paparan Bahan Rapat Tim Koordinasi PSN (16 November 2026). Endpoint `GET /api/v1/dashboard/ikhtisar`, layanan `App\Services\IkhtisarPortofolioService`, pengaturan `psn_dashboard.ikhtisar`. Tab kedua, **Pemantauan Pelaksanaan** (`/dashboard/pelaksanaan`), dijelaskan di bagian berikut.
 
@@ -85,6 +85,32 @@ Tampilan pengambilan keputusan pimpinan atas PSN aktif. Endpoint `GET /api/v1/da
 | PL_HAMBATAN | Hambatan Utama | isu status ≠ SELESAI milik PSN aktif terfilter, dikategorikan dengan pola `pelaksanaan.kategori_isu` atas uraian + kebutuhan dukungan (pola pertama yang cocok; tidak cocok = Lainnya), dipisah pada PSN kritis (K4) dan PSN lain. **Dibaca dari register isu terkini**, tidak dibekukan per cut-off | `isu` |
 | PL_PERGERAKAN | Pergerakan Status | status progres tiap PSN aktif dibanding cut-off terbit sebelumnya: Membaik/Memburuk (On Track > Berisiko > Terlambat), Tetap, Mulai melapor (dari TANPA_DATA), Berhenti melapor (ke TANPA_DATA), Baru tercatat. Sorotan: memburuk lalu berhenti melapor, investasi terbesar dulu, `pergerakan_top_n` | `snapshot_psn` dua cut-off |
 
+## Peringatan Dini (Dashboard, tab ketiga)
+
+Endpoint `GET /api/v1/dashboard/ews`, layanan `App\Services\EwsService`, pengaturan `psn_dashboard.ews`, rincian di `docs/ews-kpi-waktu.md`. Seluruh filter global berlaku.
+
+| Kode | Indikator | Rumus |
+|---|---|---|
+| EWS_LEVEL | Level EWS (Hijau/Kuning/Oranye/Merah) | level tertinggi dari aturan: progres di bawah rencana, tidak ada pembaruan, jadwal mundur/melewati target, milestone terlambat, risiko tinggi, isu lewat tenggat, tindak lanjut lewat target; ≥ 3 Oranye = Merah |
+| EWS_WAKTU | KPI Waktu | rencana selesai (31 Des tahun selesai) vs perkiraan selesai (D3 Evaluasi, atau proyeksi linier laju progres fisik); deviasi dalam bulan |
+| EWS_MILESTONE | Capaian milestone | milestone B3 Evaluasi terbaru: Selesai ÷ seluruh (tanpa N/A); terlambat = belum Selesai dan tanggal lewat |
+| EWS_PEMICU, EWS_DAFTAR, EWS_MUNDUR | Panel | lihat `docs/ews-kpi-waktu.md` |
+
+## Manfaat & Dampak (Dashboard, tab keempat)
+
+Endpoint `GET /api/v1/dashboard/manfaat`, layanan `App\Services\ManfaatDampakService`, rincian di `docs/manfaat-dampak.md`. Seluruh filter global berlaku.
+
+| Kode | Indikator | Rumus | Sumber |
+|---|---|---|---|
+| MD_TRISULA | Capaian Trisula | rata-rata min(realisasi ÷ target tahunan × 100, 100) indikator Trisula berdata pada tahun data | `trisula`, `trisula_target` (TAHUNAN) |
+| MD_PENERIMA | Capaian Penerima Manfaat | rumus sama untuk indikator penerima manfaat | `penerima_manfaat`, `penerima_manfaat_target` |
+| MD_BAIK | PSN capaian manfaat baik | PSN dengan rata-rata capaian ≥ 90% ÷ PSN berdata | idem |
+| MD_DAMPAK | PSN dengan data dampak | PSN aktif dengan isian dampak (tahun ≤ tahun cut-off) | `dampak_psn` |
+| MD_TENAGA_KERJA | Tenaga kerja terserap | Σ tenaga kerja konstruksi + operasi isian dampak terbaru | `dampak_psn` |
+| MD_KATEGORI, MD_SEBARAN, MD_DAMPAK_ASPEK, MD_TERENDAH, MD_KLASTER | Panel | lihat `docs/manfaat-dampak.md` | |
+
+Tahun data = tahun terbaru ≤ tahun cut-off yang sudah memiliki realisasi manfaat. Kelas capaian: Baik ≥ 90%, Perlu perhatian 60–<90%, Rendah < 60% (`psn_dashboard.matriks`).
+
 ## Komponen lain
 
 - **RO Critical Path Berisiko:** 10 KP/RO dengan `is_critical_path` dan deviasi terburuk (`snapshot_kegiatan`).
@@ -109,3 +135,46 @@ Tampilan pengambilan keputusan pimpinan atas PSN aktif. Endpoint `GET /api/v1/da
 - n = jumlah sub-kriteria yang **berlaku**: KP4/KP5/KP6 hanya untuk pengusul K/L, Pemda, atau BUMN/swasta; KK3/KK4 hanya untuk usulan infrastruktur. Skor komponen dan nilai akhir baru dihitung bila semua sub-kriteria yang berlaku sudah dinilai. Bobot komponen yang kosong tidak dialihkan ke komponen lain.
 - Sub-kriteria Lokasi (KL1) dan Trisula (KT1) masih berupa butir sementara (Q-10).
 - Penilaian yang gugur di gate boleh ditetapkan FINAL walau sub-kriteria lain belum diisi. Penilaian lain harus lengkap dulu.
+
+## Ringkasan Pimpinan (Dashboard, tab pertama; docs/ringkasan-pimpinan.md)
+
+Tidak ada rumus baru: seluruh angka diambil dari Laporan Presiden, Peringatan Dini, dan Critical Path pada cut-off & filter yang sama.
+
+| Kode | Indikator | Rumus | Sumber |
+|---|---|---|---|
+| PIM_KARTU | Angka utama | Kartu dipilih/diurutkan di `ringkasan_pimpinan.kartu`: K1, K2, P2 (nada dari status deviasi), P3, K4, PSN EWS Merah+Oranye, butir CP Terlambat, isu perlu keputusan, PSN selesai/siap diresmikan | `snapshot_psn`, `snapshot_critical_path`, `isu` |
+| PIM_PESAN | Pesan kunci | Pokok-pokok Laporan Presiden + satu kalimat Peringatan Dini + satu kalimat Critical Path; maks. `pesan_maks` | sda |
+| PIM_KEPUTUSAN | Isu perlu keputusan pimpinan | Isu terbuka berisi kebutuhan dukungan; PSN kritis, critical path, lewat tenggat, investasi terbesar, nama; 1 isu per PSN | `isu`, `snapshot_psn` |
+| PIM_PERHATIAN | PSN perlu perhatian | PSN EWS Merah/Oranye ∪ PSN dengan CP Terlambat/Berisiko; Merah, Oranye, lainnya; CP terlambat, berisiko menurun; nama menaik | EWS, `snapshot_critical_path` |
+| PIM_KLASTER | Status PSN per klaster | PSN aktif per klaster resmi menurut status progres; PSN kritis; isu terbuka | `snapshot_psn`, `isu` |
+| PIM_RESMI | Selesai / siap diresmikan | Selesai dengan target tahun cut-off, lalu progres fisik ≥ `laporan_presiden.siap_resmi_persen`; investasi menurun | `snapshot_psn` |
+
+## Critical Path Pelaksanaan (Dashboard, tab Critical Path; docs/critical-path-dashboard.md)
+
+| Kode | Indikator | Rumus | Sumber |
+|---|---|---|---|
+| CP_STATUS | Status butir critical path | Jadwal bulanan: deviasi = bulan terealisasi − bulan terjadwal s.d. cut-off; Selesai (semua terealisasi), Belum mulai, Terlambat (≤ −2 bln atau akhir lewat), Berisiko (≤ −1 bln), Sesuai. Tanpa jadwal: status progres KP/RO | `snapshot_critical_path` (`kegiatan_jadwal`, `snapshot_kegiatan`) |
+| CP_DAFTAR | Critical path perlu penanganan | Butir Terlambat lalu Berisiko; deviasi bulan, lalu pp terburuk; nama PSN/kegiatan menaik | `snapshot_critical_path`, `isu` |
+| CP_PSN | PSN dengan critical path bermasalah | PSN dengan ≥ 1 butir Terlambat/Berisiko; urut jumlah Terlambat, Berisiko menurun, nama menaik | `snapshot_critical_path` |
+| CP_KLASTER | Status critical path per klaster | Jumlah butir per status per klaster; jumlah menurun, nama menaik | `snapshot_critical_path` |
+| CP_ISU | Isu penghambat critical path | Isu selain Selesai yang tertaut ke butir critical path; lewat tenggat dulu, tenggat terdekat | `isu` |
+
+## Jalur Kritis Tahap Perencanaan (menu Perencanaan; docs/jalur-kritis-perencanaan.md)
+
+| Kode | Indikator | Rumus | Sumber |
+|---|---|---|---|
+| JKP_KESIAPAN | Kesiapan titik kritis | Σ titik kritis Selesai ÷ Σ titik kritis (tanpa N/A) × 100 | `usulan_tonggak_kritis` |
+| JKP_TERLAMBAT | Titik kritis terlambat | Jumlah titik kritis belum Selesai/N/A dengan target < hari ini | `usulan_tonggak_kritis` |
+| JKP_PRAKIRAAN_MULAI | Prakiraan mulai konstruksi/pelaksanaan | Prakiraan selesai titik Groundbreaking/Peluncuran = maks(target, hari ini bila lewat, prakiraan pendahulu) | `usulan_tonggak_kritis` |
+| JKP_KU3 | Uji KU3 | Tahun target mulai dan tahun prakiraan mulai ≤ `batas_mulai_tahun` (2029) | `jalur_kritis_perencanaan` |
+| JKP_STATUS | Status jalur kritis usulan | Belum disusun → Siap dimulai → Ada titik terlambat → Berisiko KU3 → Sesuai jadwal (dicek berurutan) | `usulan_tonggak_kritis` |
+
+## Gap Analisis & Capaian Trisula (menu Evaluasi; docs/gap-analisis.md)
+
+| Kode | Indikator | Rumus | Sumber |
+|---|---|---|---|
+| GA_RO | Rasio Rincian Output | Σ realisasi ÷ Σ target volume RO berpasangan (target > 0, realisasi terisi) × 100; tidak dibatasi 100% | `snapshot_kegiatan` |
+| GA_ANGGARAN | Rasio Anggaran | realisasi ÷ rencana anggaran s.d. cut-off × 100 (rencana > 0) | `snapshot_psn` |
+| GA_TRISULA_{KOLOM} | Rasio Capaian Trisula per kolom | rata-rata (realisasi ÷ target tahunan × 100) indikator berpasangan pada kolom CAPEX/OPEX APBN & non-APBN, Kemiskinan Domestik/Asing, SDM | `trisula`, `trisula_target` (TAHUNAN), `trisula_kolom_gap` |
+| GA_KATEGORI | Kategori gap | Tercapai 100–150% · Melampaui > 150% · Gap ringan 80–<100% · Gap besar < 80% · Tanpa data | `gap_analisis.ambang` |
+

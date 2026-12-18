@@ -77,11 +77,7 @@
                         </tbody>
                     </table>
                 </div>
-                <nav class="mt-3 flex items-center justify-end gap-2" aria-label="Halaman register">
-                    <span class="label" x-text="'Halaman ' + (metaReg?.halaman ?? 1) + ' dari ' + (metaReg?.halaman_terakhir ?? 1)"></span>
-                    <button type="button" class="rounded-lg border border-slate-300 px-2 py-1 disabled:opacity-40" :disabled="(metaReg?.halaman ?? 1) <= 1" @click="keReg(o.page - 1)">Sebelumnya</button>
-                    <button type="button" class="rounded-lg border border-slate-300 px-2 py-1 disabled:opacity-40" :disabled="(metaReg?.halaman ?? 1) >= (metaReg?.halaman_terakhir ?? 1)" @click="keReg(o.page + 1)">Berikutnya</button>
-                </nav>
+                <x-paginasi-alpine class="mt-3" meta="metaReg" ke="keReg" label="Halaman register" />
             </section>
 
             {{-- Isu & debottlenecking --}}
@@ -91,33 +87,48 @@
                     <span class="label" x-text="angka(ring?.isu.terbuka) + ' terbuka · ' + angka(ring?.isu.lewat_tenggat) + ' lewat tenggat · ' + angka(ring?.isu.tanpa_pic) + ' tanpa PIC'"></span>
                     <label class="flex items-center gap-2 text-isi"><input type="checkbox" class="rounded border-slate-300" :checked="o.lewatTenggat" @change="toggleTenggat()"> Hanya lewat tenggat</label>
                 </div>
+                {{-- KPI debottlenecking (BR-10): tingkat penyelesaian isu, rata-rata waktu penyelesaian, analisis, aksi lewat target. --}}
+                <dl class="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4" x-show="ring?.isu_kpi">
+                    <div class="rounded-lg bg-slate-50 p-2.5"><dt class="label">Tingkat penyelesaian isu</dt>
+                        <dd class="text-panel font-bold text-primer" x-text="ring?.isu_kpi?.tingkat_penyelesaian === null ? '–' : angka(ring?.isu_kpi?.tingkat_penyelesaian, 1) + '%'"></dd>
+                        <dd class="label" x-text="angka(ring?.isu_kpi?.selesai) + ' dari ' + angka(ring?.isu_kpi?.total) + ' isu selesai'"></dd></div>
+                    <div class="rounded-lg bg-slate-50 p-2.5"><dt class="label">Rata-rata waktu penyelesaian</dt>
+                        <dd class="text-panel font-bold text-primer" x-text="ring?.isu_kpi?.rata_hari_penyelesaian === null ? '–' : angka(ring?.isu_kpi?.rata_hari_penyelesaian) + ' hari'"></dd>
+                        <dd class="label">sejak isu dicatat</dd></div>
+                    <div class="rounded-lg bg-slate-50 p-2.5"><dt class="label">Isu terbuka teranalisis</dt>
+                        <dd class="text-panel font-bold text-primer" x-text="angka(ring?.isu_kpi?.teranalisis) + ' / ' + angka(ring?.isu_kpi?.terbuka)"></dd>
+                        <dd class="label">akar masalah, dampak & rekomendasi terisi</dd></div>
+                    <div class="rounded-lg bg-slate-50 p-2.5"><dt class="label">Aksi tindak lanjut</dt>
+                        <dd class="text-panel font-bold text-primer" x-text="angka(ring?.isu_kpi?.aksi_selesai) + ' / ' + angka(ring?.isu_kpi?.aksi) + ' selesai'"></dd>
+                        <dd class="label" :class="ring?.isu_kpi?.aksi_lewat_target && 'font-semibold text-red-700'" x-text="angka(ring?.isu_kpi?.aksi_lewat_target) + ' lewat target'"></dd></div>
+                </dl>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-isi">
                         <thead class="border-b border-slate-200 text-label text-slate-600">
-                            <tr><th class="py-2 pr-3">Isu</th><th class="py-2 pr-3">PSN</th><th class="py-2 pr-3">PIC</th><th class="py-2 pr-3">Tenggat</th><th class="py-2">Status</th></tr>
+                            <tr><th class="py-2 pr-3">Isu</th><th class="py-2 pr-3">PSN</th><th class="py-2 pr-3">PIC</th><th class="py-2 pr-3">Tenggat</th><th class="py-2 pr-3">Status</th><th class="py-2">Debottlenecking</th></tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             <template x-for="i in isu" :key="i.id">
                                 <tr class="align-top" :class="i.lewat_tenggat && 'bg-red-50/60'">
-                                    <td class="max-w-[22rem] py-2 pr-3"><p x-text="i.uraian"></p><p class="label" x-show="i.kebutuhan_dukungan" x-text="'Dukungan: ' + i.kebutuhan_dukungan"></p></td>
+                                    <td class="max-w-[22rem] py-2 pr-3"><a :href="'/isu/' + i.id" class="text-aksen-700 hover:underline" x-text="i.uraian"></a><p class="label" x-show="i.kebutuhan_dukungan" x-text="'Dukungan: ' + i.kebutuhan_dukungan"></p></td>
                                     <td class="max-w-[14rem] py-2 pr-3"><a :href="tautanPsn(i.psn_id)" class="text-aksen-700 hover:underline" x-text="i.psn"></a></td>
                                     <td class="py-2 pr-3" x-text="i.pic ?? 'Belum ditetapkan'"></td>
                                     <td class="whitespace-nowrap py-2 pr-3">
                                         <span x-text="tanggal(i.tenggat)"></span>
                                         <span x-show="i.lewat_tenggat" class="badge ml-1 bg-red-50 text-red-800 ring-red-600/40">Lewat tenggat</span>
                                     </td>
-                                    <td class="py-2" x-text="statusIsu(i.status)"></td>
+                                    <td class="py-2 pr-3" x-text="statusIsu(i.status)"></td>
+                                    <td class="whitespace-nowrap py-2 text-label">
+                                        <a :href="'/isu/' + i.id" class="text-aksen-700 hover:underline" x-text="'Analisis ' + i.analisis + '/3 · ' + i.aksi_selesai + '/' + i.aksi + ' aksi'"></a>
+                                        <span x-show="i.aksi_lewat" class="badge-TERLAMBAT ml-1"><span class="titik-TERLAMBAT"></span><span x-text="i.aksi_lewat + ' lewat target'"></span></span>
+                                    </td>
                                 </tr>
                             </template>
-                            <tr x-show="!isu.length"><td colspan="5" class="py-6 text-center text-slate-500">Tidak ada isu terbuka.</td></tr>
+                            <tr x-show="!isu.length"><td colspan="6" class="py-6 text-center text-slate-500">Tidak ada isu terbuka.</td></tr>
                         </tbody>
                     </table>
                 </div>
-                <nav class="mt-3 flex items-center justify-end gap-2" aria-label="Halaman isu">
-                    <span class="label" x-text="'Halaman ' + (metaIsu?.halaman ?? 1) + ' dari ' + (metaIsu?.halaman_terakhir ?? 1)"></span>
-                    <button type="button" class="rounded-lg border border-slate-300 px-2 py-1 disabled:opacity-40" :disabled="(metaIsu?.halaman ?? 1) <= 1" @click="keIsu(o.isuPage - 1)">Sebelumnya</button>
-                    <button type="button" class="rounded-lg border border-slate-300 px-2 py-1 disabled:opacity-40" :disabled="(metaIsu?.halaman ?? 1) >= (metaIsu?.halaman_terakhir ?? 1)" @click="keIsu(o.isuPage + 1)">Berikutnya</button>
-                </nav>
+                <x-paginasi-alpine class="mt-3" meta="metaIsu" ke="keIsu" label="Halaman isu" />
             </section>
 
             {{-- Pipeline regulasi --}}

@@ -1,6 +1,6 @@
 const angka = (v, d = 1) => (v === null || v === undefined ? '–' : new Intl.NumberFormat('id-ID', { maximumFractionDigits: d }).format(v));
 
-/** Tabel Portofolio PSN: paginasi server, urut, cari; state di query string. */
+/** Tabel Profile PSN: paginasi server, urut, cari; state di query string. */
 export function halamanPortofolio() {
     const q = new URLSearchParams(window.location.search);
     return {
@@ -16,6 +16,7 @@ export function halamanPortofolio() {
             kritis: q.get('kritis') === '1',
             tahap: q.get('tahap') || '',
             aktif: q.get('aktif') === '1',
+            tampil: q.get('tampil') === 'matriks' ? 'matriks' : 'ringkas',
             page: +(q.get('page') || 1),
         },
 
@@ -33,6 +34,7 @@ export function halamanPortofolio() {
             if (this.o.kritis) p.set('kritis', '1');
             if (this.o.tahap) p.set('tahap', this.o.tahap);
             if (this.o.aktif) p.set('aktif', '1');
+            if (this.o.tampil === 'matriks') p.set('tampil', 'matriks');
             if (this.o.page > 1) p.set('page', this.o.page);
             return p.toString();
         },
@@ -51,10 +53,24 @@ export function halamanPortofolio() {
                 this.baris = r.data.data;
                 this.meta = r.data.meta;
             } catch (e) {
-                this.galat = e.response?.data?.message || 'Data portofolio gagal dimuat.';
+                this.galat = e.response?.data?.message || 'Data Profile PSN gagal dimuat.';
             } finally {
                 this.memuat = false;
             }
+        },
+
+        /** Ganti tampilan tabel (ringkas / matriks) tanpa memuat ulang data: kolom matriks sudah ada di setiap baris. */
+        gantiTampil(t) {
+            this.o.tampil = t;
+            const qs = this.qsLengkap();
+            window.history.replaceState({}, '', qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
+        },
+        miliar(v) { return v === null || v === undefined ? '–' : 'Rp ' + angka(v, 2) + ' M'; },
+        /** 'YYYY-MM' -> 'Jan 2027' (perkiraan selesai EWS). */
+        bulanTahun(ym) {
+            if (!ym) return '–';
+            const [t, b] = ym.split('-');
+            return ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'][+b - 1] + ' ' + t;
         },
 
         cari() { this.o.page = 1; this.muat(); },
@@ -76,6 +92,7 @@ export function halamanPortofolio() {
         tautanUnduh(format) {
             const p = new URLSearchParams(this.qsLengkap());
             p.delete('page');
+            p.delete('tampil');
             p.set('format', format);
             return `/api/v1/proyek?${p.toString()}`;
         },

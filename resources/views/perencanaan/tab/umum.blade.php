@@ -61,4 +61,33 @@
             </dl>
         @endcan
     </section>
+
+    @if ($psi && ($psi->profil_psn || $psi->status_sif))
+        @php($pp = $psi->profil_psn ?? [])
+        <section class="kartu col-span-12 xl:col-span-5" aria-labelledby="h-profil-psn">
+            <h3 id="h-profil-psn" class="judul-panel">Profil PSN (SIF)</h3>
+            <p class="label mb-3 font-normal text-slate-500">Isian <code>profil_psn</code> usulan di SIF beserta status alurnya.</p>
+            <dl class="grid gap-x-6 gap-y-3 md:grid-cols-2">
+                <div><dt class="label">Status di SIF</dt><dd class="mt-0.5 text-isi">{{ config('psn_dashboard.psi.sif.status_label')[$psi->status_sif] ?? ($psi->status_sif ?: '–') }}{{ $psi->sudah_dinilai_sif === null ? '' : ($psi->sudah_dinilai_sif ? ' · sudah dinilai' : ' · belum dinilai') }}</dd></div>
+                <div><dt class="label">Nilai investasi</dt><dd class="angka mt-0.5 text-isi">{{ isset($pp['nilai_investasi_miliar']) ? 'Rp '.number_format($pp['nilai_investasi_miliar'], 2, ',', '.').' miliar' : '–' }}</dd></div>
+                <div><dt class="label">Pemrakarsa</dt><dd class="mt-0.5 text-isi">{{ $pp['pemrakarsa'] ?? '–' }}</dd></div>
+                <div><dt class="label">Penanggung jawab</dt><dd class="mt-0.5 text-isi">{{ $pp['penanggung_jawab'] ?? '–' }}</dd></div>
+                <div><dt class="label">Sumber pembiayaan</dt><dd class="mt-0.5 text-isi">{{ $pp['sumber_pembiayaan_label'] ?? (isset($pp['sumber_pembiayaan']) ? 'Kode '.$pp['sumber_pembiayaan'] : '–') }}</dd></div>
+                <div><dt class="label">Provinsi</dt><dd class="mt-0.5 text-isi">{{ implode(', ', $pp['provinsi'] ?? []) ?: '–' }}</dd></div>
+            </dl>
+        </section>
+    @endif
+
+    @if ($psi?->infomemo)
+        <section class="kartu col-span-12 {{ $psi->profil_psn || $psi->status_sif ? 'xl:col-span-7' : '' }}" aria-labelledby="h-infomemo">
+            <h3 id="h-infomemo" class="judul-panel">Profil Proyek (Infomemo)</h3>
+            <p class="label mb-3 font-normal text-slate-500">Isian <code>data_umum.infomemo</code> dari SIF.</p>
+            <dl class="grid gap-x-6 gap-y-3 md:grid-cols-2">
+                @foreach (config('psn_dashboard.psi.sif.infomemo') as $k => $label)
+                    @continue(blank($psi->infomemo[$k] ?? null))
+                    <div @class(['md:col-span-2' => mb_strlen($psi->infomemo[$k]) > 90])><dt class="label">{{ $label }}</dt><dd class="mt-0.5 whitespace-pre-line text-isi text-slate-900">{{ $psi->infomemo[$k] }}</dd></div>
+                @endforeach
+            </dl>
+        </section>
+    @endif
 </div>

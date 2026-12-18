@@ -103,9 +103,39 @@
                     @endunless
                 </form>
                 @unless ($tetap || in_array($pilih->name, $bawaan, true))
-                    <form id="hapus-peran" method="POST" action="{{ route('pengaturan.peran.destroy', $pilih->id) }}" onsubmit="return confirm('Hapus peran {{ $pilih->name }}?')">@csrf @method('DELETE')</form>
+                    <form id="hapus-peran" method="POST" action="{{ route('pengaturan.peran.destroy', $pilih->id) }}" x-data @submit="confirm('Hapus peran {{ $pilih->name }}?') || $event.preventDefault()">@csrf @method('DELETE')</form>
                 @endunless
             @endif
         </div>
+
+        {{-- Pemetaan peran tata kelola data (Bab 6 §6.18.2); rincian di Panduan & SOP → Tata Kelola Data. --}}
+        <section class="kartu mt-6" aria-labelledby="h-tata-kelola">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 id="h-tata-kelola" class="judul-panel">Peran Tata Kelola Data</h2>
+                <a href="{{ route('panduan.show', 'tata-kelola-data') }}" class="tombol-garis py-1.5">Dokumen Tata Kelola Data</a>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[900px] text-left text-isi">
+                    <thead class="border-b border-slate-200 text-label text-slate-600"><tr><th class="py-2 pr-3">Peran tata kelola</th><th class="py-2 pr-3">Tanggung jawab</th><th class="py-2 pr-3">Pelaksana</th><th class="py-2">Peran di aplikasi</th></tr></thead>
+                    <tbody class="divide-y divide-slate-100 align-top">
+                        @foreach (config('psn_dashboard.tata_kelola.peran') as $nama => $tk)
+                            <tr>
+                                <td class="py-2 pr-3 font-semibold text-primer">{{ $nama }}</td>
+                                <td class="py-2 pr-3">{{ $tk['tugas'] }}</td>
+                                <td class="py-2 pr-3 text-slate-600">{{ $tk['pelaksana'] }}</td>
+                                <td class="py-2">
+                                    @forelse ($tk['peran_aplikasi'] as $pa)
+                                        @php($obj = $peran->firstWhere('name', $pa))
+                                        @if ($obj)<a href="{{ route('pengaturan.peran.index', ['peran' => $obj->id]) }}" class="text-aksen-700 hover:underline">{{ $pa }}</a>@else {{ $pa }} @endif{{ $loop->last ? '' : ', ' }}
+                                    @empty
+                                        <span class="label">Di luar aplikasi (keputusan dicatat lewat Direktorat Sektor/PMO)</span>
+                                    @endforelse
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </div>
 </x-app-layout>

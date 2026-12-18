@@ -113,4 +113,71 @@
             <p class="text-slate-500">Belum ada fasilitas tercatat.</p>
         @endforelse
     </section>
+
+    {{-- KPI Dampak (konsep §6.11.6) & sampling penilaian manfaat terhadap Trisula (§6.11.5): satu isian per tahun --}}
+    @php
+        $cfgMd = config('psn_dashboard.manfaat_dampak');
+        $bolehDampak = \App\Models\DampakPsn::bolehDiubah(auth()->user(), $psn->id);
+        $inp = 'w-full rounded-lg border-slate-300 py-1.5 text-isi';
+        $tahunPilihan = range((int) now()->year, (int) now()->year - $cfgMd['tahun_mundur']);
+        $nadaNilai = ['TINGGI' => 'ON_TRACK', 'SEDANG' => 'BERISIKO', 'RENDAH' => 'TERLAMBAT'];
+    @endphp
+    <section id="h-dampak" class="kartu col-span-12 scroll-mt-24" aria-labelledby="h-dampak-judul" x-data="{ form: {{ $errors->hasAny(array_merge(['tahun', 'penilaian_manfaat', 'sumber', 'tenaga_kerja_konstruksi', 'tenaga_kerja_operasi'], array_keys($cfgMd['aspek']))) ? 'true' : 'false' }}, isi: @js(old() ?: ['tahun' => now()->year]) }">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 id="h-dampak-judul" class="judul-panel">Dampak Ekonomi &amp; Sosial <span class="label font-normal">({{ count($data['dampak']) }} tahun penilaian)</span></h3>
+            @if ($bolehDampak)
+                <button type="button" class="tombol-garis py-1.5" @click="form = !form; if (form) isi = { tahun: {{ now()->year }} }" x-text="form ? 'Tutup formulir' : '+ Isi dampak'"></button>
+            @endif
+        </div>
+        @if (session('status'))<div class="mb-3 rounded-kartu border border-green-200 bg-green-50 p-3 text-green-800" role="status">{{ session('status') }}</div>@endif
+        @if ($errors->any())<div class="mb-3 rounded-kartu border border-red-200 bg-red-50 p-3 text-red-800" role="alert"><ul class="list-inside list-disc">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
+
+        @if ($bolehDampak)
+            <form x-show="form" x-cloak method="POST" action="{{ route('proyek.dampak.simpan', $psn->id) }}" class="mb-4 grid grid-cols-12 gap-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+                @csrf @method('PUT')
+                <p class="col-span-12 text-label text-slate-600">Satu isian per tahun penilaian. Menyimpan tahun yang sudah ada akan memperbarui isiannya.</p>
+                <label class="col-span-6 lg:col-span-2"><span class="label">Tahun penilaian</span>
+                    <select name="tahun" x-model.number="isi.tahun" class="{{ $inp }}">@foreach ($tahunPilihan as $t)<option value="{{ $t }}">{{ $t }}</option>@endforeach</select></label>
+                <label class="col-span-6 lg:col-span-3"><span class="label">Hasil sampling penilaian manfaat (Trisula)</span>
+                    <select name="penilaian_manfaat" x-model="isi.penilaian_manfaat" class="{{ $inp }}"><option value="">– Belum dinilai –</option>@foreach ($cfgMd['penilaian'] as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach</select></label>
+                <label class="col-span-6 lg:col-span-2"><span class="label">Tenaga kerja konstruksi (orang)</span><input type="number" min="0" name="tenaga_kerja_konstruksi" x-model="isi.tenaga_kerja_konstruksi" class="{{ $inp }}"></label>
+                <label class="col-span-6 lg:col-span-2"><span class="label">Tenaga kerja operasi (orang)</span><input type="number" min="0" name="tenaga_kerja_operasi" x-model="isi.tenaga_kerja_operasi" class="{{ $inp }}"></label>
+                <label class="col-span-12 lg:col-span-3"><span class="label">Sumber data/kajian</span><input name="sumber" maxlength="500" x-model="isi.sumber" class="{{ $inp }}" placeholder="mis. kunjungan lapangan Mei 2026"></label>
+                @foreach ($cfgMd['aspek'] as $kolom => $label)
+                    <label class="col-span-12 lg:col-span-6"><span class="label">{{ $label }}</span><textarea name="{{ $kolom }}" rows="3" maxlength="{{ $cfgMd['teks_maks'] }}" x-model="isi.{{ $kolom }}" class="{{ $inp }}"></textarea></label>
+                @endforeach
+                <div class="col-span-12 flex justify-end gap-2"><button type="button" class="tombol-garis" @click="form = false">Batal</button><button class="tombol-primer">Simpan dampak</button></div>
+            </form>
+        @endif
+
+        @forelse ($data['dampak'] as $dp)
+            <article class="border-t border-slate-100 py-3 first-of-type:border-t-0 first-of-type:pt-0">
+                <div class="mb-2 flex flex-wrap items-center gap-2">
+                    <b class="text-isi text-slate-900">Tahun {{ $dp->tahun }}</b>
+                    @if ($dp->penilaian_manfaat)
+                        <span class="badge badge-{{ $nadaNilai[$dp->penilaian_manfaat] ?? 'TANPA_DATA' }}"><span class="titik-{{ $nadaNilai[$dp->penilaian_manfaat] ?? 'TANPA_DATA' }}"></span>Penilaian manfaat: {{ $cfgMd['penilaian'][$dp->penilaian_manfaat] ?? $dp->penilaian_manfaat }}</span>
+                    @else
+                        <span class="badge badge-TANPA_DATA"><span class="titik-TANPA_DATA"></span>Penilaian manfaat: belum dinilai</span>
+                    @endif
+                    @if ($dp->tenaga_kerja_konstruksi !== null || $dp->tenaga_kerja_operasi !== null)
+                        <span class="label">Tenaga kerja: {{ $dp->tenaga_kerja_konstruksi === null ? '–' : number_format($dp->tenaga_kerja_konstruksi, 0, ',', '.') }} konstruksi · {{ $dp->tenaga_kerja_operasi === null ? '–' : number_format($dp->tenaga_kerja_operasi, 0, ',', '.') }} operasi</span>
+                    @endif
+                    @if ($dp->sumber)<span class="label">Sumber: {{ $dp->sumber }}</span>@endif
+                    @if ($bolehDampak)
+                        <span class="ml-auto flex gap-2">
+                            <button type="button" class="tombol-garis py-1" @click="form = true; isi = @js($dp->only(array_merge(['tahun', 'penilaian_manfaat', 'tenaga_kerja_konstruksi', 'tenaga_kerja_operasi', 'sumber'], array_keys($cfgMd['aspek'])))); $nextTick(() => $el.closest('section').scrollIntoView({ behavior: 'smooth' }))">Ubah</button>
+                            <form method="POST" action="{{ route('proyek.dampak.hapus', [$psn->id, $dp->id]) }}" x-data @submit="confirm('Hapus isian dampak tahun {{ $dp->tahun }}?') || $event.preventDefault()">@csrf @method('DELETE')<button class="tombol-garis py-1">Hapus</button></form>
+                        </span>
+                    @endif
+                </div>
+                <dl class="grid grid-cols-1 gap-x-6 gap-y-2 md:grid-cols-2">
+                    @foreach ($cfgMd['aspek'] as $kolom => $label)
+                        <div><dt class="label">{{ $label }}</dt><dd class="whitespace-pre-line text-isi {{ $dp->{$kolom} ? 'text-slate-800' : 'text-slate-400' }}">{{ $dp->{$kolom} ?: 'Belum diisi' }}</dd></div>
+                    @endforeach
+                </dl>
+            </article>
+        @empty
+            <p class="text-slate-500">Belum ada isian dampak. {{ $bolehDampak ? 'Klik "+ Isi dampak" untuk menambahkan.' : '' }}</p>
+        @endforelse
+    </section>
 </div>

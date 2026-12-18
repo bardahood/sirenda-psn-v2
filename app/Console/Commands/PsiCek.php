@@ -17,7 +17,8 @@ class PsiCek extends Command
 {
     protected $signature = 'psi:cek
         {--kunci-privat= : (Opsional, hanya di komputer lokal) path kunci privat untuk memastikan pasangan kunci cocok}
-        {--tanpa-jaringan : Lewati panggilan ke server SIF}';
+        {--tanpa-jaringan : Lewati panggilan ke server SIF}
+        {--kode= : Periksa satu usulan (USL-YYYYMMDD-NNNN): detail usulan dan ketersediaan endpoint kirim penilaian/pleno/rekomendasi}';
 
     protected $description = 'Periksa konfigurasi dan koneksi integrasi API SIF (Dit. PSI) tanpa mengubah data';
 
@@ -58,6 +59,10 @@ class PsiCek extends Command
             $this->hasil(false, 'Koneksi', 'dilewati: '.$k);
         } else {
             $this->ujiKoneksi($sif);
+            if ($kode = $this->option('kode')) {
+                $this->info("5. Usulan {$kode} dan endpoint kirim hasil");
+                $this->ujiUsulan($sif, (string) $kode);
+            }
         }
 
         $this->newLine();
@@ -136,6 +141,42 @@ class PsiCek extends Command
         } catch (Throwable $e) {
             $this->hasil(false, 'Koneksi', $e->getMessage());
             $this->line('   Arti: server SIF tidak terjangkau dari server ini (alamat salah, DNS, firewall, atau IP server SIRENDA belum didaftarkan di Dit. PSI).');
+        }
+    }
+
+    /**
+     * Endpoint kirim diuji dengan body kosong: SIF wajib menolaknya dengan 422 (validasi) tanpa mengubah data.
+     * 422 = alamat ada; 404 = alamat belum dipasang atau usulan tidak dapat diakses PMO.
+     */
+    protected function ujiUsulan(SifClient $sif, string $kode): void
+    {
+        try {
+            $d = $sif->detail($kode);
+            $this->hasil(true, 'Detail usulan', 'terbaca, status SIF: '.($d['status'] ?? '?'));
+        } catch (SifException $e) {
+            $this->hasil(false, 'Detail usulan', $e->getMessage());
+            $this->line('   Arti: '.($e->getCode() === 404
+                ? 'usulan tidak ada, belum diteruskan staf Bappenas ke PMO, atau statusnya tidak lagi submitted/under_review.'
+                : $this->artiStatus($e->getCode())));
+        }
+
+        foreach (['penilaian', 'pleno', 'rekomendasi'] as $alamat) {
+            try {
+                $sif->panggil('POST', '/'.rawurlencode($kode).'/'.$alamat, [], []);
+                $this->hasil(false, "POST /{$alamat}", 'diterima dengan body kosong (tidak semestinya); laporkan ke Dit. PSI');
+            } catch (SifException $e) {
+                $ada = in_array($e->getCode(), [422, 400], true);
+                $this->hasil($ada, "POST /{$alamat}", $ada
+                    ? "alamat tersedia (HTTP {$e->getCode()} validasi, data tidak berubah)"
+                    : $e->getMessage());
+                if (! $ada) {
+                    $this->line('   Arti: '.($e->getCode() === 404
+                        ? 'endpoint belum dipasang di server SIF, atau usulan tidak dapat diakses PMO (lihat butir detail di atas).'
+                        : $this->artiStatus($e->getCode())));
+                }
+            } catch (Throwable $e) {
+                $this->hasil(false, "POST /{$alamat}", $e->getMessage());
+            }
         }
     }
 
