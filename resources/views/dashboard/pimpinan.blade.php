@@ -10,7 +10,25 @@
     $lebar = fn (array $baris, int $asli) => count($baris) === $asli ? $baris : array_map(fn () => intdiv(24, max(1, count($baris))), $baris);
     $kelas = array_map(fn ($n) => $span[$n], $lebar($baris2, 2) + $lebar($baris3, 3));
     $baris = count(array_filter([$baris2, $baris3]));
-    $kolomKartu = ['xl:grid-cols-4', 'xl:grid-cols-5', 'xl:grid-cols-6', 'xl:grid-cols-7', 'xl:grid-cols-8'][max(0, min(8, count($cfg['kartu'])) - 4)] ?? 'xl:grid-cols-8';
+    // Kartu bertema ikon (sama dengan tab lain) butuh lebar: maksimal 4 per baris (8 kartu = 2 baris), 5-6 kartu = 3 per baris.
+    $nKartu = count($cfg['kartu']);
+    $kolomKartu = match (true) {
+        $nKartu <= 4 => ['xl:grid-cols-1', 'xl:grid-cols-2', 'xl:grid-cols-3', 'xl:grid-cols-4'][max(1, $nKartu) - 1],
+        $nKartu <= 6 => 'xl:grid-cols-3',
+        default => 'xl:grid-cols-4',
+    };
+    // Tema kartu sama dengan tab lain (ikon bulat berwarna identitas). PSN/Investasi/Fisik/Kritis memakai warna K1-K4.
+    $temaKartu = [
+        'PSN' => ['#1F6FD1', 'M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1M9 13h1m4 0h1M9 17h1m4 0h1'],
+        'INVESTASI' => ['#16a34a', 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'],
+        'FISIK' => ['#f59e0b', 'M3 3v18h18M7 15l4-4 3 3 5-6'],
+        'ANGGARAN' => ['#0e7490', 'M3 7h18v12H3zM16 13h2M3 7l2-4h12l2 4'],
+        'KRITIS' => ['#dc2626', 'M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z'],
+        'EWS' => ['#ea580c', 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0'],
+        'CP' => ['#7c3aed', 'M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9'],
+        'KEPUTUSAN' => ['#4a3aa7', 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'],
+        'RESMI' => ['#1baf7a', 'M4 22V4a1 1 0 0 1 1-1h12l-2 4 2 4H5'],
+    ];
     $grid = [0 => 'layar:grid-rows-[auto]', 1 => 'layar:grid-rows-[auto_minmax(0,1fr)]', 2 => 'layar:grid-rows-[auto_repeat(2,minmax(0,1fr))]'][$baris];
 @endphp
 {{-- Dashboard > Ringkasan Pimpinan: satu layar untuk top level (notulensi serah terima butir 15); docs/ringkasan-pimpinan.md.
@@ -44,12 +62,16 @@
              class="grid grid-cols-1 gap-2.5 md:grid-cols-2 layar:h-full layar:grid-cols-24 {{ $grid }}">
 
             {{-- 1. Angka utama (urutan & pilihan kartu: config ringkasan_pimpinan.kartu) --}}
-            <div class="grid grid-cols-2 gap-2.5 md:col-span-2 md:grid-cols-4 {{ $kolomKartu }} layar:col-span-full" role="list" aria-label="Angka utama">
+            <div x-data="{ tema: @js($temaKartu), labelNada: { baik: 'Baik', waspada: 'Waspada', buruk: 'Perlu tindakan' } }"
+                 class="grid grid-cols-2 gap-2.5 md:col-span-2 md:grid-cols-4 {{ $kolomKartu }} layar:col-span-full" role="list" aria-label="Angka utama">
                 <template x-for="(k, i) in pim?.kartu ?? []" :key="k.kode">
-                    <div class="kartu relative flex min-w-0 flex-col !py-2 !pl-4 !pr-3" role="listitem" :aria-label="k.label + ': ' + nilaiKartuPim(k) + (k.satuan === '%' || k.satuan === 'Rp T' ? '' : ' ' + k.satuan)">
-                        <span class="absolute inset-y-2 left-1.5 w-1 rounded-full" :style="{ background: warnaNada(k.nada) }" aria-hidden="true"></span>
-                        <span class="flex items-center gap-1 truncate text-[11.5px] font-bold text-slate-700">
-                            <span class="truncate" x-text="k.label"></span>
+                    <div class="kartu flex min-w-0 items-center gap-2.5 !px-3 !py-2.5" role="listitem" :aria-label="k.label + ': ' + nilaiKartuPim(k) + (k.satuan === '%' || k.satuan === 'Rp T' ? '' : ' ' + k.satuan) + (labelNada[k.nada] ? ' (' + labelNada[k.nada] + ')' : '')">
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white shadow" :style="{ background: (tema[k.kode] ?? ['#1F6FD1'])[0] }">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path :d="(tema[k.kode] ?? [null, 'M12 3v18M3 12h18'])[1]"/></svg>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                        <span class="flex items-center gap-1 text-[12px] font-bold text-slate-700">
+                            <span class="truncate" :title="k.label" x-text="k.label"></span>
                             <template x-if="i === 0">
                                 <span class="ml-auto flex shrink-0 items-center">
                                     <span class="relative" x-data="{ buka: false }" @click.outside="buka = false">
@@ -65,10 +87,14 @@
                             </template>
                         </span>
                         <span class="flex items-baseline gap-1">
-                            <b class="angka text-[22px] leading-7 text-slate-900" x-text="nilaiKartuPim(k)"></b>
+                            <b class="angka truncate text-[22px] leading-7 text-slate-900" x-text="nilaiKartuPim(k)"></b>
                             <span x-show="!['%', 'Rp T'].includes(k.satuan)" class="text-[11px] text-slate-500" x-text="k.satuan"></span>
                         </span>
-                        <span class="truncate text-[10.5px] text-slate-500" :title="k.keterangan" x-text="k.keterangan"></span>
+                        <span class="flex min-w-0 items-center gap-1 text-[11px] text-slate-500">
+                            <span x-show="labelNada[k.nada]" class="inline-flex shrink-0 items-center gap-1 rounded px-1 text-[10px] font-bold" :style="{ color: warnaNada(k.nada), background: warnaNada(k.nada) + '14' }"><span class="h-1.5 w-1.5 rounded-full" :style="{ background: warnaNada(k.nada) }" aria-hidden="true"></span><span x-text="labelNada[k.nada]"></span></span>
+                            <span class="truncate" :title="k.keterangan" x-text="k.keterangan"></span>
+                        </span>
+                        </div>
                     </div>
                 </template>
             </div>
