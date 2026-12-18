@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\Rekomendasi;
 use App\Models\AuditLog;
 use App\Models\Penilaian;
+use App\Models\UsulanPsi;
 use App\Models\UsulanPsn;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -183,7 +184,7 @@ class PsiHasilService
                 'catatan_isian' => count($payload['penilaian']['field_notes'] ?? []), 'tinjauan_lampiran' => count($payload['penilaian']['attachment_reviews'] ?? [])]]);
 
         if (! $ok) {
-            throw new RuntimeException("Pengiriman ke SIF gagal pada langkah {$gagal}. Lihat tab Riwayat untuk rinciannya; coba kirim ulang.");
+            throw new RuntimeException('Pengiriman ke SIF gagal pada langkah '.rtrim($gagal, '. ').'. Lihat tab Riwayat untuk rinciannya; coba kirim ulang.');
         }
 
         return $payload;
@@ -208,8 +209,15 @@ class PsiHasilService
                 .'Endpoint kirim belum dipasang/diaktifkan di server SIF untuk client ini; mohon Dit. PSI memeriksanya.';
         } catch (SifException $e) {
             if ($e->getCode() === 404) {
-                return "Diagnosis: usulan {$kode} tidak dapat diakses PMO di SIF (tidak ada, belum diteruskan staf Bappenas ke PMO, atau statusnya bukan submitted/under_review/pmo_assessed). "
-                    ."Mohon Dit. PSI memeriksa status usulan {$kode}.";
+                try {
+                    UsulanPsi::where('psi_id', $kode)->update(['status_sif' => 'tidak_terlihat']);
+                } catch (Throwable $e) {
+                    report($e); // penanda hanya bantuan tampilan; diagnosis tetap dikembalikan
+                }
+
+                return "Diagnosis: usulan {$kode} juga tidak dapat dibaca (GET /{$kode} = 404), jadi usulan ini tidak lagi terlihat oleh PMO di SIF. "
+                    .'Menurut ERD SIF, usulan berstatus revision_needed (dikembalikan untuk revisi), approved, atau rejected tidak tampil di API; '
+                    ."kemungkinan lain usulan belum/tidak lagi diteruskan staf Bappenas ke PMO. Mohon Dit. PSI memeriksa status usulan {$kode}";
             }
 
             return 'Diagnosis lanjutan gagal: '.$e->getMessage();

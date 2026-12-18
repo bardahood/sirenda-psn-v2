@@ -26,10 +26,12 @@ class SifSinkronService
     {
         $hasil = ['baru' => 0, 'diperbarui' => 0, 'tetap' => 0, 'gagal' => 0, 'galat' => []];
         $halaman = 1;
+        $terlihat = [];
         do {
             $daftar = $this->sif->daftar($halaman, $belumDinilai);
             foreach ($daftar['data'] ?? [] as $ringkas) {
                 $kode = (string) ($ringkas['kode_usulan'] ?? '');
+                $terlihat[] = $kode;
                 try {
                     $status = $this->satu($kode, $ringkas);
                     $hasil[$status]++;
@@ -43,6 +45,14 @@ class SifSinkronService
             }
             $terakhir = (int) ($daftar['meta']['last_page'] ?? 1);
         } while (++$halaman <= $terakhir);
+
+        // ERD 18 Des 2026: usulan berstatus revision_needed/approved/rejected tidak tampil di API untuk PMO. Usulan SIF yang
+        // sudah tersimpan tetapi tidak ada lagi di daftar lengkap ditandai, agar PMO tahu kiriman ke SIF akan ditolak (404).
+        if (! $belumDinilai) {
+            $hasil['tidak_terlihat'] = UsulanPsi::where('psi_id', 'like', 'USL-%')->whereNotIn('psi_id', $terlihat ?: [''])
+                ->where(fn ($q) => $q->whereNull('status_sif')->orWhere('status_sif', '!=', 'tidak_terlihat'))
+                ->update(['status_sif' => 'tidak_terlihat']);
+        }
 
         $this->impor->log('SINKRON', null, null, 200, $hasil['gagal'] === 0,
             sprintf('Sinkron SIF: %d baru, %d diperbarui, %d tetap, %d gagal.', $hasil['baru'], $hasil['diperbarui'], $hasil['tetap'], $hasil['gagal']), null, null, 'KELUAR');

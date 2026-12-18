@@ -26,6 +26,9 @@ class IntegrasiSifController extends Controller
             return back()->withErrors(['sinkron' => 'Gagal mengambil daftar usulan dari SIF: '.$e->getMessage()]);
         }
         $pesan = sprintf('Usulan dari aplikasi PSI: %d baru, %d diperbarui, %d tidak berubah.', $h['baru'], $h['diperbarui'], $h['tetap']);
+        if ($h['tidak_terlihat'] ?? 0) {
+            $pesan .= " {$h['tidak_terlihat']} usulan tersimpan tidak lagi terlihat di API SIF (kemungkinan dikembalikan untuk revisi, disetujui, atau ditolak).";
+        }
 
         return $h['gagal']
             ? back()->with('status', $pesan)->withErrors(['sinkron' => "{$h['gagal']} usulan gagal diambil: ".implode('; ', array_slice($h['galat'], 0, 3))])

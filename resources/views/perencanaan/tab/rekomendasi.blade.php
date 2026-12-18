@@ -86,6 +86,10 @@
             @if (! $pushAktif)
                 <p class="mt-3 rounded-lg bg-sky-50 p-3 text-[12px] text-sky-900">{{ app(\App\Services\SifClient::class)->kendala() }} Hubungi admin SIRENDA untuk melengkapi pengaturan API SIF.</p>
             @endif
+            @if ($psi->status_sif === 'tidak_terlihat')
+                <p class="mt-3 rounded-lg bg-amber-50 p-3 text-[12px] text-amber-900" role="status"><b>Usulan ini tidak lagi terlihat oleh PMO di API SIF</b> (tidak muncul pada sinkron terakhir atau dijawab 404), sehingga kiriman akan ditolak SIF.
+                    Menurut ERD SIF, usulan yang dikembalikan untuk revisi, sudah disetujui, atau ditolak tidak tampil di API. Mohon Dit. PSI memeriksa statusnya; setelah usulan terlihat kembali, jalankan <b>Ambil usulan dari PSI</b> lalu kirim ulang.</p>
+            @endif
             <div class="mt-3 flex flex-wrap items-center gap-3">
                 @if ($bolehKelola)
                     <form method="POST" action="{{ route('perencanaan.kirim-psi', $usulan) }}">@csrf

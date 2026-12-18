@@ -375,6 +375,8 @@ return [
             'status_label' => [
                 'submitted' => 'Diajukan (siap dinilai)', 'under_review' => 'Ditinjau SIF', 'pmo_assessed' => 'Sudah dinilai Dashboard PSN',
                 'revision_needed' => 'Dikembalikan untuk revisi', 'approved' => 'Disetujui', 'rejected' => 'Ditolak',
+                // Penanda dashboard (bukan status SIF): usulan tidak lagi muncul di daftar/detail API SIF untuk PMO.
+                'tidak_terlihat' => 'Tidak terlihat di API SIF',
             ],
             // Kode profil_psn.sumber_pembiayaan SIF -> label. Kosong = ditampilkan sebagai kode (menunggu konfirmasi Dit. PSI, Q-26).
             'sumber_pembiayaan' => [],

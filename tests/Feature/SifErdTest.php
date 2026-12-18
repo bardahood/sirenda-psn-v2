@@ -6,6 +6,7 @@ use App\Models\Penilaian;
 use App\Models\UsulanPsi;
 use App\Models\UsulanPsn;
 use App\Services\CriticalPathSifService;
+use App\Services\PsiHasilService;
 use App\Services\SifSinkronService;
 use Database\Seeders\PeranSeeder;
 use Database\Seeders\ReferensiSeeder;
@@ -26,6 +27,9 @@ class SifErdTest extends TestCase
     protected const KODE = 'USL-20261012-0001';
 
     protected array $detail;
+
+    /** Usulan disembunyikan dari API SIF (mis. dikembalikan untuk revisi). */
+    protected bool $hilang = false;
 
     protected function setUp(): void
     {
@@ -52,9 +56,9 @@ class SifErdTest extends TestCase
     protected function rute(): array
     {
         return [
-            'GET /' => fn () => [200, [['kode_usulan' => self::KODE, 'status' => $this->detail['status'], 'sudah_dinilai' => false]], ['current_page' => 1, 'last_page' => 1]],
-            'GET /'.self::KODE => fn () => [200, $this->detail],
-            'POST /'.self::KODE.'/penilaian' => fn ($b) => [200, ['kode_usulan' => self::KODE, 'status' => 'pmo_assessed', 'skor_pmo' => $b['skor_pmo']]],
+            'GET /' => fn () => [200, $this->hilang ? [] : [['kode_usulan' => self::KODE, 'status' => $this->detail['status'], 'sudah_dinilai' => false]], ['current_page' => 1, 'last_page' => 1]],
+            'GET /'.self::KODE => fn () => $this->hilang ? [404, 'Not found'] : [200, $this->detail],
+            'POST /'.self::KODE.'/penilaian' => fn ($b) => $this->hilang ? [404, 'Not found'] : [200, ['kode_usulan' => self::KODE, 'status' => 'pmo_assessed', 'skor_pmo' => $b['skor_pmo']]],
         ];
     }
 
@@ -137,6 +141,34 @@ class SifErdTest extends TestCase
         $this->assertSame([['id' => 1, 'review_status' => 'perlu_perbaikan', 'review_note' => 'Halaman 12 tidak terbaca.']], $body['attachment_reviews']);
         $psi = $u->psi->fresh();
         $this->assertSame(['TERKIRIM', 'pmo_assessed', true], [$psi->kirim_status, $psi->status_sif, $psi->sudah_dinilai_sif]);
+    }
+
+    public function test_usulan_yang_hilang_dari_api_sif_ditandai_tidak_terlihat(): void
+    {
+        $this->fakeSif($this->rute());
+        app(SifSinkronService::class)->sinkron();
+        $u = $this->usulan();
+
+        // Usulan dikembalikan untuk revisi di SIF: hilang dari daftar dan detail (404), kirim penilaian juga 404.
+        $this->hilang = true;
+        $h = app(SifSinkronService::class)->sinkron();
+        $this->assertSame(1, $h['tidak_terlihat']);
+        $this->assertSame('tidak_terlihat', $u->psi->fresh()->status_sif);
+        $this->assertSame(0, app(SifSinkronService::class)->sinkron()['tidak_terlihat']); // tidak dihitung ulang
+
+        $u->psi->forceFill(['status_sif' => 'under_review'])->save();
+        $pesan = app(PsiHasilService::class)->jelaskan404(self::KODE, 'KIRIM_PENILAIAN');
+        $this->assertStringContainsString('revision_needed', $pesan);
+        $this->assertSame('tidak_terlihat', $u->psi->fresh()->status_sif);
+
+        $this->actingAs($this->buatPengguna('Tim Koordinasi/PMO'));
+        $this->get("/perencanaan/{$u->id}?tab=rekomendasi")->assertOk()->assertSee('tidak lagi terlihat oleh PMO di API SIF');
+        $this->get("/perencanaan/{$u->id}?tab=umum")->assertOk()->assertSee('Tidak terlihat di API SIF');
+
+        // Muncul lagi di SIF -> status kembali dari daftar.
+        $this->hilang = false;
+        app(SifSinkronService::class)->sinkron();
+        $this->assertSame('under_review', $u->psi->fresh()->status_sif);
     }
 
     public function test_periode_sif_menjadi_rentang_bulan(): void

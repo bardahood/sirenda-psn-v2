@@ -24,7 +24,7 @@ class SifDiagnosis404Test extends TestCase
 
         $this->assertStringContainsString('terbaca di SIF (status under_review)', $s->jelaskan404('USL-20261012-0001', 'KIRIM_PLENO'));
         $this->assertStringContainsString('POST /USL-20261012-0001/pleno tidak ditemukan', $s->jelaskan404('USL-20261012-0001', 'KIRIM_PLENO'));
-        $this->assertStringContainsString('tidak dapat diakses PMO', $s->jelaskan404('USL-20261012-9999', 'KIRIM_PENILAIAN'));
+        $this->assertStringContainsString('tidak lagi terlihat oleh PMO di SIF', $s->jelaskan404('USL-20261012-9999', 'KIRIM_PENILAIAN'));
 
         $this->artisan('psi:cek', ['--kode' => 'USL-20261012-0001'])
             ->expectsOutputToContain('status SIF: under_review')
