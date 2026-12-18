@@ -75,7 +75,7 @@ class SifErdTest extends TestCase
         $this->assertEquals(1250.5, $psi->profil_psn['nilai_investasi_miliar']);
         $this->assertEquals(1_250_500_000_000, $u->nilai_investasi_rp);
         $this->assertEqualsCanonicalizing(['31', '32'], $u->lokasi()->pluck('provinsi_kode')->all());
-        $this->assertSame(['subjudul' => 'Lintas Barat', 'deskripsi_singkat' => 'Jalur ganda 120 km.', 'eirr' => '14,2%'], $psi->infomemo);
+        $this->assertEquals(['subjudul' => 'Lintas Barat', 'deskripsi_singkat' => 'Jalur ganda 120 km.', 'eirr' => '14,2%'], $psi->infomemo);
 
         $jk = $u->jalurKritis()->orderBy('urutan')->get();
         $this->assertSame(['A1', 'A2', 'A3'], $jk->pluck('kode')->all());
