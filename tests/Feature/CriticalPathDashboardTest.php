@@ -124,6 +124,22 @@ class CriticalPathDashboardTest extends TestCase
         $this->artisan('psn:snapshot-cp', ['cutoff' => '1999-01'])->assertFailed();
     }
 
+    /** Tab KP/RO tetap tampil bila baris kegiatan belum memuat kunci critical path (service lama / paket terpasang sebagian). */
+    public function test_tab_kpro_tahan_kunci_opsional_hilang(): void
+    {
+        $psn = new Psn(['nama' => 'Uji']);
+        $psn->id = 1;
+        $html = view('proyek.tab.kpro', ['psn' => $psn, 'labelStatus' => [], 'data' => [
+            ['id' => 1, 'nama' => 'KP lama', 'is_critical_path' => true],
+            ['id' => 2, 'nama' => 'KP SIF', 'is_critical_path' => true, 'sumber_cp' => 'SIF', 'cp_status' => 'CP_X', 'jadwal' => [['tahun' => 2026, 'bulan' => 1, 'rencana' => true, 'realisasi' => false]],
+                'turunan' => [['id' => 3, 'nama' => 'CP turunan', 'is_critical_path' => true]]],
+        ]])->render();
+        $this->assertStringContainsString('KP lama', $html);
+        $this->assertStringContainsString('CP turunan', $html);
+        $this->assertStringContainsString('Sumber: SIF', $html);
+        $this->assertStringContainsString('CP: CP_X', $html);
+    }
+
     public function test_api_halaman_cakupan_dan_detail(): void
     {
         $this->actingAs($this->buatPengguna('Pimpinan'));

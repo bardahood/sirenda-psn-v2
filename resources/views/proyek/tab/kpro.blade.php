@@ -1,5 +1,5 @@
-@php($labelCp = config('psn_dashboard.critical_path.status'))
-@php($bolehRealisasiSif = auth()->user()?->can('detail.input'))
+@php($labelCp = config('psn_dashboard.critical_path.status') ?? [])
+@php($bolehRealisasiSif = auth()->user()?->can('detail.input') && \Illuminate\Support\Facades\Route::has('proyek.cp-sif.realisasi'))
 <section class="kartu" aria-labelledby="h-kpro">
     <h3 id="h-kpro" class="judul-panel mb-3">Kegiatan Prioritas / Rincian Output</h3>
     @if (session('status_kpro'))<p class="mb-2 rounded bg-green-50 px-3 py-1.5 text-isi text-green-800" role="status">{{ session('status_kpro') }}</p>@endif
@@ -11,13 +11,16 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @foreach ($data as $k)
-                        @foreach ([$k, ...$k['turunan']] as $i => $r)
+                        @foreach ([$k, ...($k['turunan'] ?? [])] as $i => $r)
+                            {{-- Kunci opsional dibakukan agar tab tetap tampil walau service/data belum lengkap (mis. paket terpasang sebagian). --}}
+                            @php($r += ['sumber_cp' => null, 'cp_status' => null, 'cp_deviasi_bulan' => null, 'jadwal' => [], 'jadwal_mulai' => null, 'jadwal_akhir' => null,
+                                'jenis' => null, 'lokasi' => null, 'target_akhir' => null, 'satuan' => null, 'status_teks' => null, 'deviasi_pp' => null, 'status_progres' => null])
                             <tr @class(['bg-slate-50/60' => $i > 0])>
                                 <td class="max-w-[24rem] py-2 pr-3 {{ $i > 0 ? 'pl-6' : 'font-medium' }}">
                                     @if ($i > 0)<span aria-hidden="true" class="text-slate-400">↳ </span>@endif{{ $r['nama'] }}
                                     @if ($r['is_critical_path'])<span class="ml-1 rounded bg-aksen-50 px-1.5 text-label text-aksen-700">Critical path</span>@endif
                                     @if ($r['sumber_cp'] === 'SIF')<span class="ml-1 rounded bg-violet-50 px-1.5 text-label text-violet-800" title="Diteruskan dari jalur kritis usulan di SIF">Sumber: SIF</span>@endif
-                                    @if ($r['cp_status'])<span class="badge-{{ $r['cp_status'] }} ml-1" title="Status critical path cut-off ini"><span class="titik-{{ $r['cp_status'] }}"></span>CP: {{ $labelCp[$r['cp_status']] }}{{ $r['cp_deviasi_bulan'] ? ' ('.($r['cp_deviasi_bulan'] > 0 ? '+' : '').$r['cp_deviasi_bulan'].' bln)' : '' }}</span>@endif
+                                    @if ($r['cp_status'])<span class="badge-{{ $r['cp_status'] }} ml-1" title="Status critical path cut-off ini"><span class="titik-{{ $r['cp_status'] }}"></span>CP: {{ $labelCp[$r['cp_status']] ?? $r['cp_status'] }}{{ $r['cp_deviasi_bulan'] ? ' ('.($r['cp_deviasi_bulan'] > 0 ? '+' : '').$r['cp_deviasi_bulan'].' bln)' : '' }}</span>@endif
                                     @if ($r['jadwal'] || $r['jadwal_mulai'])
                                         <span class="mt-1 block text-[11px] font-normal text-slate-500">Jadwal {{ $r['jadwal_mulai'] ?? '?' }} s.d. {{ $r['jadwal_akhir'] ?? '?' }}</span>
                                         @if ($r['jadwal'])
@@ -39,7 +42,7 @@
                                                 <p class="text-slate-500">Centang bulan yang sudah terealisasi. Butir ini berasal dari SIF sehingga tidak memiliki tanda realisasi dari PEKS3.</p>
                                                 <div class="flex flex-wrap gap-1">
                                                     @foreach ($bulanSif as $ix => $b)
-                                                        <label class="inline-flex items-center gap-1 rounded border border-slate-200 px-1"><input type="checkbox" name="bulan[]" value="{{ $b }}" @checked($r['jadwal'][$ix]['realisasi'])> {{ substr($b, 5) }}/{{ substr($b, 2, 2) }}</label>
+                                                        <label class="inline-flex items-center gap-1 rounded border border-slate-200 px-1"><input type="checkbox" name="bulan[]" value="{{ $b }}" @checked($r['jadwal'][$ix]['realisasi'] ?? false)> {{ substr($b, 5) }}/{{ substr($b, 2, 2) }}</label>
                                                     @endforeach
                                                 </div>
                                                 <button class="tombol-primer px-2 py-0.5 text-[11px]">Simpan realisasi</button>
@@ -54,7 +57,7 @@
                                 <td class="angka py-2 pr-3 text-right">{{ $r['deviasi_pp'] !== null ? number_format($r['deviasi_pp'], 1, ',', '.').' pp' : '–' }}</td>
                                 <td class="py-2">
                                     @if ($r['status_progres'])
-                                        <span class="badge-{{ $r['status_progres'] }}"><span class="titik-{{ $r['status_progres'] }}"></span>{{ $labelStatus[$r['status_progres']] }}</span>
+                                        <span class="badge-{{ $r['status_progres'] }}"><span class="titik-{{ $r['status_progres'] }}"></span>{{ $labelStatus[$r['status_progres']] ?? $r['status_progres'] }}</span>
                                     @else
                                         <span class="label">{{ $r['jadwal'] ? 'Dipantau lewat jadwal bulanan' : 'Tidak bertarget tahun ini' }}</span>
                                     @endif
