@@ -35,9 +35,23 @@ class MenuAplikasi
     public static function untuk(?User $u): array
     {
         $ringkas = self::ringkas($u);
+        $menu = array_filter(self::MENU, fn ($m) => ($m[3] === null || ($u && $u->can($m[3])))
+            && ($ringkas === null || in_array($m[2], $ringkas['menu'] ?? [], true)));
 
-        return array_values(array_filter(self::MENU, fn ($m) => ($m[3] === null || ($u && $u->can($m[3])))
-            && ($ringkas === null || in_array($m[2], $ringkas['menu'] ?? [], true))));
+        // Menu Dashboard menuju tab pertama yang boleh dibuka peran (Pengaturan > Peran & Hak Akses);
+        // disembunyikan bila tidak ada tab yang diizinkan.
+        $hasil = [];
+        foreach ($menu as $m) {
+            if ($m[2] === '/dashboard') {
+                if (! $awal = TabDashboard::urlAwal($u)) {
+                    continue;
+                }
+                $m[2] = $awal;
+            }
+            $hasil[] = $m;
+        }
+
+        return $hasil;
     }
 
     /** URL menu pertama yang boleh dibuka (menu tanpa izin khusus dipakai bila tidak ada yang lain). */
@@ -49,6 +63,14 @@ class MenuAplikasi
         $menu = self::untuk($u);
 
         return (collect($menu)->first(fn ($m) => $m[3] !== null) ?? $menu[0] ?? [2 => '/ganti-password'])[2];
+    }
+
+    /** 'ability,arg' -> ['ability', ['arg']] (argumen gate ikut diperiksa). */
+    protected static function kemampuan(string $isi): array
+    {
+        $b = explode(',', $isi);
+
+        return [array_shift($b), $b];
     }
 
     /**
@@ -80,7 +102,7 @@ class MenuAplikasi
             return false;
         }
         foreach ($rute->gatherMiddleware() as $m) {
-            if (is_string($m) && str_starts_with($m, 'can:') && ! $u->can(explode(',', substr($m, 4))[0])) {
+            if (is_string($m) && str_starts_with($m, 'can:') && ! $u->can(...self::kemampuan(substr($m, 4)))) {
                 return false;
             }
         }

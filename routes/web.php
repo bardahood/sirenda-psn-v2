@@ -49,12 +49,12 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::put('/ganti-password', [LoginController::class, 'updatePassword'])->name('password.update');
 
     Route::get('/', fn (Request $r) => redirect(MenuAplikasi::halamanAwal($r->user())))->name('beranda');
-    Route::view('/dashboard', 'dashboard.ikhtisar')->middleware('can:ringkasan.lihat')->name('dashboard');
-    Route::view('/dashboard/pimpinan', 'dashboard.pimpinan')->middleware('can:ringkasan.lihat')->name('dashboard.pimpinan');
-    Route::view('/dashboard/pelaksanaan', 'dashboard.index')->middleware('can:ringkasan.lihat')->name('dashboard.pelaksanaan');
-    Route::view('/dashboard/peringatan', 'dashboard.peringatan')->middleware('can:ringkasan.lihat')->name('dashboard.peringatan');
-    Route::view('/dashboard/manfaat', 'dashboard.manfaat')->middleware('can:ringkasan.lihat')->name('dashboard.manfaat');
-    Route::view('/dashboard/critical-path', 'dashboard.critical-path')->middleware('can:ringkasan.lihat')->name('dashboard.critical-path');
+    Route::view('/dashboard', 'dashboard.ikhtisar')->middleware(['can:ringkasan.lihat', 'can:tab-dashboard-ikhtisar'])->name('dashboard');
+    Route::view('/dashboard/pimpinan', 'dashboard.pimpinan')->middleware(['can:ringkasan.lihat', 'can:tab-dashboard-pimpinan'])->name('dashboard.pimpinan');
+    Route::view('/dashboard/pelaksanaan', 'dashboard.index')->middleware(['can:ringkasan.lihat', 'can:tab-dashboard-pelaksanaan'])->name('dashboard.pelaksanaan');
+    Route::view('/dashboard/peringatan', 'dashboard.peringatan')->middleware(['can:ringkasan.lihat', 'can:tab-dashboard-peringatan'])->name('dashboard.peringatan');
+    Route::view('/dashboard/manfaat', 'dashboard.manfaat')->middleware(['can:ringkasan.lihat', 'can:tab-dashboard-manfaat'])->name('dashboard.manfaat');
+    Route::view('/dashboard/critical-path', 'dashboard.critical-path')->middleware(['can:ringkasan.lihat', 'can:tab-dashboard-critical-path'])->name('dashboard.critical-path');
     Route::get('/proyek', [ProyekController::class, 'index'])->middleware('can:portofolio.lihat')->name('proyek.index');
     Route::get('/proyek/{psn}', [ProyekController::class, 'show'])->middleware('can:detail.lihat')->whereNumber('psn')->name('proyek.show');
     // Dampak ekonomi/sosial & sampling penilaian manfaat per PSN per tahun (docs/manfaat-dampak.md).
@@ -250,12 +250,12 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
             Route::get('/trisula', 'trisula')->name('trisula');
             Route::get('/timeline-dp', 'timelineDp')->name('timeline-dp');
             Route::get('/aktivitas', 'aktivitas')->name('aktivitas');
-            Route::get('/ikhtisar', 'ikhtisar')->name('ikhtisar');
-            Route::get('/pelaksanaan', 'pelaksanaan')->name('pelaksanaan');
-            Route::get('/manfaat', 'manfaat')->name('manfaat');
-            Route::get('/ews', 'ews')->name('ews');
-            Route::get('/critical-path', 'criticalPath')->name('critical-path');
-            Route::get('/pimpinan', 'pimpinan')->name('pimpinan');
+            Route::get('/ikhtisar', 'ikhtisar')->middleware('can:tab-dashboard-ikhtisar')->name('ikhtisar');
+            Route::get('/pelaksanaan', 'pelaksanaan')->middleware('can:tab-dashboard-pelaksanaan')->name('pelaksanaan');
+            Route::get('/manfaat', 'manfaat')->middleware('can:tab-dashboard-manfaat')->name('manfaat');
+            Route::get('/ews', 'ews')->middleware('can:tab-dashboard-peringatan')->name('ews');
+            Route::get('/critical-path', 'criticalPath')->middleware('can:tab-dashboard-critical-path')->name('critical-path');
+            Route::get('/pimpinan', 'pimpinan')->middleware('can:tab-dashboard-pimpinan')->name('pimpinan');
         });
     });
 });

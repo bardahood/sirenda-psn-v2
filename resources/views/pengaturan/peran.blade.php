@@ -42,10 +42,11 @@
 
             @if ($pilih)
                 <form method="POST" action="{{ route('pengaturan.peran.update', $pilih->id) }}" class="kartu col-span-12 lg:col-span-8" aria-labelledby="h-hak"
-                      x-data="{ t: @js($awal), ada: @js($tersedia), T: @js($T),
-                                ubah(m, i, cek) { if (cek) { this.t[m] = i; return; } const bawah = this.ada[m].filter((k) => k < i); this.t[m] = bawah.length ? Math.max(...bawah) : -1; },
-                                semua(penuh) { for (const m in this.t) this.t[m] = penuh ? Math.max(...this.ada[m]) : -1; } }">
+                      x-data="{ t: @js($awal), ada: @js($tersedia), T: @js($T), tab: @js(old('tab', $tabDipilih)), semuaTab: @js(array_keys($tabDashboard)),
+                                ubah(m, i, cek) { if (cek) { if (m === 'ringkasan' && this.t[m] < 0 && ! this.tab.length) this.tab = [...this.semuaTab]; this.t[m] = i; return; } const bawah = this.ada[m].filter((k) => k < i); this.t[m] = bawah.length ? Math.max(...bawah) : -1; },
+                                semua(penuh) { for (const m in this.t) this.t[m] = penuh ? Math.max(...this.ada[m]) : -1; this.tab = penuh ? [...this.semuaTab] : []; } }">
                     @csrf @method('PUT')
+                    <input type="hidden" name="tab_diatur" value="1">
                     <div class="mb-3 flex flex-wrap items-center gap-2">
                         <h2 id="h-hak" class="judul-panel mr-auto">Hak Akses: {{ $pilih->name }} <span class="label font-normal">({{ $pilih->users_count }} pengguna)</span></h2>
                         @unless ($tetap)
@@ -70,6 +71,23 @@
                                             <span class="font-semibold">{{ $m['label'] }}</span>
                                             <span class="block text-label text-slate-500">Menu: {{ implode(', ', $m['menu']) }}</span>
                                             <input type="hidden" name="hak[{{ $kode }}]" :value="t['{{ $kode }}'] >= 0 ? T[t['{{ $kode }}']] : ''" value="{{ $tingkat[$kode] ?? '' }}">
+                                            @if ($kode === 'ringkasan')
+                                                {{-- Tab menu Dashboard yang boleh dibuka peran ini (izin dashboard.{kode}). --}}
+                                                <fieldset class="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2" x-show="t['ringkasan'] >= 0" @if (($awal['ringkasan'] ?? -1) < 0) style="display:none" @endif>
+                                                    <legend class="px-1 text-label font-semibold text-slate-700">Tab menu Dashboard</legend>
+                                                    <div class="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-2">
+                                                        @foreach ($tabDashboard as $kodeTab => $tabItem)
+                                                            <label class="inline-flex cursor-pointer items-center gap-2 text-isi">
+                                                                <input type="checkbox" name="tab[]" value="{{ $kodeTab }}" x-model="tab" class="h-4 w-4 rounded border-slate-300 text-aksen disabled:opacity-60"
+                                                                       @checked(in_array($kodeTab, old('tab', $tabDipilih), true)) @disabled($tetap)>
+                                                                {{ $tabItem['label'] }}
+                                                            </label>
+                                                        @endforeach
+                                                    </div>
+                                                    <p class="mt-1 text-[11px] text-slate-500">Tab yang tidak dicentang disembunyikan dari Dashboard dan tidak dapat dibuka lewat alamat langsung. Menu Dashboard di topbar membuka Ikhtisar Profile bila dicentang; bila tidak, tab pertama yang dicentang.</p>
+                                                </fieldset>
+                                                @error('tab')<p class="mt-1 text-[12px] text-red-700" role="alert">{{ $message }}</p>@enderror
+                                            @endif
                                         </td>
                                         @foreach ($T as $i => $a)
                                             <td class="py-2.5 pr-3 text-center">

@@ -123,6 +123,18 @@ return [
         // Peran pimpinan tertinggi (tindak lanjut rapat serah terima 18 Des 2026): topbar hanya menampilkan menu
         // di 'menu' (URL) dan halaman awal setelah login = 'halaman_awal'. Izin tetap dari Pengaturan > Peran;
         // Profile/Detail tingkat lihat dipakai untuk klik telusur dari kartu dashboard tanpa memunculkan menunya.
+        // Tab menu Dashboard yang dapat dicentang per peran (Pengaturan > Peran & Hak Akses). Izin: dashboard.{kode}.
+        // Peran yang belum pernah diatur per tab (tanpa satu pun izin dashboard.*) tetap membuka semua tab.
+        // 'api' = endpoint /api/v1/dashboard/* khusus tab itu (endpoint bersama seperti kpi tetap ringkasan.lihat).
+        'tab_dashboard' => [
+            'pimpinan' => ['label' => 'Ringkasan Pimpinan', 'rute' => 'dashboard.pimpinan', 'api' => ['pimpinan']],
+            'ikhtisar' => ['label' => 'Ikhtisar Profile', 'rute' => 'dashboard', 'api' => ['ikhtisar']],
+            'pelaksanaan' => ['label' => 'Pemantauan Pelaksanaan', 'rute' => 'dashboard.pelaksanaan', 'api' => ['pelaksanaan']],
+            'peringatan' => ['label' => 'Peringatan Dini', 'rute' => 'dashboard.peringatan', 'api' => ['ews']],
+            'critical-path' => ['label' => 'Critical Path', 'rute' => 'dashboard.critical-path', 'api' => ['critical-path']],
+            'manfaat' => ['label' => 'Manfaat & Dampak', 'rute' => 'dashboard.manfaat', 'api' => ['manfaat']],
+        ],
+        'tab_dashboard_awal' => 'ikhtisar', // tujuan menu Dashboard di topbar bila diizinkan
         'peran_menu_ringkas' => [
             'Menteri' => ['menu' => ['/dashboard', '/laporan'], 'halaman_awal' => '/dashboard/pimpinan'],
         ],

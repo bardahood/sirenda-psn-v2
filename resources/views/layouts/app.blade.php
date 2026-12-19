@@ -18,7 +18,8 @@
     $logo = collect(['img/logo.svg', 'img/logo.png'])->first(fn ($p) => file_exists(public_path($p)));
     $menu = \App\Support\MenuAplikasi::untuk($u);
 
-    $aktif = fn ($url) => request()->is(ltrim($url, '/').'*');
+    // Aktif menurut segmen pertama URL: menu Dashboard bisa menuju tab mana pun (/dashboard/...).
+    $aktif = fn ($url) => request()->is(explode('/', ltrim($url, '/'))[0].'*');
 @endphp
 <body x-data="{ menuSeluler: false }" @class(['flex min-h-screen flex-col', 'layar:h-screen layar:overflow-hidden' => $layarPenuh])>
     {{-- Topbar navigasi --}}

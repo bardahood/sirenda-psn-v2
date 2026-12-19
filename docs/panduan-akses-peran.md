@@ -97,6 +97,21 @@ Menu navigasi berada di **topbar** (bagian atas layar; pada layar kecil di balik
 3. Arsip bulanan tersedia di `/laporan`: PDF, Excel profile PSN, register risiko, dan rekap pengisian per cut-off.
 4. Pimpinan hanya melihat; formulir ubah tidak ditampilkan.
 
+### 5.1a Tab menu Dashboard per peran
+Di **Pengaturan > Peran & Hak Akses**, baris **Dashboard & Peta** memuat kotak **Tab menu Dashboard**. Tab yang bisa dicentang: Ringkasan Pimpinan, Ikhtisar Profile, Pemantauan Pelaksanaan, Peringatan Dini, Critical Path, dan Manfaat & Dampak.
+
+Cara kerjanya:
+- Tab yang tidak dicentang disembunyikan dari bilah tab Dashboard.
+- Tab itu juga ditolak (403) bila dibuka lewat alamat langsung atau API khusus tab tersebut.
+- Endpoint bersama (KPI, status data, filter) tetap mengikuti izin Dashboard & Peta.
+- Menu **Dashboard** di topbar menuju Ikhtisar Profile bila dicentang. Bila tidak, menuju tab pertama yang dicentang.
+
+Aturan centang:
+- Minimal satu tab harus dicentang bila Dashboard & Peta dicentang.
+- Peran yang belum pernah diatur per tab tetap membuka semua tab, sesuai perilaku sebelumnya.
+- Super Admin selalu dapat membuka semua tab.
+- Izin disimpan sebagai `dashboard.{kode}`. Daftar tab ada di `config/psn_dashboard.php` → `rbac.tab_dashboard`.
+
 ### 5.2a Menteri (pimpinan tertinggi)
 Tindak lanjut rapat serah terima 18 Des 2026: tampilan ringkas untuk pimpinan tertinggi.
 1. Setelah login langsung ke **Dashboard > Ringkasan Pimpinan** (`/dashboard/pimpinan`). Topbar hanya memuat **Dashboard** dan **Laporan**.
