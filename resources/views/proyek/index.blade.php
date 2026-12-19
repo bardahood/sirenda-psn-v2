@@ -93,7 +93,7 @@
                                 <td class="angka py-2 pr-3 text-right" x-text="r.realisasi_persen === null ? '–' : angka(r.realisasi_persen) + '%'"></td>
                                 <td class="angka py-2 pr-3 text-right" x-text="r.deviasi_pp === null ? '–' : angka(r.deviasi_pp) + ' pp'"></td>
                                 <td class="py-2 pr-3"><span :class="'badge-' + r.status_progres"><span :class="'titik-' + r.status_progres"></span><span x-text="labelStatus(r.status_progres)"></span></span></td>
-                                <td class="whitespace-nowrap py-2 pr-3" x-text="r.risiko_level ?? '–'"></td>
+                                <td class="whitespace-nowrap py-2 pr-3"><span x-show="r.is_kritis" class="badge-KRITIS mr-1" title="PSN kritis (K4)"><span class="titik-KRITIS"></span>Kritis</span><span x-text="r.risiko_level ?? (r.is_kritis ? '' : '–')"></span></td>
                                 <td class="angka py-2 pr-2 text-right" x-text="r.kelengkapan_persen === null ? '–' : angka(r.kelengkapan_persen, 0) + '%'"></td>
                             </tr>
                         </template>
@@ -152,7 +152,7 @@
                                     <span :class="'badge-' + r.matriks.manfaat.nada"><span :class="'titik-' + r.matriks.manfaat.nada"></span><span x-text="r.matriks.manfaat.label"></span></span>
                                     <div class="text-label text-slate-500" x-show="r.matriks.manfaat.indikator" x-text="r.matriks.manfaat.indikator + ' indikator'"></div>
                                 </td>
-                                <td class="whitespace-nowrap py-2 pr-3" x-text="r.risiko_level ?? '–'"></td>
+                                <td class="whitespace-nowrap py-2 pr-3"><span x-show="r.is_kritis" class="badge-KRITIS mr-1" title="PSN kritis (K4)"><span class="titik-KRITIS"></span>Kritis</span><span x-text="r.risiko_level ?? (r.is_kritis ? '' : '–')"></span></td>
                                 <td class="py-2 pr-3"><span :class="'badge-' + r.matriks.isu.nada"><span :class="'titik-' + r.matriks.isu.nada"></span><span x-text="r.matriks.isu.label"></span></span></td>
                                 <td class="py-2 pr-3"><span :class="'badge-' + r.matriks.tindak_lanjut.nada"><span :class="'titik-' + r.matriks.tindak_lanjut.nada"></span><span x-text="r.matriks.tindak_lanjut.label"></span></span></td>
                                 <td class="py-2 pr-3"><span :class="'badge-' + r.matriks.keberlanjutan.nada"><span :class="'titik-' + r.matriks.keberlanjutan.nada"></span><span x-text="r.matriks.keberlanjutan.label"></span></span></td>

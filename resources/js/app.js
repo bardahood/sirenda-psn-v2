@@ -12,6 +12,7 @@ import { halamanRisiko } from './risiko';
 import { grafikStatusHarian, kertasKerja } from './evaluasi';
 import { latarLogin } from './latar-login';
 import { daftarHalaman } from './paginasi';
+import { pemutakhiranRkp } from './pemutakhiran-rkp';
 
 window.Alpine = Alpine;
 Alpine.store('filter', filterStore());
@@ -31,5 +32,6 @@ Alpine.data('halamanRisiko', halamanRisiko);
 Alpine.data('grafikStatusHarian', grafikStatusHarian);
 Alpine.data('kertasKerja', kertasKerja);
 Alpine.data('latarLogin', latarLogin);
+Alpine.data('pemutakhiranRkp', pemutakhiranRkp);
 Alpine.magic('halaman', () => daftarHalaman);
 Alpine.start();

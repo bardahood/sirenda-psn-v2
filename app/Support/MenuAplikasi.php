@@ -34,15 +34,41 @@ class MenuAplikasi
     /** @return list<array{0:string,1:string,2:string,3:?string,4:string}> */
     public static function untuk(?User $u): array
     {
-        return array_values(array_filter(self::MENU, fn ($m) => $m[3] === null || ($u && $u->can($m[3]))));
+        $ringkas = self::ringkas($u);
+
+        return array_values(array_filter(self::MENU, fn ($m) => ($m[3] === null || ($u && $u->can($m[3])))
+            && ($ringkas === null || in_array($m[2], $ringkas['menu'] ?? [], true))));
     }
 
     /** URL menu pertama yang boleh dibuka (menu tanpa izin khusus dipakai bila tidak ada yang lain). */
     public static function halamanAwal(?User $u): string
     {
+        if (($awal = self::ringkas($u)['halaman_awal'] ?? null) && $u && self::bolehDibuka($u, $awal)) {
+            return $awal;
+        }
         $menu = self::untuk($u);
 
         return (collect($menu)->first(fn ($m) => $m[3] !== null) ?? $menu[0] ?? [2 => '/ganti-password'])[2];
+    }
+
+    /**
+     * Pengaturan menu ringkas bila pengguna memegang peran di config rbac.peran_menu_ringkas
+     * (mis. Menteri) dan tidak memegang peran lain yang lebih luas.
+     *
+     * @return array{menu?: list<string>, halaman_awal?: string}|null
+     */
+    public static function ringkas(?User $u): ?array
+    {
+        if (! $u) {
+            return null;
+        }
+        $cfg = (array) config('psn_dashboard.rbac.peran_menu_ringkas', []);
+        $peran = $u->getRoleNames();
+        if ($peran->isEmpty() || $peran->contains(fn ($p) => ! isset($cfg[$p]))) {
+            return null;
+        }
+
+        return $cfg[$peran->first()];
     }
 
     /** Apakah URL internal boleh dibuka pengguna (izin middleware can:* pada rutenya). */

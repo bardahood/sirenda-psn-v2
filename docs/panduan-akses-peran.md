@@ -33,6 +33,7 @@ Catatan:
 |---|---|---|
 | **Super Admin** | Pengelola aplikasi | Semua PSN, semua menu termasuk Pengaturan |
 | **Pimpinan** | Pejabat pengambil keputusan | Semua PSN; hanya melihat dan mengunduh |
+| **Menteri** | Pimpinan tertinggi (tampilan ringkas) | Semua PSN; menu hanya **Dashboard** dan **Laporan**, halaman awal **Ringkasan Pimpinan** |
 | **Tim Koordinasi/PMO** | Tim koordinasi PSN | Semua PSN; mengelola Perencanaan & penilaian usulan |
 | **Direktorat Sektor** | Direktorat pengampu di Bappenas | Melihat semua PSN; mengisi dan **memverifikasi** PSN unitnya |
 | **Operator K/L** | Petugas pengisi di K/L | **Hanya PSN unitnya** (PSN unit lain tidak terlihat); mengisi dan mengajukan |
@@ -95,6 +96,14 @@ Menu navigasi berada di **topbar** (bagian atas layar; pada layar kecil di balik
 2. Unduh **PDF Ringkasan** dari tombol di dashboard. Hasilnya mengikuti filter yang sedang aktif.
 3. Arsip bulanan tersedia di `/laporan`: PDF, Excel profile PSN, register risiko, dan rekap pengisian per cut-off.
 4. Pimpinan hanya melihat; formulir ubah tidak ditampilkan.
+
+### 5.2a Menteri (pimpinan tertinggi)
+Tindak lanjut rapat serah terima 18 Des 2026: tampilan ringkas untuk pimpinan tertinggi.
+1. Setelah login langsung ke **Dashboard > Ringkasan Pimpinan** (`/dashboard/pimpinan`). Topbar hanya memuat **Dashboard** dan **Laporan**.
+2. Tab dashboard lain tetap dapat dibuka. Klik kartu atau nama PSN membuka Profile/Detail PSN (hanya lihat) tanpa memunculkan menunya.
+3. Laporan Presiden (PDF/Word) diunduh dari **Laporan** atau tombol di Ringkasan Pimpinan.
+4. Membuat akun: Super Admin membuka **Pengaturan > Pengguna > Tambah**, memilih peran **Menteri**. Kata sandi sementara tampil sekali di layar dan wajib diganti saat login pertama. Jangan kirim kata sandi lewat surel atau chat terbuka.
+5. Menu yang tampil diatur di `config/psn_dashboard.php` → `rbac.peran_menu_ringkas`; izin tetap diatur di **Pengaturan > Peran & Hak Akses** (hapus centang Profile/Detail bila klik telusur tidak diinginkan).
 
 ### 5.3 Tim Koordinasi/PMO
 1. Semua akses lihat seperti Pimpinan.

@@ -26,6 +26,7 @@
             </div>
         @endcan
         <a href="{{ route('perencanaan.pleno.index') }}" class="tombol-garis py-1.5">Sidang Pleno</a>
+        <a href="{{ route('perencanaan.rkp.index') }}" class="tombol-garis py-1.5" title="Daftar PSN Pemutakhiran RKP: carry over + usulan baru direkomendasikan">Pemutakhiran RKP</a>
         @can('create', App\Models\UsulanPsn::class)
             <a href="{{ route('perencanaan.create') }}" class="tombol-primer py-1.5">+ Usulan manual</a>
         @endcan

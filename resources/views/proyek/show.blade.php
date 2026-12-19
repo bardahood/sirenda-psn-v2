@@ -36,7 +36,7 @@
                         </a>
                     @endif
                     @if ($header['is_kritis'])
-                        <span class="badge bg-red-50 text-red-800 ring-red-600/40">Risiko kritis</span>
+                        <span class="badge-KRITIS"><span class="titik-KRITIS"></span>PSN kritis (K4)</span>
                     @endif
                     <span class="label">Cut-off {{ $header['cutoff'] ?? '–' }}</span>
                     <div class="flex flex-wrap justify-end gap-2">

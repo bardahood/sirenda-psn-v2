@@ -88,7 +88,7 @@
                                 <td class="truncate py-[3px] pr-2 font-semibold text-slate-900" x-text="r.psn"></td>
                                 <td class="truncate py-[3px] pr-2 text-slate-700"><span x-text="r.kegiatan"></span><span x-show="r.induk" class="text-slate-500" x-text="' · ' + r.induk"></span></td>
                                 <td class="truncate py-[3px] pr-2 text-slate-600" x-text="jadwalCp(r)"></td>
-                                <td class="angka truncate py-[3px] text-right font-semibold" :class="r.status === 'CP_TERLAMBAT' ? 'text-red-700' : 'text-amber-700'" x-text="deviasiCp(r)"></td>
+                                <td class="angka truncate py-[3px] text-right font-semibold" :class="r.status === 'CP_TERLAMBAT' ? 'text-orange-700' : 'text-yellow-800'" x-text="deviasiCp(r)"></td>
                                 <td class="angka py-[3px] text-right" :class="r.isu ? 'font-semibold text-slate-900' : 'text-slate-400'" x-text="r.isu || '–'"></td>
                             </tr>
                         </template>

@@ -20,6 +20,7 @@ use App\Http\Controllers\JalurKritisPerencanaanController;
 use App\Http\Controllers\KunjunganLapanganController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\PanduanController;
+use App\Http\Controllers\PemutakhiranRkpController;
 use App\Http\Controllers\Pengaturan\CutoffController;
 use App\Http\Controllers\Pengaturan\IntegrasiController;
 use App\Http\Controllers\Pengaturan\MasterDataController;
@@ -198,6 +199,15 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     // Jalur kritis tahap perencanaan (notulensi serah terima butir 10).
     Route::post('/perencanaan/{usulan}/jalur-kritis/templat', [JalurKritisPerencanaanController::class, 'templat'])->whereNumber('usulan')->name('perencanaan.jalur.templat');
     Route::put('/perencanaan/{usulan}/jalur-kritis', [JalurKritisPerencanaanController::class, 'simpan'])->whereNumber('usulan')->name('perencanaan.jalur.simpan');
+    // Pemutakhiran RKP: penampung daftar PSN (rapat serah terima 18 Des 2026 butir 2d).
+    Route::prefix('perencanaan/pemutakhiran-rkp')->name('perencanaan.rkp.')->controller(PemutakhiranRkpController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/{pemutakhiran}/segarkan', 'segarkan')->whereNumber('pemutakhiran')->name('segarkan');
+        Route::post('/{pemutakhiran}/tetapkan', 'tetapkan')->whereNumber('pemutakhiran')->name('tetapkan');
+        Route::post('/{pemutakhiran}/buka', 'buka')->whereNumber('pemutakhiran')->name('buka');
+        Route::get('/{pemutakhiran}/csv', 'csv')->whereNumber('pemutakhiran')->name('csv');
+        Route::put('/item/{item}', 'ubahItem')->whereNumber('item')->name('item');
+    });
     Route::post('/perencanaan/impor-monitoring', [PerencanaanController::class, 'imporMonitoring'])->name('perencanaan.impor-monitoring');
 
     Route::prefix('perencanaan')->name('perencanaan.')->controller(PerencanaanController::class)->group(function () {

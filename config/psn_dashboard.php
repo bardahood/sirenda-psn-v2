@@ -120,6 +120,12 @@ return [
     'rbac' => [
         'peran_lihat_terbatas' => ['Operator K/L'],
         'peran_ubah_terbatas' => ['Operator K/L', 'Direktorat Sektor'],
+        // Peran pimpinan tertinggi (tindak lanjut rapat serah terima 18 Des 2026): topbar hanya menampilkan menu
+        // di 'menu' (URL) dan halaman awal setelah login = 'halaman_awal'. Izin tetap dari Pengaturan > Peran;
+        // Profile/Detail tingkat lihat dipakai untuk klik telusur dari kartu dashboard tanpa memunculkan menunya.
+        'peran_menu_ringkas' => [
+            'Menteri' => ['menu' => ['/dashboard', '/laporan'], 'halaman_awal' => '/dashboard/pimpinan'],
+        ],
         // Pengaturan > Peran & Hak Akses: label modul, menu yang dibuka, dan tingkat yang dipakai aplikasi.
         // Tingkat bersifat kumulatif (lihat < input < verifikasi < kelola); hanya tingkat di 'aksi' yang ditampilkan.
         'modul' => [
@@ -208,6 +214,8 @@ return [
 
         // Perjalanan daftar PSN dalam RKP (slide 4). Tahap bersejarah = angka dokumen resmi (tidak berubah);
         // dua tahap terakhir dihitung dari basis data: 'live' => 'daftar' (PSN bersumber RKP) dan 'proyeksi'.
+        // Jumlah tahap maksimum di panel (daftar FINAL menu Perencanaan > Pemutakhiran RKP ditambahkan otomatis di akhir).
+        'riwayat_rkp_maks' => 5,
         'riwayat_rkp' => [
             ['kode' => 'PERMENKO_12_2024', 'dasar' => 'Permenko Perekonomian 12/2024', 'judul' => 'Basis awal PSN dalam RKP', 'jumlah' => 228,
                 'catatan' => 'proyek + 16 program (kumpulan proyek)', 'perubahan' => []],
@@ -841,6 +849,21 @@ return [
     // Ringkasan Pimpinan (Dashboard > tab pertama; notulensi serah terima butir 15; docs/ringkasan-pimpinan.md).
     // Disusun dari Laporan Presiden, Peringatan Dini, dan Critical Path (tanpa hitung ulang). Ubah bagian ini untuk
     // menyesuaikan tampilan dengan masukan pimpinan (urutan kartu, panel yang tampil, jumlah baris), lalu config:clear.
+    // Pemutakhiran RKP (tindak lanjut rapat serah terima 18 Des 2026 butir 2d): penampung daftar PSN tanpa unggah/input ulang.
+    // Kandidat otomatis = PSN aktif (carry over) + usulan berekomendasi FINAL "DIREKOMENDASIKAN" pada tahun RKP;
+    // PMO (perencanaan.kelola) mengoreksi centang lalu menetapkan FINAL. Daftar FINAL tampil di perjalanan RKP (Ikhtisar).
+    'pemutakhiran_rkp' => [
+        'tahun' => (int) env('PEMUTAKHIRAN_RKP_TAHUN', 2027),
+        'judul' => 'Pemutakhiran RKP :tahun',
+        // Sumber PSN carry over (config sumber_psn: RKP/PERMENKO); null = semua PSN aktif.
+        'sumber_carry_over' => null,
+        // Saran otomatis "tidak dimasukkan" (PMO tetap dapat mencentang).
+        'kecualikan_selesai' => true,          // status PSN = matriks.kode_status_selesai (Kumulatif selesai)
+        'kecualikan_indikasi_dikeluarkan' => true, // indikasi Dikeluarkan di menu Evaluasi Status PSN
+        'label_sumber' => ['CARRY_OVER' => 'Carry over', 'USULAN_BARU' => 'Usulan baru'],
+        'label_status' => ['DRAFT' => 'Draf (dapat dikoreksi)', 'FINAL' => 'Final'],
+    ],
+
     'ringkasan_pimpinan' => [
         // Kartu angka utama berurutan (maks. 8 agar muat satu baris). Pilihan: PSN, INVESTASI, FISIK, ANGGARAN, KRITIS,
         // EWS, CP, KEPUTUSAN, RESMI.

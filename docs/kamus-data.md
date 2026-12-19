@@ -1328,6 +1328,53 @@
 | `risiko_id` | bigint(20) unsigned |  | → `risiko.id` |  |
 | `tahun` | smallint(5) unsigned |  | PK |  |
 
+## `rkp_pemutakhiran`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `tahun_rkp` | smallint(5) unsigned |  |  | Tahun RKP yang dimutakhirkan, mis. 2027 |
+| `judul` | varchar(255) |  |  |  |
+| `dasar_hukum` | varchar(255) | ya |  | Nomor Perpres/dokumen setelah terbit (opsional) |
+| `status` | varchar(20) |  |  | DRAFT \| FINAL |
+| `catatan` | text | ya |  |  |
+| `kandidat_diperbarui_at` | timestamp | ya |  | Terakhir kandidat otomatis dihitung ulang |
+| `ditetapkan_oleh` | bigint(20) unsigned | ya | → `users.id` |  |
+| `ditetapkan_at` | timestamp | ya |  |  |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+| `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `deleted_at` | timestamp | ya |  |  |
+
+## `rkp_pemutakhiran_item`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `pemutakhiran_id` | bigint(20) unsigned |  | → `rkp_pemutakhiran.id` |  |
+| `sumber` | varchar(20) |  |  | CARRY_OVER (PSN tahun sebelumnya) \| USULAN_BARU (usulan direkomendasikan) |
+| `ref` | varchar(40) |  |  | psn:{id} \| usulan:{id}; kunci unik per pemutakhiran |
+| `psn_id` | bigint(20) unsigned | ya | → `psn.id` |  |
+| `usulan_id` | bigint(20) unsigned | ya | → `usulan_psn.id` |  |
+| `nama` | text |  |  |  |
+| `klaster_id` | bigint(20) unsigned | ya | → `ref_klaster.id` |  |
+| `nilai_rp` | decimal(24,2) | ya |  | Nilai investasi (PSN) / nilai usulan, Rupiah penuh |
+| `keterangan_status` | varchar(150) | ya |  | Status PSN atau rekomendasi saat kandidat dihitung |
+| `saran_sistem` | tinyint(1) |  |  | Saran otomatis: 1 = dimasukkan |
+| `alasan_sistem` | varchar(255) | ya |  |  |
+| `dimasukkan` | tinyint(1) |  |  | Keputusan akhir (dikoreksi PMO) |
+| `diubah_manual` | tinyint(1) |  |  | 1 = PMO mengubah centang; tidak ditimpa saat kandidat diperbarui |
+| `catatan_pmo` | varchar(500) | ya |  |  |
+| `masih_kandidat` | tinyint(1) |  |  | 0 = tidak lagi memenuhi kriteria otomatis pada pembaruan terakhir |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+| `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `deleted_at` | timestamp | ya |  |  |
+
 ## `roles`
 
 | Kolom | Tipe | Null | Relasi | Keterangan |

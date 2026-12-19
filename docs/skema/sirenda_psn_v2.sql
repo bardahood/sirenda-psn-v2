@@ -2022,6 +2022,79 @@ CREATE TABLE `risiko_tahun_perlakuan` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `rkp_pemutakhiran` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `tahun_rkp` smallint(5) unsigned NOT NULL COMMENT 'Tahun RKP yang dimutakhirkan, mis. 2027',
+  `judul` varchar(255) NOT NULL,
+  `dasar_hukum` varchar(255) DEFAULT NULL COMMENT 'Nomor Perpres/dokumen setelah terbit (opsional)',
+  `status` varchar(20) NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT | FINAL',
+  `catatan` text DEFAULT NULL,
+  `kandidat_diperbarui_at` timestamp NULL DEFAULT NULL COMMENT 'Terakhir kandidat otomatis dihitung ulang',
+  `ditetapkan_oleh` bigint(20) unsigned DEFAULT NULL,
+  `ditetapkan_at` timestamp NULL DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `rkp_pemutakhiran_ditetapkan_oleh_foreign` (`ditetapkan_oleh`),
+  KEY `rkp_pemutakhiran_created_by_foreign` (`created_by`),
+  KEY `rkp_pemutakhiran_updated_by_foreign` (`updated_by`),
+  KEY `rkp_pemutakhiran_deleted_by_foreign` (`deleted_by`),
+  KEY `rkp_pemutakhiran_tahun_rkp_status_index` (`tahun_rkp`,`status`),
+  CONSTRAINT `rkp_pemutakhiran_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `rkp_pemutakhiran_deleted_by_foreign` FOREIGN KEY (`deleted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `rkp_pemutakhiran_ditetapkan_oleh_foreign` FOREIGN KEY (`ditetapkan_oleh`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `rkp_pemutakhiran_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `rkp_pemutakhiran_item` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `pemutakhiran_id` bigint(20) unsigned NOT NULL,
+  `sumber` varchar(20) NOT NULL COMMENT 'CARRY_OVER (PSN tahun sebelumnya) | USULAN_BARU (usulan direkomendasikan)',
+  `ref` varchar(40) NOT NULL COMMENT 'psn:{id} | usulan:{id}; kunci unik per pemutakhiran',
+  `psn_id` bigint(20) unsigned DEFAULT NULL,
+  `usulan_id` bigint(20) unsigned DEFAULT NULL,
+  `nama` text NOT NULL,
+  `klaster_id` bigint(20) unsigned DEFAULT NULL,
+  `nilai_rp` decimal(24,2) DEFAULT NULL COMMENT 'Nilai investasi (PSN) / nilai usulan, Rupiah penuh',
+  `keterangan_status` varchar(150) DEFAULT NULL COMMENT 'Status PSN atau rekomendasi saat kandidat dihitung',
+  `saran_sistem` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Saran otomatis: 1 = dimasukkan',
+  `alasan_sistem` varchar(255) DEFAULT NULL,
+  `dimasukkan` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Keputusan akhir (dikoreksi PMO)',
+  `diubah_manual` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = PMO mengubah centang; tidak ditimpa saat kandidat diperbarui',
+  `catatan_pmo` varchar(500) DEFAULT NULL,
+  `masih_kandidat` tinyint(1) NOT NULL DEFAULT 1 COMMENT '0 = tidak lagi memenuhi kriteria otomatis pada pembaruan terakhir',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `rkp_pemutakhiran_item_pemutakhiran_id_ref_unique` (`pemutakhiran_id`,`ref`),
+  KEY `rkp_pemutakhiran_item_psn_id_foreign` (`psn_id`),
+  KEY `rkp_pemutakhiran_item_usulan_id_foreign` (`usulan_id`),
+  KEY `rkp_pemutakhiran_item_klaster_id_foreign` (`klaster_id`),
+  KEY `rkp_pemutakhiran_item_created_by_foreign` (`created_by`),
+  KEY `rkp_pemutakhiran_item_updated_by_foreign` (`updated_by`),
+  KEY `rkp_pemutakhiran_item_deleted_by_foreign` (`deleted_by`),
+  KEY `rkp_pemutakhiran_item_pemutakhiran_id_sumber_dimasukkan_index` (`pemutakhiran_id`,`sumber`,`dimasukkan`),
+  CONSTRAINT `rkp_pemutakhiran_item_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `rkp_pemutakhiran_item_deleted_by_foreign` FOREIGN KEY (`deleted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `rkp_pemutakhiran_item_klaster_id_foreign` FOREIGN KEY (`klaster_id`) REFERENCES `ref_klaster` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `rkp_pemutakhiran_item_pemutakhiran_id_foreign` FOREIGN KEY (`pemutakhiran_id`) REFERENCES `rkp_pemutakhiran` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `rkp_pemutakhiran_item_psn_id_foreign` FOREIGN KEY (`psn_id`) REFERENCES `psn` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `rkp_pemutakhiran_item_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `rkp_pemutakhiran_item_usulan_id_foreign` FOREIGN KEY (`usulan_id`) REFERENCES `usulan_psn` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `role_has_permissions` (
   `permission_id` bigint(20) unsigned NOT NULL,
   `role_id` bigint(20) unsigned NOT NULL,

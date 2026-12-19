@@ -24,7 +24,7 @@ const ENDPOINT_PIMPINAN = { kpi: 'dashboard/kpi', statusData: 'dashboard/status-
 // Nada kartu Ringkasan Pimpinan (garis kiri kartu).
 const WARNA_NADA = { baik: '#16a34a', waspada: '#d97706', buruk: '#dc2626', netral: '#1F6FD1' };
 // Warna status critical path (sama dengan badge-CP_*).
-export const WARNA_CP = { CP_TERLAMBAT: '#dc2626', CP_BERISIKO: '#d97706', CP_SESUAI: '#2a78d6', CP_SELESAI: '#16a34a', CP_BELUM: '#94a3b8', CP_TANPA: '#cbd5e1' };
+export const WARNA_CP = { CP_TERLAMBAT: '#ea580c', CP_BERISIKO: '#eab308', CP_SESUAI: '#2a78d6', CP_SELESAI: '#16a34a', CP_BELUM: '#94a3b8', CP_TANPA: '#cbd5e1' };
 // Warna level EWS (sama dengan badge-HIJAU/KUNING/ORANYE/MERAH).
 export const WARNA_EWS = { HIJAU: '#16a34a', KUNING: '#facc15', ORANYE: '#ea580c', MERAH: '#dc2626' };
 
@@ -36,7 +36,7 @@ const WARNA_TARGET = { SEBELUM: '#1baf7a', BATAS: '#2a78d6', SETELAH: '#eb6834',
 // Palet kategori tervalidasi (validate_palette.js: lolos CVD & normal-vision), urutan tetap per entitas.
 export const WARNA_DANA = { apbn: '#2a78d6', kpbu: '#eb6834', campuran: '#1baf7a', lainnya: '#eda100', apbd: '#4a3aa7', tanpa: '#94a3b8' };
 // Warna status (sama dengan badge-*): dipakai sel matriks, titik kuadran, dan pergerakan.
-export const WARNA_STATUS = { ON_TRACK: '#16a34a', BERISIKO: '#d97706', TERLAMBAT: '#dc2626', TANPA_DATA: '#64748b' };
+export const WARNA_STATUS = { ON_TRACK: '#16a34a', BERISIKO: '#eab308', TERLAMBAT: '#ea580c', TANPA_DATA: '#64748b' };
 const WARNA_GERAK = { MEMBAIK: '#16a34a', MULAI: '#2a78d6', TETAP: '#cbd5e1', BARU: '#94a3b8', BERHENTI: '#d97706', MEMBURUK: '#dc2626' };
 // Kartu Pemantauan Pelaksanaan: [kode, judul, warna identitas, ikon, kode kamus].
 const KARTU_PL = [

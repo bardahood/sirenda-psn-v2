@@ -31,11 +31,15 @@
     .kotak-filter-label { @apply block text-[10.5px] leading-[14px] text-slate-500; }
     .kotak-filter-nilai { @apply block max-w-[9.5rem] truncate text-[13px] font-semibold leading-5 text-slate-800; }
     .ikon-tombol { @apply inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-aksen; }
-    /* Badge status: label + warna; teks gelap di latar muda agar kontras >= 4,5:1. */
+    /* Badge status: label + warna; teks gelap di latar muda agar kontras >= 4,5:1.
+       Merah khusus PSN kritis (K4) & level EWS MERAH; progres Terlambat = oranye, Berisiko = kuning
+       (tindak lanjut rapat serah terima 18 Des 2026). */
+    .badge-KRITIS { @apply badge bg-red-50 text-red-800 ring-red-600/40; }
+    .titik-KRITIS { @apply h-2 w-2 rounded-full bg-red-600; }
     .badge { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-label ring-1 ring-inset; }
     .badge-ON_TRACK { @apply badge bg-green-50 text-green-800 ring-green-600/40; }
-    .badge-BERISIKO { @apply badge bg-amber-50 text-amber-900 ring-amber-600/40; }
-    .badge-TERLAMBAT { @apply badge bg-red-50 text-red-800 ring-red-600/40; }
+    .badge-BERISIKO { @apply badge bg-yellow-50 text-yellow-900 ring-yellow-500/50; }
+    .badge-TERLAMBAT { @apply badge bg-orange-50 text-orange-800 ring-orange-600/40; }
     .badge-TANPA_DATA { @apply badge bg-slate-100 text-slate-700 ring-slate-500/40; }
     .badge-GAP_TERCAPAI { @apply badge bg-green-50 text-green-800 ring-green-600/40; }
     .badge-GAP_LAMPAU { @apply badge bg-sky-50 text-sky-900 ring-sky-600/40; }
@@ -50,28 +54,28 @@
     /* Critical path pelaksanaan (dashboard) */
     .badge-CP_SELESAI { @apply badge bg-green-50 text-green-800 ring-green-600/40; }
     .badge-CP_SESUAI { @apply badge bg-sky-50 text-sky-900 ring-sky-600/40; }
-    .badge-CP_BERISIKO { @apply badge bg-amber-50 text-amber-900 ring-amber-600/40; }
-    .badge-CP_TERLAMBAT { @apply badge bg-red-50 text-red-800 ring-red-600/40; }
+    .badge-CP_BERISIKO { @apply badge bg-yellow-50 text-yellow-900 ring-yellow-500/50; }
+    .badge-CP_TERLAMBAT { @apply badge bg-orange-50 text-orange-800 ring-orange-600/40; }
     .badge-CP_BELUM, .badge-CP_TANPA { @apply badge bg-slate-100 text-slate-700 ring-slate-500/40; }
     .titik-CP_SELESAI { @apply h-2 w-2 rounded-full bg-green-600; }
     .titik-CP_SESUAI { @apply h-2 w-2 rounded-full bg-sky-600; }
-    .titik-CP_BERISIKO { @apply h-2 w-2 rounded-full bg-amber-600; }
-    .titik-CP_TERLAMBAT { @apply h-2 w-2 rounded-full bg-red-600; }
+    .titik-CP_BERISIKO { @apply h-2 w-2 rounded-full bg-yellow-500; }
+    .titik-CP_TERLAMBAT { @apply h-2 w-2 rounded-full bg-orange-600; }
     .titik-CP_BELUM, .titik-CP_TANPA { @apply h-2 w-2 rounded-full bg-slate-400; }
     /* Jalur kritis tahap perencanaan (titik & usulan) */
     .badge-JKP_SELESAI, .badge-JKP_SIAP { @apply badge bg-green-50 text-green-800 ring-green-600/40; }
     .badge-JKP_SESUAI { @apply badge bg-sky-50 text-sky-900 ring-sky-600/40; }
-    .badge-JKP_MENDEKATI, .badge-JKP_BERISIKO { @apply badge bg-amber-50 text-amber-900 ring-amber-600/40; }
-    .badge-JKP_TERLAMBAT { @apply badge bg-red-50 text-red-800 ring-red-600/40; }
+    .badge-JKP_MENDEKATI, .badge-JKP_BERISIKO { @apply badge bg-yellow-50 text-yellow-900 ring-yellow-500/50; }
+    .badge-JKP_TERLAMBAT { @apply badge bg-orange-50 text-orange-800 ring-orange-600/40; }
     .badge-JKP_TANPA, .badge-JKP_NA, .badge-JKP_KOSONG { @apply badge bg-slate-100 text-slate-700 ring-slate-500/40; }
     .titik-JKP_SELESAI, .titik-JKP_SIAP { @apply h-2 w-2 rounded-full bg-green-600; }
     .titik-JKP_SESUAI { @apply h-2 w-2 rounded-full bg-sky-600; }
-    .titik-JKP_MENDEKATI, .titik-JKP_BERISIKO { @apply h-2 w-2 rounded-full bg-amber-600; }
-    .titik-JKP_TERLAMBAT { @apply h-2 w-2 rounded-full bg-red-600; }
+    .titik-JKP_MENDEKATI, .titik-JKP_BERISIKO { @apply h-2 w-2 rounded-full bg-yellow-500; }
+    .titik-JKP_TERLAMBAT { @apply h-2 w-2 rounded-full bg-orange-600; }
     .titik-JKP_TANPA, .titik-JKP_NA, .titik-JKP_KOSONG { @apply h-2 w-2 rounded-full bg-slate-400; }
     .titik-ON_TRACK { @apply h-2 w-2 rounded-full bg-green-600; }
-    .titik-BERISIKO { @apply h-2 w-2 rounded-full bg-amber-600; }
-    .titik-TERLAMBAT { @apply h-2 w-2 rounded-full bg-red-600; }
+    .titik-BERISIKO { @apply h-2 w-2 rounded-full bg-yellow-500; }
+    .titik-TERLAMBAT { @apply h-2 w-2 rounded-full bg-orange-600; }
     .titik-TANPA_DATA { @apply h-2 w-2 rounded-full bg-slate-500; }
     /* Level Early Warning System (konsep §6.12): selalu badge berlabel. */
     .badge-HIJAU { @apply badge bg-green-50 text-green-800 ring-green-600/40; }
