@@ -106,6 +106,12 @@ class SifClient
 
         $json = $r->json() ?? [];
         if ($r->failed()) {
+            // 52x = galat Cloudflare di depan server SIF (mis. 530/1033: tunnel SIF tidak tersambung), bukan penolakan kunci API.
+            if ($r->status() >= 520 && $r->status() <= 530) {
+                throw new SifException(sprintf('Server SIF tidak dapat dijangkau (HTTP %d dari Cloudflare%s). Gangguan ada di sisi SIF Dit. PSI '
+                    .'(server atau Cloudflare Tunnel-nya mati), bukan pada kunci API dashboard. Hubungi pengelola SIF, lalu coba lagi.',
+                    $r->status(), preg_match('/error code:?\s*(\d{4})/i', $r->body(), $m) ? ', kode '.$m[1] : ''), $r->status());
+            }
             throw new SifException(sprintf('SIF menolak permintaan (HTTP %d): %s', $r->status(), $json['message'] ?? substr($r->body(), 0, 300)), $r->status());
         }
         if (($json['encrypted'] ?? false) && is_string($json['data'] ?? null)) {

@@ -12,6 +12,7 @@ use Database\Seeders\PeranSeeder;
 use Database\Seeders\ReferensiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\Support\BuatDataPsn;
 use Tests\Support\SifTiruan;
 use Tests\TestCase;
@@ -245,5 +246,13 @@ class SifErdTest extends TestCase
         $u->forceFill(['psn_id' => null])->save();
         app(CriticalPathSifService::class)->terapkanSemua();
         $this->assertSame(0, DB::table('kegiatan')->where('sumber_cp', 'SIF')->whereNull('deleted_at')->count());
+    }
+
+    public function test_galat_cloudflare_530_diberi_pesan_yang_jelas(): void
+    {
+        Http::fake(['sif.contoh.go.id/*' => Http::response('error code: 1033', 530)]);
+        $this->actingAs($this->buatPengguna('Tim Koordinasi/PMO'))->from('/perencanaan')->post('/perencanaan/sinkron-psi')->assertRedirect('/perencanaan');
+        $galat = collect(session('errors')?->all() ?? [])->implode(' ').' '.session('status');
+        $this->assertStringContainsString('Server SIF tidak dapat dijangkau (HTTP 530 dari Cloudflare, kode 1033)', $galat);
     }
 }
