@@ -65,7 +65,7 @@ class PerencanaanController extends Controller
             ->leftJoin('usulan_monitoring as um', fn ($j) => $j->on('um.usulan_id', '=', 'usulan_psn.id')->whereNull('um.deleted_at'))
             ->leftJoinSub($this->jalur->sqlRingkas(), 'jk', 'jk.usulan_id', '=', 'usulan_psn.id')
             ->select('usulan_psn.*', 'p.id as penilaian_id', 'p.status as penilaian_status', 'p.nilai_akhir', 'p.rekomendasi', 'p.gate_lulus',
-                'ps.psi_id', 'ps.status_psi', 'ps.perlu_tinjau_ulang', 'ps.diterima_at',
+                'ps.psi_id', 'ps.status_psi', 'ps.perlu_tinjau_ulang', 'ps.diterima_at', 'ps.profil_psn as psi_profil',
                 'um.kelompok as mon_kelompok', 'um.kloter as mon_kloter', 'um.status_pleno as mon_pleno', 'um.pic_penilai as mon_pic',
                 'um.nilai_mca_persen as mon_mca', 'um.kriteria_utama as mon_ku', 'um.status_mca as mon_status_mca', 'jk.n as jk_n', 'jk.sisa as jk_sisa')
             ->selectRaw(AlurUsulan::sql().' AS tahap')
@@ -74,7 +74,8 @@ class PerencanaanController extends Controller
             ->when($f['klaster'] ?? null, fn ($q, $v) => $q->where('usulan_psn.klaster_id', $v))
             ->when($f['tahun'] ?? null, fn ($q, $v) => $q->where('usulan_psn.tahun_rkp', $v))
             ->when($f['rekomendasi'] ?? null, fn ($q, $v) => $q->where('p.rekomendasi', $v))
-            ->when($f['q'] ?? null, fn ($q, $v) => $q->where('usulan_psn.nama', 'like', "%{$v}%"))
+            ->when($f['q'] ?? null, fn ($q, $v) => $q->where(fn ($w) => $w->where('usulan_psn.nama', 'like', "%{$v}%")
+                ->orWhereRaw("JSON_UNQUOTE(JSON_EXTRACT(ps.profil_psn, '$.pemrakarsa')) LIKE ?", ["%{$v}%"])))
             ->when($f['status'] ?? null, fn ($q, $v) => $v === 'BELUM_DINILAI' ? $q->whereNull('p.id') : $q->where('p.status', $v))
             ->when($f['sumber'] ?? null, fn ($q, $v) => $v === 'PSI' ? $q->whereNotNull('ps.id') : $q->whereNull('ps.id'))
             ->when($f['kelompok'] ?? null, fn ($q, $v) => $q->where('um.kelompok', $v))

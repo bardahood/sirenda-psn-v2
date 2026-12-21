@@ -100,6 +100,10 @@ class SifErdTest extends TestCase
         $pmo = $this->buatPengguna('Tim Koordinasi/PMO');
         $this->actingAs($pmo)->get("/perencanaan/{$u->id}?tab=umum")->assertOk()->assertSee('Profil PSN (SIF)')->assertSee('Kementerian Perhubungan')->assertSee('Lintas Barat');
         $this->get("/perencanaan/{$u->id}?tab=kesiapan")->assertOk()->assertSee('Tahap persiapan')->assertSee('Konsultan independen');
+        // Daftar usulan: kolom pemrakarsa & investasi (Rp miliar); pencarian juga mencocokkan pemrakarsa.
+        $this->get('/perencanaan')->assertOk()->assertSee('Pemrakarsa')->assertSee('Kementerian Perhubungan')->assertSee('1.250,50');
+        $this->get('/perencanaan?q=Perhubungan')->assertOk()->assertSee($u->nama);
+        $this->get('/perencanaan?q=Kementerian+Tidak+Ada')->assertOk()->assertDontSee($u->nama);
     }
 
     public function test_kirim_penilaian_dengan_catatan_isian_dan_tinjauan_lampiran(): void
