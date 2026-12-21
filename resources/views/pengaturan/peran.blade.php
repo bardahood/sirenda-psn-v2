@@ -5,6 +5,8 @@
     // Indeks tingkat terpilih per modul (-1 = tanpa akses) dan indeks tingkat yang tersedia, untuk Alpine.
     $awal = collect($tingkat)->map(fn ($t) => $t === null ? -1 : array_search($t, $T))->all();
     $tersedia = collect($modul)->map(fn ($m) => array_map(fn ($a) => array_search($a, $T), array_keys($m['aksi'])))->all();
+    // Prasyarat menu tersendiri: [modul, indeks tingkat minimum] (null = tanpa prasyarat).
+    $syaratMenu = collect($menuAtur)->map(fn ($m) => $m['syarat'] ? [explode('.', $m['syarat'])[0], array_search(explode('.', $m['syarat'])[1], $T)] : null)->all();
 @endphp
 <x-app-layout judul="Pengaturan">
     <div class="mx-auto max-w-[1376px]">
@@ -43,10 +45,13 @@
             @if ($pilih)
                 <form method="POST" action="{{ route('pengaturan.peran.update', $pilih->id) }}" class="kartu col-span-12 lg:col-span-8" aria-labelledby="h-hak"
                       x-data="{ t: @js($awal), ada: @js($tersedia), T: @js($T), tab: @js(old('tab', $tabDipilih)), semuaTab: @js(array_keys($tabDashboard)),
+                                menu: @js(old('menu', $menuDipilih)), semuaMenu: @js(array_keys($menuAtur)), syarat: @js($syaratMenu),
+                                syaratOk(k) { const s = this.syarat[k]; return ! s || this.t[s[0]] >= s[1]; },
                                 ubah(m, i, cek) { if (cek) { if (m === 'ringkasan' && this.t[m] < 0 && ! this.tab.length) this.tab = [...this.semuaTab]; this.t[m] = i; return; } const bawah = this.ada[m].filter((k) => k < i); this.t[m] = bawah.length ? Math.max(...bawah) : -1; },
-                                semua(penuh) { for (const m in this.t) this.t[m] = penuh ? Math.max(...this.ada[m]) : -1; this.tab = penuh ? [...this.semuaTab] : []; } }">
+                                semua(penuh) { for (const m in this.t) this.t[m] = penuh ? Math.max(...this.ada[m]) : -1; this.tab = penuh ? [...this.semuaTab] : []; this.menu = penuh ? [...this.semuaMenu] : []; } }">
                     @csrf @method('PUT')
                     <input type="hidden" name="tab_diatur" value="1">
+                    <input type="hidden" name="menu_diatur" value="1">
                     <div class="mb-3 flex flex-wrap items-center gap-2">
                         <h2 id="h-hak" class="judul-panel mr-auto">Hak Akses: {{ $pilih->name }} <span class="label font-normal">({{ $pilih->users_count }} pengguna)</span></h2>
                         @unless ($tetap)
@@ -109,7 +114,28 @@
                             </tbody>
                         </table>
                     </div>
-                    <p class="label mt-3">Menu Kamus Indikator selalu terbuka untuk semua pengguna. Pembatasan data per sektor atau proyek untuk Operator K/L dan Direktorat Sektor tetap berlaku sesuai unit kerja pengguna.</p>
+                    {{-- Menu yang dicentang tersendiri (izin menu.{kode}); modul prasyarat tetap wajib. --}}
+                    <fieldset class="mt-4 rounded-kartu border border-slate-200 p-3" aria-describedby="ket-menu-atur">
+                        <legend class="px-1 font-semibold">Akses menu Pengisian, Lapangan, Peta &amp; Kamus</legend>
+                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            @foreach ($menuAtur as $kodeMenu => $mi)
+                                <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-100 bg-slate-50 p-2" :class="syaratOk('{{ $kodeMenu }}') ? '' : 'opacity-60'">
+                                    <input type="checkbox" name="menu[]" value="{{ $kodeMenu }}" x-model="menu" class="mt-0.5 h-5 w-5 rounded border-slate-300 text-aksen disabled:opacity-60"
+                                           @checked(in_array($kodeMenu, old('menu', $menuDipilih), true)) @disabled($tetap) aria-label="Menu {{ $mi['label'] }}">
+                                    <span>
+                                        <span class="font-semibold">{{ $mi['label'] }}</span>
+                                        @if ($mi['syarat'])
+                                            <span class="block text-[11px] leading-tight text-slate-500">Memerlukan {{ $mi['syarat_label'] }}<span x-show="! syaratOk('{{ $kodeMenu }}')" class="text-amber-700"> (belum dicentang: menu tidak tampil)</span></span>
+                                        @else
+                                            <span class="block text-[11px] leading-tight text-slate-500">Tanpa prasyarat modul</span>
+                                        @endif
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
+                        <p id="ket-menu-atur" class="mt-2 text-[11px] text-slate-500">Menu yang tidak dicentang disembunyikan dari topbar dan ditolak bila dibuka lewat alamat langsung. Peran yang belum pernah disimpan dengan pengaturan ini tetap membuka keempat menu.</p>
+                    </fieldset>
+                    <p class="label mt-3">Pembatasan data per sektor atau proyek untuk Operator K/L dan Direktorat Sektor tetap berlaku sesuai unit kerja pengguna.</p>
                     @unless ($tetap)
                         <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
                             @unless (in_array($pilih->name, $bawaan, true))

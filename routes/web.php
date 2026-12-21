@@ -100,7 +100,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
         });
     });
     // Monitoring lapangan (§6.16): kunjungan, verifikasi, temuan → isu.
-    Route::middleware('can:risiko.lihat')->prefix('monitoring-lapangan')->name('lapangan.')->controller(KunjunganLapanganController::class)->group(function () {
+    Route::middleware(['can:risiko.lihat', 'can:menu-lapangan'])->prefix('monitoring-lapangan')->name('lapangan.')->controller(KunjunganLapanganController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/{kunjungan}', 'show')->whereNumber('kunjungan')->name('show');
         Route::middleware('can:risiko.input')->group(function () {
@@ -112,7 +112,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
             Route::post('/{kunjungan}/jadikan-isu', 'jadikanIsu')->whereNumber('kunjungan')->name('jadikan-isu');
         });
     });
-    Route::get('/peta', [PetaController::class, 'index'])->middleware('can:ringkasan.lihat')->name('peta');
+    Route::get('/peta', [PetaController::class, 'index'])->middleware(['can:ringkasan.lihat', 'can:menu-peta'])->name('peta');
     Route::get('/laporan', [LaporanController::class, 'index'])->middleware('can:laporan.lihat')->name('laporan.index');
     Route::get('/laporan/arsip', [LaporanController::class, 'arsip'])->middleware('can:laporan.lihat')->name('laporan.arsip');
     Route::get('/laporan/presiden.pdf', [LaporanController::class, 'presidenPdf'])->middleware(['can:laporan.lihat', 'proses.berat'])->name('laporan.presiden-pdf');
@@ -125,7 +125,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::get('/laporan/pengisian.xlsx', [LaporanController::class, 'pengisianXlsx'])->middleware(['can:laporan.lihat', 'proses.berat'])->name('laporan.pengisian-xlsx');
     Route::get('/laporan/ringkasan.pdf', [LaporanController::class, 'ringkasanPdf'])->middleware(['can:ringkasan.lihat', 'proses.berat'])->name('laporan.ringkasan-pdf');
 
-    Route::view('/kamus-indikator', 'kamus.index')->name('kamus');
+    Route::view('/kamus-indikator', 'kamus.index')->middleware('can:menu-kamus')->name('kamus');
     Route::get('/panduan', [PanduanController::class, 'index'])->name('panduan.index');
     Route::get('/panduan/{dokumen}', [PanduanController::class, 'show'])->where('dokumen', '[a-z0-9-]+')->name('panduan.show');
 
@@ -145,7 +145,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     });
 
     // Pengisian & verifikasi pemutakhiran per cut-off; otorisasi rinci di PsnPolicy (update/verifikasi).
-    Route::middleware('can:detail.input')->prefix('pengisian')->name('pengisian.')->controller(PengisianController::class)->group(function () {
+    Route::middleware(['can:detail.input', 'can:menu-pengisian'])->prefix('pengisian')->name('pengisian.')->controller(PengisianController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/{periode}/{psn}', 'show')->where('periode', '\d{4}-\d{2}')->whereNumber('psn')->name('show');
         Route::post('/{periode}/{psn}', 'simpan')->where('periode', '\d{4}-\d{2}')->whereNumber('psn')->name('simpan');
@@ -233,7 +233,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
             Route::get('/register', 'register')->name('register');
             Route::get('/isu', 'isu')->name('isu');
         });
-        Route::get('/peta', [PetaController::class, 'data'])->middleware('can:ringkasan.lihat')->name('peta');
+        Route::get('/peta', [PetaController::class, 'data'])->middleware(['can:ringkasan.lihat', 'can:menu-peta'])->name('peta');
         Route::get('/usulan/{usulan}/skor', [UsulanController::class, 'skor'])->whereNumber('usulan')->name('usulan.skor');
         Route::get('/kualitas-data', [KualitasDataController::class, 'index'])->middleware('can:kualitas.lihat')->name('kualitas-data');
 

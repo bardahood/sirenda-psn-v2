@@ -34,7 +34,7 @@
             <div><dt class="label">Menghambat jalur kritis</dt><dd class="angka font-semibold">{{ $ri['jalur_kritis'] }}</dd></div>
             <div><dt class="label">Selesai</dt><dd class="angka font-semibold">{{ $ri['selesai'] }}</dd></div>
         </dl>
-        @can('detail.input')<a href="{{ route('pengisian.index').'?q='.urlencode($psn->kode_psn ?? $psn->nama) }}" class="tombol-garis mt-4 py-1.5">Perbarui pemantauan risiko &amp; isu di Pengisian</a>@endcan
+        @can('menu-pengisian')<a href="{{ route('pengisian.index').'?q='.urlencode($psn->kode_psn ?? $psn->nama) }}" class="tombol-garis mt-4 py-1.5">Perbarui pemantauan risiko &amp; isu di Pengisian</a>@endcan
     </section>
 
     <section class="kartu col-span-12" aria-labelledby="h-register">

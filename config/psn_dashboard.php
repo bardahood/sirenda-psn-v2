@@ -135,6 +135,14 @@ return [
             'manfaat' => ['label' => 'Manfaat & Dampak', 'rute' => 'dashboard.manfaat', 'api' => ['manfaat']],
         ],
         'tab_dashboard_awal' => 'ikhtisar', // tujuan menu Dashboard di topbar bila diizinkan
+        // Menu yang dapat dicentang tersendiri per peran (izin menu.{kode}, penanda menu.diatur).
+        // 'syarat' = izin modul yang tetap wajib dimiliki; peran yang belum pernah diatur membuka semua menu ini.
+        'menu_atur' => [
+            'pengisian' => ['label' => 'Pengisian & Verifikasi', 'syarat' => 'detail.input', 'syarat_label' => 'Detail Proyek & Pengisian tingkat Input'],
+            'lapangan' => ['label' => 'Monitoring Lapangan', 'syarat' => 'risiko.lihat', 'syarat_label' => 'Risiko, Isu & Regulasi tingkat Lihat'],
+            'peta' => ['label' => 'Peta Sebaran', 'syarat' => 'ringkasan.lihat', 'syarat_label' => 'Dashboard & Peta tingkat Lihat'],
+            'kamus' => ['label' => 'Kamus Indikator', 'syarat' => null, 'syarat_label' => null],
+        ],
         'peran_menu_ringkas' => [
             'Menteri' => ['menu' => ['/dashboard', '/laporan'], 'halaman_awal' => '/dashboard/pimpinan'],
         ],

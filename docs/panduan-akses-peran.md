@@ -112,6 +112,29 @@ Aturan centang:
 - Super Admin selalu dapat membuka semua tab.
 - Izin disimpan sebagai `dashboard.{kode}`. Daftar tab ada di `config/psn_dashboard.php` → `rbac.tab_dashboard`.
 
+### 5.1b Akses menu Pengisian, Lapangan, Peta & Kamus per peran
+Di bawah tabel modul pada **Pengaturan > Peran & Hak Akses** terdapat kotak **Akses menu Pengisian, Lapangan, Peta & Kamus**. Empat menu dapat dicentang per peran:
+
+| Menu | Prasyarat modul yang tetap wajib |
+|---|---|
+| Pengisian & Verifikasi | Detail Proyek & Pengisian tingkat Input |
+| Monitoring Lapangan | Risiko, Isu & Regulasi tingkat Lihat (ubah/catat kunjungan tetap perlu tingkat Input) |
+| Peta Sebaran | Dashboard & Peta tingkat Lihat |
+| Kamus Indikator | Tanpa prasyarat |
+
+Cara kerjanya:
+- Menu yang tidak dicentang disembunyikan dari topbar dan ditolak (403) bila dibuka lewat alamat langsung, termasuk API peta (`/api/v1/peta`).
+- Tautan ke Monitoring Lapangan dan Pengisian di halaman Detail Proyek dan Isu ikut disembunyikan.
+- Ikon ⓘ definisi indikator pada panel tetap tampil walau menu Kamus Indikator tidak dicentang.
+- Menu yang dicentang tetapi modul prasyaratnya belum dicentang ditandai "belum dicentang: menu tidak tampil".
+
+Aturan penyimpanan:
+- Izin disimpan sebagai `menu.{kode}` (`pengisian`, `lapangan`, `peta`, `kamus`) beserta penanda `menu.diatur`.
+- Peran yang belum pernah disimpan dengan pengaturan ini (tanpa `menu.diatur`) tetap membuka keempat menu, sesuai perilaku sebelumnya.
+- Pengguna dengan beberapa peran boleh membuka menu bila salah satu perannya mengizinkan.
+- Super Admin selalu dapat membuka semua menu.
+- Daftar menu dan prasyaratnya ada di `config/psn_dashboard.php` → `rbac.menu_atur`.
+
 ### 5.2a Menteri (pimpinan tertinggi)
 Tindak lanjut rapat serah terima 18 Des 2026: tampilan ringkas untuk pimpinan tertinggi.
 1. Setelah login langsung ke **Dashboard > Ringkasan Pimpinan** (`/dashboard/pimpinan`). Topbar hanya memuat **Dashboard** dan **Laporan**.

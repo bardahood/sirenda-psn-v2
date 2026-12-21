@@ -150,7 +150,7 @@
             </div>
             @if ($kunjungan->isNotEmpty())
                 <p class="label mb-2">Berasal dari kunjungan lapangan:
-                    @foreach ($kunjungan as $kj)<a href="{{ route('lapangan.show', $kj) }}" class="text-aksen-700 hover:underline">{{ $kj->tanggal_kunjungan->translatedFormat('j M Y') }} · {{ \Illuminate\Support\Str::limit($kj->lokasi, 50) }}</a>@if (! $loop->last), @endif @endforeach
+                    @foreach ($kunjungan as $kj)@can('menu-lapangan')<a href="{{ route('lapangan.show', $kj) }}" class="text-aksen-700 hover:underline">@endcan{{ $kj->tanggal_kunjungan->translatedFormat('j M Y') }} · {{ \Illuminate\Support\Str::limit($kj->lokasi, 50) }}@can('menu-lapangan')</a>@endcan @if (! $loop->last), @endif @endforeach
                 </p>
             @endif
             @if ($bolehDokumen)

@@ -25,8 +25,10 @@
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h3 id="h-lap" class="judul-panel">Kunjungan Lapangan <span class="label font-normal">({{ count($data['kunjungan']) }})</span></h3>
             <span class="flex gap-2">
+                @can('menu-lapangan')
                 <a href="{{ route('lapangan.index', ['psn' => $psn->id]) }}" class="tombol-garis py-1.5">Monitoring Lapangan</a>
                 @if ($data['bolehKunjungan'])<a href="{{ route('lapangan.create', ['psn' => $psn->id]) }}" class="tombol-primer py-1.5">+ Catat kunjungan</a>@endif
+                @endcan
             </span>
         </div>
         <ul class="divide-y divide-slate-100">
@@ -34,7 +36,11 @@
                 @php($h = $cfgMl['hasil_verifikasi'][$k->hasil_verifikasi] ?? ['label' => $k->hasil_verifikasi, 'nada' => 'TANPA_DATA'])
                 <li class="py-2">
                     <div class="flex flex-wrap items-center gap-2">
-                        <a href="{{ route('lapangan.show', $k) }}" class="font-medium text-aksen-700 hover:underline">{{ $k->tanggal_kunjungan->translatedFormat('j M Y') }} · {{ \Illuminate\Support\Str::limit($k->lokasi, 60) }}</a>
+                        @can('menu-lapangan')
+                            <a href="{{ route('lapangan.show', $k) }}" class="font-medium text-aksen-700 hover:underline">{{ $k->tanggal_kunjungan->translatedFormat('j M Y') }} · {{ \Illuminate\Support\Str::limit($k->lokasi, 60) }}</a>
+                        @else
+                            <span class="font-medium">{{ $k->tanggal_kunjungan->translatedFormat('j M Y') }} · {{ \Illuminate\Support\Str::limit($k->lokasi, 60) }}</span>
+                        @endcan
                         <span class="badge-{{ $h['nada'] }}"><span class="titik-{{ $h['nada'] }}"></span>{{ $h['label'] }}</span>
                         @if ($k->isu_id)<a href="{{ route('isu.show', $k->isu_id) }}" class="badge-{{ $kelasIsu[$k->isu?->status] ?? 'TANPA_DATA' }}"><span class="titik-{{ $kelasIsu[$k->isu?->status] ?? 'TANPA_DATA' }}"></span>Isu #{{ $k->isu_id }}</a>@endif
                     </div>
