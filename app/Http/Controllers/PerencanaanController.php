@@ -9,9 +9,11 @@ use App\Models\Penilaian;
 use App\Models\PenilaianSkor;
 use App\Models\PeriodeCutoff;
 use App\Models\Pleno;
+use App\Models\Psn;
 use App\Models\UsulanMonitoring;
 use App\Models\UsulanPsn;
 use App\Services\AlurUsulan;
+use App\Services\CriticalPathSifService;
 use App\Services\JalurKritisPerencanaanService;
 use App\Services\LembarMonitoringService;
 use App\Services\PsiHasilService;
@@ -243,6 +245,15 @@ class PerencanaanController extends Controller
         if ($tab === 'rekomendasi') {
             $data['pushAktif'] = app(PsiHasilService::class)->pushAktif();
             $data['wajibPleno'] = config('psn_dashboard.psi.wajib_pleno_sebelum_rekomendasi');
+            $data['psnTerkait'] = $usulan->psn_id ? Psn::withoutGlobalScopes()->find($usulan->psn_id, ['id', 'kode_psn', 'nama']) : null;
+            $data['cpSif'] = $usulan->psn_id ? DB::table('kegiatan')->where('psn_id', $usulan->psn_id)->where('sumber_cp', 'SIF')
+                ->where('legacy_ref', 'like', "sif:{$usulan->id}:%")->whereNull('deleted_at')->count() : 0;
+            $data['jkKritis'] = $usulan->jalurKritis->where('is_jalur_kritis', true)->count();
+            if (Gate::allows('kelola', UsulanPsn::class)) {
+                // PSN yang sudah ditautkan ke usulan lain tidak ditawarkan (satu PSN = satu usulan asal).
+                $dipakai = UsulanPsn::withoutGlobalScopes()->whereNotNull('psn_id')->where('id', '!=', $usulan->id)->pluck('psn_id');
+                $data['opsiPsn'] = Psn::query()->whereNotIn('id', $dipakai)->orderBy('nama')->get(['id', 'kode_psn', 'nama']);
+            }
         }
         if ($tab === 'riwayat') {
             $data['logIntegrasi'] = IntegrasiPsiLog::where('usulan_id', $usulan->id)->latest('id')->limit(50)->get();
@@ -270,6 +281,32 @@ class PerencanaanController extends Controller
         $usulan->update($data);
 
         return back()->with('status', 'Direktorat pengampu dan pemetaan usulan diperbarui.');
+    }
+
+    /**
+     * Tautkan usulan ke PSN hasil penetapan (usulan_psn.psn_id). Jalur kritis SIF usulan (kegiatan bertanda kritis)
+     * langsung menjadi butir critical path PSN tersebut (sumber_cp = SIF); melepas atau mengganti tautan
+     * menghapus lunak butir pada PSN lama. Perubahan tercatat di audit_log (Auditable).
+     */
+    public function tautkanPsn(Request $r, UsulanPsn $usulan, CriticalPathSifService $cp)
+    {
+        Gate::authorize('kelola', UsulanPsn::class);
+        $data = $r->validate([
+            'psn_id' => ['nullable', 'integer', Rule::exists('psn', 'id')->whereNull('deleted_at'),
+                Rule::unique('usulan_psn', 'psn_id')->ignore($usulan->id)->whereNull('deleted_at')],
+        ], ['psn_id.unique' => 'PSN ini sudah ditautkan ke usulan lain.'], ['psn_id' => 'PSN']);
+        $baru = $data['psn_id'] ?? null;
+        if ((int) $usulan->psn_id === (int) $baru) {
+            return back()->with('status', 'Tidak ada perubahan tautan PSN.');
+        }
+
+        $usulan->update(['psn_id' => $baru]);
+        $h = $cp->terapkan($usulan->fresh());
+        $pesan = $baru
+            ? sprintf('Usulan ditautkan ke PSN. Critical path dari jalur kritis SIF: %d butir dibuat, %d diperbarui, %d dihapus.', $h['dibuat'], $h['diperbarui'], $h['dihapus'])
+            : sprintf('Tautan PSN dilepas. %d butir critical path asal SIF dihapus dari PSN.', $h['dihapus']);
+
+        return redirect()->route('perencanaan.show', [$usulan, 'tab' => 'rekomendasi'])->with('status', $pesan);
     }
 
     /**

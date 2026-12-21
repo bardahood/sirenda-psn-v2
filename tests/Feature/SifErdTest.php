@@ -255,4 +255,38 @@ class SifErdTest extends TestCase
         $galat = collect(session('errors')?->all() ?? [])->implode(' ').' '.session('status');
         $this->assertStringContainsString('Server SIF tidak dapat dijangkau (HTTP 530 dari Cloudflare, kode 1033)', $galat);
     }
+
+    public function test_tautkan_usulan_ke_psn_lewat_tab_rekomendasi(): void
+    {
+        $this->fakeSif($this->rute());
+        app(SifSinkronService::class)->sinkron();
+        $u = $this->usulan();
+        $psn = $this->buatPsn(['nama' => 'Jalur Ganda Lintas Barat'], ['07']);
+        $psn2 = $this->buatPsn(['nama' => 'PSN Pengganti'], ['07']);
+        $sif = fn () => DB::table('kegiatan')->where('sumber_cp', 'SIF')->whereNull('deleted_at');
+
+        // Hanya peran kelola (PMO) yang dapat menautkan.
+        $this->actingAs($this->buatPengguna('Pimpinan'))->put(route('perencanaan.tautan-psn', $u), ['psn_id' => $psn->id])->assertForbidden();
+        $pmo = $this->buatPengguna('Tim Koordinasi/PMO');
+        $this->actingAs($pmo)->get(route('perencanaan.show', [$u, 'tab' => 'rekomendasi']))->assertOk()
+            ->assertSee('Tautan ke PSN')->assertSee('Belum ditautkan')->assertSee('Jalur Ganda Lintas Barat');
+
+        $this->put(route('perencanaan.tautan-psn', $u), ['psn_id' => $psn->id])->assertRedirect()->assertSessionHas('status');
+        $this->assertSame($psn->id, (int) $u->fresh()->psn_id);
+        $this->assertSame(2, $sif()->where('psn_id', $psn->id)->count());
+        $this->assertDatabaseHas('audit_log', ['tabel' => 'usulan_psn', 'record_id' => $u->id, 'aksi' => 'UPDATE']);
+        $this->get(route('perencanaan.show', [$u, 'tab' => 'rekomendasi']))->assertSee('Tertaut')->assertSee('2 butir critical path asal SIF');
+        $this->get('/perencanaan')->assertSee('title="Usulan sudah ditautkan ke PSN', false);
+
+        // Satu PSN hanya untuk satu usulan.
+        $lain = UsulanPsn::create(['nama' => 'Usulan lain', 'tahun_rkp' => 2027]);
+        $this->put(route('perencanaan.tautan-psn', $lain), ['psn_id' => $psn->id])->assertSessionHasErrors('psn_id');
+
+        // Ganti PSN: butir pindah; lepas tautan: butir dihapus lunak.
+        $this->put(route('perencanaan.tautan-psn', $u), ['psn_id' => $psn2->id])->assertSessionHas('status');
+        $this->assertSame([0, 2], [$sif()->where('psn_id', $psn->id)->count(), $sif()->where('psn_id', $psn2->id)->count()]);
+        $this->put(route('perencanaan.tautan-psn', $u), ['psn_id' => ''])->assertSessionHas('status');
+        $this->assertNull($u->fresh()->psn_id);
+        $this->assertSame(0, $sif()->count());
+    }
 }

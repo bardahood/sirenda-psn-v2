@@ -195,6 +195,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::put('/perencanaan/{usulan}/tinjauan-lampiran', [TinjauanSifController::class, 'lampiran'])->whereNumber('usulan')->name('perencanaan.tinjauan-lampiran');
     Route::post('/perencanaan/sinkron-psi', [IntegrasiSifController::class, 'sinkron'])->name('perencanaan.sinkron-psi');
     Route::get('/perencanaan/{usulan}/dokumen/{dokumen}', [IntegrasiSifController::class, 'unduh'])->whereNumber(['usulan', 'dokumen'])->name('perencanaan.dokumen');
+    Route::put('/perencanaan/{usulan}/psn', [PerencanaanController::class, 'tautkanPsn'])->whereNumber('usulan')->name('perencanaan.tautan-psn');
     Route::put('/perencanaan/{usulan}/pemetaan', [PerencanaanController::class, 'ubahPemetaan'])->whereNumber('usulan')->name('perencanaan.pemetaan');
     // Jalur kritis tahap perencanaan (notulensi serah terima butir 10).
     Route::post('/perencanaan/{usulan}/jalur-kritis/templat', [JalurKritisPerencanaanController::class, 'templat'])->whereNumber('usulan')->name('perencanaan.jalur.templat');

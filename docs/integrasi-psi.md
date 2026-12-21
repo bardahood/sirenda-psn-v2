@@ -108,6 +108,8 @@ Contoh detail lengkap ada di `docs/contoh/sif-usulan-detail.json` (kolom ERD 18 
 
 ### 3.2 Jalur kritis usulan → critical path PSN
 
+Penautan dilakukan PMO di **Perencanaan → detail usulan → tab Rekomendasi & Kirim → Tautan ke PSN** (`PUT /perencanaan/{usulan}/psn`, izin `perencanaan.kelola`, tercatat di `audit_log`). Satu PSN hanya dapat ditautkan ke satu usulan. Mengganti PSN memindahkan butir critical path; melepas tautan menghapus lunak butir asal SIF. Daftar usulan menampilkan badge **PSN** untuk usulan yang sudah tertaut.
+
 Usulan yang sudah ditetapkan menjadi PSN (`usulan_psn.psn_id` terisi) meneruskan setiap kegiatan jalur kritis bertanda `kritis` ke `kegiatan` PSN tersebut (`App\Services\CriticalPathSifService`):
 
 - `is_critical_path = 1`, `sumber_cp = 'SIF'`, `legacy_ref = sif:{usulan_id}:{id kegiatan SIF}`; tampil di Dashboard → Critical Path dan Detail PSN → KP/RO dengan label **Sumber: SIF**.
@@ -226,6 +228,12 @@ Tes otomatis memakai server SIF tiruan yang benar-benar mendekripsi dan mengenkr
 | Q-30 | Kunci untuk membungkus kunci sesi: dokumen Portal menyebut kunci publik **server**, dokumen Integrasi menyebut kunci publik **client** | Memakai kunci publik client (`konsultan-psn-public.pem`) sesuai dokumen Integrasi v1.3; cukup ganti berkas `SIF_KUNCI_PUBLIK` bila ternyata kunci server |
 | Q-31 | `X-API-Key` dan alamat host SIF (uji coba & produksi) | Terjawab: ERD 18 Des 2026 memakai host dan API key yang sama dengan sebelumnya; `.env` tidak perlu diubah |
 | Q-32 | Kunci privat client ikut dikirim melalui kanal biasa, padahal dokumen Portal §7 melarangnya | Kunci privat tidak dipakai SIRENDA; sebaiknya Dit. PSI membuat pasangan kunci baru untuk produksi |
+| Q-34 | Setelah pengusul memperbaiki dokumen (status `revision_needed`), apakah usulan kembali `submitted`/`under_review` sehingga terlihat lagi di API PMO? | Ya; sinkron berikutnya menaikkan versi, mengganti daftar lampiran, dan menandai "Versi baru dari PSI" bila penilaian sudah FINAL |
+| Q-35 | Lampiran yang diganti pengusul: id lampiran baru atau id lama dengan berkas baru? Adakah penanda waktu/revisi per lampiran? | Lampiran dibandingkan per versi; tinjauan hanya dikirim untuk id yang masih ada |
+| Q-36 | Apakah SIF menerima `POST /penilaian`, `/pleno`, `/rekomendasi` ulang untuk usulan yang sudah pernah dipleno setelah revisi dokumen? | Kiriman ulang memperbarui data yang sama (idempoten per id) |
+| Q-37 | Apakah ada pemberitahuan (webhook) atau filter `updated_since` agar perubahan dokumen terdeteksi tanpa menarik seluruh daftar? | Tarik berkala (tombol/sinkron otomatis) dengan pembanding sidik isi |
+| Q-38 | Setelah usulan `approved` (tidak lagi tampil di API PMO), dapatkah SIF menyediakan kode/dasar penetapan PSN agar tautan usulan → PSN otomatis? | PMO menautkan manual di tab Rekomendasi & Kirim → Tautan ke PSN |
+| Q-39 | Ketersediaan server SIF: 21 Des 2026 penarikan gagal `HTTP 530, error code: 1033` (Cloudflare Tunnel SIF tidak tersambung); alamat uji coba & produksi yang berlaku | Dashboard menampilkan pesan "Server SIF tidak dapat dijangkau" (galat 52x dari Cloudflare) |
 
 ## Lampiran A. API masuk SIRENDA (opsional, tidak dipakai SIF)
 

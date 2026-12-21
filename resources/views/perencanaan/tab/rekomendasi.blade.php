@@ -103,4 +103,42 @@
             </div>
         </section>
     @endif
+
+    {{-- Penetapan sebagai PSN: tautan usulan -> PSN (usulan_psn.psn_id); jalur kritis SIF menjadi critical path PSN. --}}
+    <section class="kartu col-span-12" aria-labelledby="h-tautan-psn">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="max-w-3xl">
+                <h3 id="h-tautan-psn" class="judul-panel">Tautan ke PSN</h3>
+                <p class="label font-normal text-slate-500">Setelah usulan ditetapkan menjadi PSN dan datanya ada di menu Profile, tautkan usulan ini ke PSN tersebut.
+                    Kegiatan jalur kritis dari SIF yang bertanda kritis otomatis menjadi butir <b>Critical Path</b> PSN (sumber SIF) dan tampil di Dashboard &rarr; Critical Path serta Detail PSN &rarr; KP/RO.
+                    Usulan yang ditautkan juga dikenali sebagai PSN lanjutan pada Pemutakhiran RKP.</p>
+            </div>
+            <div class="text-right text-isi">
+                @if ($psnTerkait)
+                    <span class="badge bg-emerald-100 text-emerald-900 ring-emerald-700/40">Tertaut</span>
+                    <p class="mt-1"><a href="{{ url('/proyek/'.$psnTerkait->id) }}" class="font-medium text-aksen-700 hover:underline">{{ $psnTerkait->kode_psn ? $psnTerkait->kode_psn.' · ' : '' }}{{ $psnTerkait->nama }}</a></p>
+                    <p class="label">{{ $cpSif }} butir critical path asal SIF · {{ $jkKritis }} kegiatan jalur kritis bertanda kritis</p>
+                @else
+                    <span class="badge bg-slate-100 text-slate-700 ring-slate-400/40">Belum ditautkan</span>
+                    <p class="label mt-1">{{ $jkKritis }} kegiatan jalur kritis bertanda kritis siap dipindahkan</p>
+                @endif
+            </div>
+        </div>
+        @if (isset($opsiPsn))
+            <form method="POST" action="{{ route('perencanaan.tautan-psn', $usulan) }}" class="mt-3 flex flex-wrap items-end gap-3">
+                @csrf @method('PUT')
+                <label class="block min-w-[20rem] flex-1"><span class="label">PSN hasil penetapan</span>
+                    <select name="psn_id" class="mt-1 w-full rounded-lg border-slate-300">
+                        <option value="">— Belum ditautkan —</option>
+                        @foreach ($opsiPsn as $p)
+                            <option value="{{ $p->id }}" @selected((int) old('psn_id', $usulan->psn_id) === $p->id)>{{ $p->nama }}{{ $p->kode_psn ? ' ('.$p->kode_psn.')' : '' }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <button class="tombol-primer" x-data @click="confirm('Simpan tautan PSN? Butir critical path asal SIF akan disesuaikan.') || $event.preventDefault()">Simpan tautan</button>
+                @if (! $rekResmi)<span class="text-[12px] text-amber-800">Rekomendasi FINAL belum ditetapkan; tautkan hanya bila usulan sudah resmi menjadi PSN.</span>@endif
+                @error('psn_id')<p class="w-full text-[12px] text-red-700" role="alert">{{ $message }}</p>@enderror
+            </form>
+        @endif
+    </section>
 </div>

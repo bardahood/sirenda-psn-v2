@@ -156,6 +156,7 @@
                             <tr class="align-top hover:bg-slate-50">
                                 <td class="max-w-[24rem] py-2 pr-3">
                                     <a href="{{ route('perencanaan.show', $u) }}" class="font-medium text-aksen-700 hover:underline">{{ $u->nama }}</a>
+                                    @if ($u->psn_id)<a href="{{ url('/proyek/'.$u->psn_id) }}" class="badge ml-1 bg-emerald-50 text-emerald-900 ring-emerald-700/40 hover:opacity-80" title="Usulan sudah ditautkan ke PSN; buka profile PSN">PSN</a>@endif
                                     @if ($u->perlu_tinjau_ulang)<span class="badge ml-1 bg-amber-50 text-amber-900 ring-amber-600/40" title="PSI mengirim versi baru setelah penilaian FINAL">Versi baru dari PSI</span>@endif
                                 </td>
                                 <td class="whitespace-nowrap py-2 pr-3">
