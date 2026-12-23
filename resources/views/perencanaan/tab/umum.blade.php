@@ -70,7 +70,11 @@
             <dl class="grid gap-x-6 gap-y-3 md:grid-cols-2">
                 <div><dt class="label">Status di SIF</dt><dd class="mt-0.5 text-isi">{{ config('psn_dashboard.psi.sif.status_label')[$psi->status_sif] ?? ($psi->status_sif ?: '–') }}{{ $psi->sudah_dinilai_sif === null ? '' : ($psi->sudah_dinilai_sif ? ' · sudah dinilai' : ' · belum dinilai') }}</dd></div>
                 <div><dt class="label">Nilai investasi</dt><dd class="angka mt-0.5 text-isi">{{ isset($pp['nilai_investasi_miliar']) ? 'Rp '.number_format($pp['nilai_investasi_miliar'], 2, ',', '.').' miliar' : '–' }}</dd></div>
-                <div><dt class="label">Pemrakarsa</dt><dd class="mt-0.5 text-isi">{{ $pp['pemrakarsa'] ?? '–' }}</dd></div>
+                @php($instansi = $psi->instansi_pengusul ?? $usulan->pengusulInstansi?->nama ?? $usulan->pengusul_teks)
+                <div><dt class="label">Pemrakarsa</dt><dd class="mt-0.5 text-isi">
+                    @if (\App\Models\UsulanPsi::instansiSama($pp['pemrakarsa'] ?? null, $instansi))
+                        <span class="text-slate-500">Sama dengan instansi pengusul</span>
+                    @else{{ $pp['pemrakarsa'] ?? '–' }}@endif</dd></div>
                 <div><dt class="label">Penanggung jawab</dt><dd class="mt-0.5 text-isi">{{ $pp['penanggung_jawab'] ?? '–' }}</dd></div>
                 <div><dt class="label">Sumber pembiayaan</dt><dd class="mt-0.5 text-isi">{{ $pp['sumber_pembiayaan_label'] ?? (isset($pp['sumber_pembiayaan']) ? 'Kode '.$pp['sumber_pembiayaan'] : '–') }}</dd></div>
                 <div><dt class="label">Provinsi</dt><dd class="mt-0.5 text-isi">{{ implode(', ', $pp['provinsi'] ?? []) ?: '–' }}</dd></div>

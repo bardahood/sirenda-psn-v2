@@ -102,8 +102,14 @@ class SifErdTest extends TestCase
         $this->actingAs($pmo)->get("/perencanaan/{$u->id}?tab=umum")->assertOk()->assertSee('Profil PSN (SIF)')->assertSee('Kementerian Perhubungan')->assertSee('Lintas Barat');
         $this->get("/perencanaan/{$u->id}?tab=kesiapan")->assertOk()->assertSee('Tahap persiapan')->assertSee('Konsultan independen');
         // Daftar usulan: kolom pemrakarsa & investasi (Rp miliar); pencarian juga mencocokkan pemrakarsa.
-        $this->get('/perencanaan')->assertOk()->assertSee('Pemrakarsa')->assertSee('Kementerian Perhubungan')->assertSee('1.250,50');
-        $this->get('/perencanaan?q=Perhubungan')->assertOk()->assertSee($u->nama);
+        // Pemrakarsa = instansi pengusul: tidak ditampilkan dua kali.
+        $this->get('/perencanaan')->assertOk()->assertSee('Pengusul / pemrakarsa')->assertDontSee('Pemrakarsa: Kementerian Perhubungan')->assertSee('1.250,50');
+        $this->get("/perencanaan/{$u->id}?tab=umum")->assertSee('Sama dengan instansi pengusul');
+        // Pemrakarsa berbeda: tampil di bawah pengusul.
+        $psi->forceFill(['profil_psn' => ['pemrakarsa' => 'PT Kereta Api Indonesia (Persero)'] + $psi->profil_psn])->saveQuietly();
+        $this->get('/perencanaan')->assertSee('Pemrakarsa: PT Kereta Api Indonesia (Persero)');
+        $this->get("/perencanaan/{$u->id}?tab=umum")->assertDontSee('Sama dengan instansi pengusul')->assertSee('PT Kereta Api Indonesia (Persero)');
+        $this->get('/perencanaan?q=Kereta+Api+Indonesia')->assertOk()->assertSee($u->nama);
         $this->get('/perencanaan?q=Kementerian+Tidak+Ada')->assertOk()->assertDontSee($u->nama);
     }
 

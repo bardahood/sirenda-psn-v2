@@ -17,6 +17,17 @@ class UsulanPsi extends Model
 
     protected $guarded = ['id'];
 
+    /**
+     * Apakah dua nama instansi menunjuk pihak yang sama (pengusul vs pemrakarsa profil_psn): huruf besar/kecil, spasi,
+     * tanda baca, dan keterangan dalam kurung diabaikan. Dipakai agar pemrakarsa tidak ditampilkan dua kali.
+     */
+    public static function instansiSama(?string $a, ?string $b): bool
+    {
+        $normal = fn ($t) => trim(preg_replace(['/\([^)]*\)/u', '/[^\pL\pN]+/u'], ['', ' '], mb_strtolower((string) $t)));
+
+        return $normal($a) !== '' && $normal($a) === $normal($b);
+    }
+
     protected function casts(): array
     {
         return [

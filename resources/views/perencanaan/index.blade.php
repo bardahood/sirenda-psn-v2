@@ -145,9 +145,9 @@
             </form>
 
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[1600px] text-left text-isi">
+                <table class="w-full min-w-[1500px] text-left text-isi">
                     <thead class="border-b border-slate-200 text-label text-slate-600">
-                        <tr><th class="py-2 pr-3">Usulan</th><th class="py-2 pr-3">Sumber</th><th class="py-2 pr-3">Tahun</th><th class="py-2 pr-3">Klaster</th><th class="py-2 pr-3">Pengusul</th><th class="py-2 pr-3" title="Profil PSN dari SIF (profil_psn.pemrakarsa)">Pemrakarsa</th><th class="py-2 pr-3 text-right" title="Nilai investasi usulan (profil PSN SIF)">Investasi (Rp miliar)</th><th class="py-2 pr-3">Kloter &amp; pleno</th><th class="py-2 pr-3 text-right" title="Nilai MCA hasil penilaian tim menurut Lembar Monitoring">MCA lembar</th><th class="py-2 pr-3 text-right">Nilai akhir</th><th class="py-2 pr-3">Rekomendasi</th><th class="py-2 pr-3">Jalur kritis</th><th class="py-2">Tahap alur</th></tr>
+                        <tr><th class="py-2 pr-3">Usulan</th><th class="py-2 pr-3">Sumber</th><th class="py-2 pr-3">Tahun</th><th class="py-2 pr-3">Klaster</th><th class="py-2 pr-3" title="Instansi pengusul; pemrakarsa (profil PSN SIF) ditampilkan bila berbeda">Pengusul / pemrakarsa</th><th class="py-2 pr-3 text-right" title="Nilai investasi usulan (profil PSN SIF)">Investasi (Rp miliar)</th><th class="py-2 pr-3">Kloter &amp; pleno</th><th class="py-2 pr-3 text-right" title="Nilai MCA hasil penilaian tim menurut Lembar Monitoring">MCA lembar</th><th class="py-2 pr-3 text-right">Nilai akhir</th><th class="py-2 pr-3">Rekomendasi</th><th class="py-2 pr-3">Jalur kritis</th><th class="py-2">Tahap alur</th></tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($usulan as $u)
@@ -166,13 +166,16 @@
                                 </td>
                                 <td class="py-2 pr-3">{{ $u->tahun_rkp }}</td>
                                 <td class="max-w-[11rem] truncate py-2 pr-3" title="{{ $u->klaster?->nama }}">{{ $u->klaster?->nama ?? '–' }}</td>
-                                <td class="max-w-[12rem] truncate py-2 pr-3" title="{{ $u->pengusulInstansi?->nama ?? $u->pengusul_teks }}">{{ $u->pengusulInstansi?->nama ?? $u->pengusul_teks ?? '–' }}</td>
                                 @php($profil = is_string($u->psi_profil) ? (json_decode($u->psi_profil, true) ?: []) : [])
-                                <td class="max-w-[12rem] py-2 pr-3" title="{{ ($profil['penanggung_jawab'] ?? null) ? 'Penanggung jawab: '.$profil['penanggung_jawab'] : '' }}">
-                                    <span class="line-clamp-2">{{ $profil['pemrakarsa'] ?? '–' }}</span>
-                                    @if ($profil['sumber_pembiayaan_label'] ?? null)<span class="block truncate text-[11px] text-slate-500">{{ $profil['sumber_pembiayaan_label'] }}</span>@endif
+                                @php($pengusul = $u->pengusulInstansi?->nama ?? $u->pengusul_teks)
+                                {{-- Pemrakarsa (profil_psn) hanya ditampilkan bila berbeda dari instansi pengusul, agar tidak berulang. --}}
+                                @php($pemrakarsa = filled($profil['pemrakarsa'] ?? null) && ! \App\Models\UsulanPsi::instansiSama($profil['pemrakarsa'], $pengusul) ? $profil['pemrakarsa'] : null)
+                                <td class="max-w-[14rem] py-2 pr-3" title="{{ collect([$pengusul ? 'Pengusul: '.$pengusul : null, $pemrakarsa ? 'Pemrakarsa: '.$pemrakarsa : (filled($profil['pemrakarsa'] ?? null) ? 'Pemrakarsa sama dengan pengusul' : null), ($profil['penanggung_jawab'] ?? null) ? 'Penanggung jawab: '.$profil['penanggung_jawab'] : null])->filter()->implode(' · ') }}">
+                                    <span class="block truncate">{{ $pengusul ?? '–' }}</span>
+                                    @if ($pemrakarsa)<span class="block truncate text-[11px] text-slate-500">Pemrakarsa: {{ $pemrakarsa }}</span>@endif
                                 </td>
-                                <td class="angka whitespace-nowrap py-2 pr-3 text-right">{{ $u->nilai_investasi_rp !== null ? number_format($u->nilai_investasi_rp / 1e9, 2, ',', '.') : '–' }}</td>
+                                <td class="whitespace-nowrap py-2 pr-3 text-right"><span class="angka">{{ $u->nilai_investasi_rp !== null ? number_format($u->nilai_investasi_rp / 1e9, 2, ',', '.') : '–' }}</span>
+                                    @if ($profil['sumber_pembiayaan_label'] ?? null)<span class="block text-[11px] text-slate-500">{{ $profil['sumber_pembiayaan_label'] }}</span>@endif</td>
                                 <td class="whitespace-nowrap py-2 pr-3">
                                     @if ($u->mon_kloter || $u->mon_pleno)
                                         {{ $u->mon_kloter ?? '–' }}
@@ -196,7 +199,7 @@
                                 <td class="whitespace-nowrap py-2"><span class="badge-ALUR_{{ $u->tahap }}"><span class="titik-ALUR_{{ $u->tahap }}"></span>{{ AlurUsulan::TAHAP[$u->tahap] ?? $u->tahap }}</span></td>
                             </tr>
                         @empty
-                            <tr><td colspan="13" class="py-8 text-center text-slate-600">Belum ada usulan yang sesuai.</td></tr>
+                            <tr><td colspan="12" class="py-8 text-center text-slate-600">Belum ada usulan yang sesuai.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
