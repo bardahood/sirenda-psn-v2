@@ -17,12 +17,24 @@ class UsulanPsi extends Model
 
     protected $guarded = ['id'];
 
+    /**
+     * Apakah dua nama instansi menunjuk pihak yang sama (pengusul vs pemrakarsa profil_psn): huruf besar/kecil, spasi,
+     * tanda baca, dan keterangan dalam kurung diabaikan. Dipakai agar pemrakarsa tidak ditampilkan dua kali.
+     */
+    public static function instansiSama(?string $a, ?string $b): bool
+    {
+        $normal = fn ($t) => trim(preg_replace(['/\([^)]*\)/u', '/[^\pL\pN]+/u'], ['', ' '], mb_strtolower((string) $t)));
+
+        return $normal($a) !== '' && $normal($a) === $normal($b);
+    }
+
     protected function casts(): array
     {
         return [
             'diajukan_at' => 'datetime', 'diterima_at' => 'datetime', 'diperbarui_at' => 'datetime', 'kirim_terakhir_at' => 'datetime',
             'perlu_tinjau_ulang' => 'boolean', 'kontak' => 'array', 'rincian_lain' => 'array', 'kesiapan_lain' => 'array',
-            'peringatan_impor' => 'array', 'payload_terakhir' => 'array',
+            'peringatan_impor' => 'array', 'payload_terakhir' => 'array', 'sudah_dinilai_sif' => 'boolean',
+            'profil_psn' => 'array', 'infomemo' => 'array', 'diagram_jalur_kritis' => 'array', 'struktur_kelembagaan' => 'array',
         ];
     }
 

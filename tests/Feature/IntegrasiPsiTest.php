@@ -214,20 +214,55 @@ class IntegrasiPsiTest extends TestCase
         // (7b) Kirim ke SIF: belum dikonfigurasi -> galat ramah; SIF menolak -> GAGAL; berhasil -> TERKIRIM.
         $this->post(route('perencanaan.kirim-psi', $u))->assertSessionHasErrors('kirim');
         $this->siapkanSif();
+        // Tiruan aturan SIF: /pleno & /rekomendasi hanya untuk status pmo_assessed (setelah /penilaian);
+        // pleno_id pada rekomendasi harus sudah pernah dikirim.
+        $kode = 'CONTOH-USL-2026-0001';
         $tolak = true;
-        $this->fakeSif(['POST /CONTOH-USL-2026-0001/penilaian' => function ($body) use (&$tolak) {
-            return $tolak ? [422, 'Usulan tidak berstatus submitted/under_review'] : [200, ['kode_usulan' => 'CONTOH-USL-2026-0001', 'skor_pmo' => $body['skor_pmo']]];
-        }]);
+        $status = 'under_review';
+        $plenoSif = [];
+        $this->fakeSif([
+            "POST /{$kode}/penilaian" => function ($body) use (&$tolak, &$status, $kode) {
+                if ($tolak) {
+                    return [422, 'Usulan tidak berstatus submitted/under_review'];
+                }
+                $status = 'pmo_assessed';
+
+                return [200, ['kode_usulan' => $kode, 'skor_pmo' => $body['skor_pmo']]];
+            },
+            "POST /{$kode}/pleno" => function ($body) use (&$status, &$plenoSif, $kode) {
+                if ($status !== 'pmo_assessed') {
+                    return [422, 'Usulan belum dinilai PMO atau sudah diputus.'];
+                }
+                $plenoSif[] = $body['pleno_id'];
+
+                return [200, ['kode_usulan' => $kode, 'pleno_id' => $body['pleno_id']]];
+            },
+            "POST /{$kode}/rekomendasi" => function ($body) use (&$status, &$plenoSif, $kode) {
+                if ($status !== 'pmo_assessed' || (isset($body['pleno_id']) && ! in_array($body['pleno_id'], $plenoSif, true))) {
+                    return [422, 'pleno_id belum pernah dikirim.'];
+                }
+
+                return [200, ['kode_usulan' => $kode, 'rekomendasi_id' => $body['rekomendasi_id']]];
+            },
+        ]);
         $this->post(route('perencanaan.kirim-psi', $u))->assertSessionHasErrors('kirim');
         $this->assertSame('GAGAL', $u->psi->fresh()->kirim_status);
+        // Penilaian ditolak: pleno & rekomendasi tidak dicoba.
+        $this->assertSame(['/'.$kode.'/penilaian'], array_column($this->sifDiterima, 'path'));
 
         $tolak = false;
+        $this->sifDiterima = [];
         $this->post(route('perencanaan.kirim-psi', $u))->assertSessionHasNoErrors();
         $this->assertSame('TERKIRIM', $u->psi->fresh()->kirim_status);
-        $kirim = end($this->sifDiterima)['body'];
-        $this->assertSame(79.25, $kirim['skor_pmo']);
-        $this->assertStringContainsString('Rekomendasi PMO: Direkomendasikan (No. BA-01/2026)', $kirim['catatan_pmo']);
-        $this->assertStringContainsString('Disetujui dengan catatan. Catatan: Lengkapi dokumen AMDAL.', $kirim['catatan_pmo']);
+        $this->assertSame(["/{$kode}/penilaian", "/{$kode}/pleno", "/{$kode}/rekomendasi"], array_column($this->sifDiterima, 'path'));
+        [$nilai, $pl, $rk] = array_column($this->sifDiterima, 'body');
+        $this->assertSame(79.25, $nilai['skor_pmo']);
+        $this->assertSame($p->id, $nilai['penilaian_id']);
+        $this->assertStringContainsString('Nilai akhir 79,25; gate KU1-KU3 lulus.', $nilai['catatan_pmo']);
+        $this->assertSame(['pleno_id' => $a->id, 'tanggal' => '2026-10-24', 'keputusan' => 'DISETUJUI_CATATAN', 'catatan' => 'Lengkapi dokumen AMDAL.',
+            'tindak_lanjut' => 'Dit. PSI menyurati pengusul', 'penilaian_id' => $p->id], $pl);
+        $this->assertSame(['rekomendasi_id' => $rek->id, 'rekomendasi' => 'DIREKOMENDASIKAN', 'pleno_id' => $a->id, 'status' => 'FINAL',
+            'catatan' => 'Direkomendasikan dengan catatan pleno.', 'nomor_dokumen' => 'BA-01/2026', 'tanggal' => '2026-10-25'], $rk);
         $this->get('/perencanaan?tahap=TERKIRIM')->assertOk()->assertSee('CONTOH — Pembangunan Jalan Tol');
         $this->get("/perencanaan/{$u->id}?tab=riwayat")->assertOk()->assertSee('Kirim hasil')->assertSee('Data usulan');
 

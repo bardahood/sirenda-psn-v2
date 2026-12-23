@@ -9,7 +9,7 @@ use RuntimeException;
 
 /**
  * Klien API SIF (Portal PSN dan KPBU, Dit. PSI) untuk PMO: daftar & detail usulan, unduh berkas,
- * dan kirim hasil penilaian. Setiap request memakai kunci sesi AES-256 baru yang dibungkus RSA-OAEP
+ * dan kirim hasil penilaian, sidang pleno, serta rekomendasi resmi. Setiap request memakai kunci sesi AES-256 baru yang dibungkus RSA-OAEP
  * (X-Session-Key); body dan field `data` respons terenkripsi AES-256-GCM. Lihat docs/integrasi-psi.md §2.
  */
 class SifClient
@@ -53,6 +53,18 @@ class SifClient
         return $this->panggil('POST', '/'.rawurlencode($kode).'/penilaian', [], $body);
     }
 
+    /** POST /{kode_usulan}/pleno (pleno_id sama dikirim ulang = memperbarui). */
+    public function kirimPleno(string $kode, array $body): array
+    {
+        return $this->panggil('POST', '/'.rawurlencode($kode).'/pleno', [], $body);
+    }
+
+    /** POST /{kode_usulan}/rekomendasi (rekomendasi_id sama dikirim ulang = memperbarui). */
+    public function kirimRekomendasi(string $kode, array $body): array
+    {
+        return $this->panggil('POST', '/'.rawurlencode($kode).'/rekomendasi', [], $body);
+    }
+
     /** Unduh berkas (PDF/lampiran) dari URL SIF; biner, tidak melalui amplop enkripsi. */
     public function unduh(string $url): Response
     {
@@ -94,6 +106,12 @@ class SifClient
 
         $json = $r->json() ?? [];
         if ($r->failed()) {
+            // 52x = galat Cloudflare di depan server SIF (mis. 530/1033: tunnel SIF tidak tersambung), bukan penolakan kunci API.
+            if ($r->status() >= 520 && $r->status() <= 530) {
+                throw new SifException(sprintf('Server SIF tidak dapat dijangkau (HTTP %d dari Cloudflare%s). Gangguan ada di sisi SIF Dit. PSI '
+                    .'(server atau Cloudflare Tunnel-nya mati), bukan pada kunci API dashboard. Hubungi pengelola SIF, lalu coba lagi.',
+                    $r->status(), preg_match('/error code:?\s*(\d{4})/i', $r->body(), $m) ? ', kode '.$m[1] : ''), $r->status());
+            }
             throw new SifException(sprintf('SIF menolak permintaan (HTTP %d): %s', $r->status(), $json['message'] ?? substr($r->body(), 0, 300)), $r->status());
         }
         if (($json['encrypted'] ?? false) && is_string($json['data'] ?? null)) {

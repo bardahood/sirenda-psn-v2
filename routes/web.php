@@ -7,11 +7,20 @@ use App\Http\Controllers\Api\V1\ReferensiController;
 use App\Http\Controllers\Api\V1\RisikoController;
 use App\Http\Controllers\Api\V1\UsulanController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\CriticalPathSifController;
+use App\Http\Controllers\DampakPsnController;
+use App\Http\Controllers\DokumenPsnController;
 use App\Http\Controllers\EvaluasiStatusController;
 use App\Http\Controllers\FormPengendalianController;
+use App\Http\Controllers\GapAnalisisController;
 use App\Http\Controllers\InfoController;
 use App\Http\Controllers\IntegrasiSifController;
+use App\Http\Controllers\IsuController;
+use App\Http\Controllers\JalurKritisPerencanaanController;
+use App\Http\Controllers\KunjunganLapanganController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\PanduanController;
+use App\Http\Controllers\PemutakhiranRkpController;
 use App\Http\Controllers\Pengaturan\CutoffController;
 use App\Http\Controllers\Pengaturan\IntegrasiController;
 use App\Http\Controllers\Pengaturan\MasterDataController;
@@ -22,7 +31,9 @@ use App\Http\Controllers\PerencanaanController;
 use App\Http\Controllers\PetaController;
 use App\Http\Controllers\PlenoController;
 use App\Http\Controllers\ProyekController;
+use App\Http\Controllers\PsnTitikController;
 use App\Http\Controllers\RekomendasiController;
+use App\Http\Controllers\TinjauanSifController;
 use App\Support\MenuAplikasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -38,10 +49,24 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::put('/ganti-password', [LoginController::class, 'updatePassword'])->name('password.update');
 
     Route::get('/', fn (Request $r) => redirect(MenuAplikasi::halamanAwal($r->user())))->name('beranda');
-    Route::view('/dashboard', 'dashboard.ikhtisar')->middleware('can:ringkasan.lihat')->name('dashboard');
-    Route::view('/dashboard/pelaksanaan', 'dashboard.index')->middleware('can:ringkasan.lihat')->name('dashboard.pelaksanaan');
+    Route::view('/dashboard', 'dashboard.ikhtisar')->middleware(['can:ringkasan.lihat', 'can:tab-dashboard-ikhtisar'])->name('dashboard');
+    Route::view('/dashboard/pimpinan', 'dashboard.pimpinan')->middleware(['can:ringkasan.lihat', 'can:tab-dashboard-pimpinan'])->name('dashboard.pimpinan');
+    Route::view('/dashboard/pelaksanaan', 'dashboard.index')->middleware(['can:ringkasan.lihat', 'can:tab-dashboard-pelaksanaan'])->name('dashboard.pelaksanaan');
+    Route::view('/dashboard/peringatan', 'dashboard.peringatan')->middleware(['can:ringkasan.lihat', 'can:tab-dashboard-peringatan'])->name('dashboard.peringatan');
+    Route::view('/dashboard/manfaat', 'dashboard.manfaat')->middleware(['can:ringkasan.lihat', 'can:tab-dashboard-manfaat'])->name('dashboard.manfaat');
+    Route::view('/dashboard/critical-path', 'dashboard.critical-path')->middleware(['can:ringkasan.lihat', 'can:tab-dashboard-critical-path'])->name('dashboard.critical-path');
     Route::get('/proyek', [ProyekController::class, 'index'])->middleware('can:portofolio.lihat')->name('proyek.index');
     Route::get('/proyek/{psn}', [ProyekController::class, 'show'])->middleware('can:detail.lihat')->whereNumber('psn')->name('proyek.show');
+    // Dampak ekonomi/sosial & sampling penilaian manfaat per PSN per tahun (docs/manfaat-dampak.md).
+    Route::put('/proyek/{psn}/dampak', [DampakPsnController::class, 'simpan'])->middleware('can:evaluasi.input')->whereNumber('psn')->name('proyek.dampak.simpan');
+    Route::delete('/proyek/{psn}/dampak/{dampak}', [DampakPsnController::class, 'hapus'])->middleware('can:evaluasi.input')->whereNumber(['psn', 'dampak'])->name('proyek.dampak.hapus');
+    Route::post('/proyek/{psn}/dokumen', [DokumenPsnController::class, 'store'])->middleware('can:detail.lihat')->whereNumber('psn')->name('proyek.dokumen.store');
+    Route::delete('/proyek/{psn}/dokumen/{dokumen}', [DokumenPsnController::class, 'destroy'])->middleware('can:detail.lihat')->whereNumber(['psn', 'dokumen'])->name('proyek.dokumen.destroy');
+    Route::post('/proyek/{psn}/titik', [PsnTitikController::class, 'simpan'])->middleware('can:detail.lihat')->whereNumber('psn')->name('proyek.titik.store');
+    Route::put('/proyek/{psn}/titik/{titik}', [PsnTitikController::class, 'simpan'])->middleware('can:detail.lihat')->whereNumber(['psn', 'titik'])->name('proyek.titik.update');
+    Route::delete('/proyek/{psn}/titik/{titik}', [PsnTitikController::class, 'hapus'])->middleware('can:detail.lihat')->whereNumber(['psn', 'titik'])->name('proyek.titik.destroy');
+    Route::get('/dokumen/{dokumen}', [DokumenPsnController::class, 'unduh'])->middleware('can:detail.lihat')->whereNumber('dokumen')->name('dokumen.unduh');
+    Route::put('/proyek/{psn}/cp-sif/{kegiatan}', [CriticalPathSifController::class, 'realisasi'])->middleware('can:detail.input')->whereNumber(['psn', 'kegiatan'])->name('proyek.cp-sif.realisasi');
     Route::get('/proyek/{psn}/form-pengendalian', [FormPengendalianController::class, 'show'])->middleware('can:detail.lihat')->whereNumber('psn')->name('proyek.form-pengendalian');
     // Evaluasi keberlanjutan status PSN (docs/evaluasi-status-psn.md).
     Route::get('/evaluasi-status', [EvaluasiStatusController::class, 'index'])->middleware('can:evaluasi.lihat')->name('evaluasi.index');
@@ -52,6 +77,11 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::post('/evaluasi-status/unggah', [EvaluasiStatusController::class, 'unggahBaca'])->middleware(['can:evaluasi.input', 'throttle:20,1', 'proses.berat'])->name('evaluasi.unggah.baca');
     Route::get('/evaluasi-status/unggah/pratinjau', [EvaluasiStatusController::class, 'unggahPratinjau'])->middleware('can:evaluasi.input')->name('evaluasi.unggah.pratinjau');
     Route::post('/evaluasi-status/unggah/terapkan', [EvaluasiStatusController::class, 'unggahTerapkan'])->middleware(['can:evaluasi.input', 'proses.berat'])->name('evaluasi.unggah.terapkan');
+    // Gap Analisis & Capaian Trisula (docs/gap-analisis.md).
+    Route::get('/evaluasi-status/gap-analisis', [GapAnalisisController::class, 'index'])->middleware('can:evaluasi.lihat')->name('evaluasi.gap');
+    Route::get('/evaluasi-status/gap-analisis/ekspor.xlsx', [GapAnalisisController::class, 'ekspor'])->middleware(['can:evaluasi.lihat', 'proses.berat'])->name('evaluasi.gap.ekspor');
+    Route::get('/evaluasi-status/gap-analisis/{psn}', [GapAnalisisController::class, 'show'])->middleware('can:evaluasi.lihat')->whereNumber('psn')->name('evaluasi.gap.show');
+    Route::put('/evaluasi-status/gap-analisis/{psn}', [GapAnalisisController::class, 'simpan'])->middleware('can:evaluasi.input')->whereNumber('psn')->name('evaluasi.gap.simpan');
     Route::get('/evaluasi-status/grafik', [EvaluasiStatusController::class, 'grafik'])->middleware('can:evaluasi.lihat')->name('evaluasi.grafik');
     Route::get('/evaluasi-status/{psn}', [EvaluasiStatusController::class, 'show'])->middleware('can:evaluasi.lihat')->whereNumber('psn')->name('evaluasi.show');
     Route::post('/evaluasi-status/{psn}/terima', [EvaluasiStatusController::class, 'terima'])->middleware('can:evaluasi.input')->whereNumber('psn')->name('evaluasi.terima');
@@ -60,16 +90,44 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::get('/form-pengendalian/lama/{id}', [FormPengendalianController::class, 'dariIdLama'])->middleware('can:detail.lihat')->whereNumber('id')->name('form-pengendalian.lama');
     Route::view('/kualitas-data', 'kualitas-data.index')->middleware('can:kualitas.lihat')->name('kualitas-data');
     Route::view('/risiko', 'risiko.index')->middleware('can:risiko.lihat')->name('risiko');
-    Route::get('/peta', [PetaController::class, 'index'])->middleware('can:ringkasan.lihat')->name('peta');
+    Route::middleware('can:risiko.lihat')->prefix('isu')->name('isu.')->controller(IsuController::class)->group(function () {
+        Route::get('/{isu}', 'show')->whereNumber('isu')->name('show');
+        Route::middleware('can:risiko.input')->group(function () {
+            Route::put('/{isu}', 'update')->whereNumber('isu')->name('update');
+            Route::post('/{isu}/tindak-lanjut', 'simpanAksi')->whereNumber('isu')->name('aksi.store');
+            Route::put('/{isu}/tindak-lanjut/{aksi}', 'simpanAksi')->whereNumber(['isu', 'aksi'])->name('aksi.update');
+            Route::delete('/{isu}/tindak-lanjut/{aksi}', 'hapusAksi')->whereNumber(['isu', 'aksi'])->name('aksi.destroy');
+        });
+    });
+    // Monitoring lapangan (§6.16): kunjungan, verifikasi, temuan → isu.
+    Route::middleware(['can:risiko.lihat', 'can:menu-lapangan'])->prefix('monitoring-lapangan')->name('lapangan.')->controller(KunjunganLapanganController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{kunjungan}', 'show')->whereNumber('kunjungan')->name('show');
+        Route::middleware('can:risiko.input')->group(function () {
+            Route::get('/baru', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{kunjungan}/ubah', 'edit')->whereNumber('kunjungan')->name('edit');
+            Route::put('/{kunjungan}', 'update')->whereNumber('kunjungan')->name('update');
+            Route::delete('/{kunjungan}', 'destroy')->whereNumber('kunjungan')->name('destroy');
+            Route::post('/{kunjungan}/jadikan-isu', 'jadikanIsu')->whereNumber('kunjungan')->name('jadikan-isu');
+        });
+    });
+    Route::get('/peta', [PetaController::class, 'index'])->middleware(['can:ringkasan.lihat', 'can:menu-peta'])->name('peta');
     Route::get('/laporan', [LaporanController::class, 'index'])->middleware('can:laporan.lihat')->name('laporan.index');
     Route::get('/laporan/arsip', [LaporanController::class, 'arsip'])->middleware('can:laporan.lihat')->name('laporan.arsip');
     Route::get('/laporan/presiden.pdf', [LaporanController::class, 'presidenPdf'])->middleware(['can:laporan.lihat', 'proses.berat'])->name('laporan.presiden-pdf');
     Route::get('/laporan/presiden.docx', [LaporanController::class, 'presidenDocx'])->middleware(['can:laporan.lihat', 'proses.berat'])->name('laporan.presiden-docx');
+    Route::get('/laporan/semester', [LaporanController::class, 'semester'])->middleware('can:laporan.lihat')->name('laporan.semester');
+    Route::get('/laporan/semester.pdf', [LaporanController::class, 'semesterPdf'])->middleware(['can:laporan.lihat', 'proses.berat'])->name('laporan.semester-pdf');
+    Route::get('/laporan/semester.docx', [LaporanController::class, 'semesterDocx'])->middleware(['can:laporan.lihat', 'proses.berat'])->name('laporan.semester-docx');
+    Route::get('/laporan/semester.xlsx', [LaporanController::class, 'semesterXlsx'])->middleware(['can:laporan.lihat', 'proses.berat'])->name('laporan.semester-xlsx');
     Route::get('/laporan/risiko.xlsx', [LaporanController::class, 'risikoXlsx'])->middleware(['can:risiko.lihat', 'proses.berat'])->name('laporan.risiko-xlsx');
     Route::get('/laporan/pengisian.xlsx', [LaporanController::class, 'pengisianXlsx'])->middleware(['can:laporan.lihat', 'proses.berat'])->name('laporan.pengisian-xlsx');
     Route::get('/laporan/ringkasan.pdf', [LaporanController::class, 'ringkasanPdf'])->middleware(['can:ringkasan.lihat', 'proses.berat'])->name('laporan.ringkasan-pdf');
 
-    Route::view('/kamus-indikator', 'kamus.index')->name('kamus');
+    Route::view('/kamus-indikator', 'kamus.index')->middleware('can:menu-kamus')->name('kamus');
+    Route::get('/panduan', [PanduanController::class, 'index'])->name('panduan.index');
+    Route::get('/panduan/{dokumen}', [PanduanController::class, 'show'])->where('dokumen', '[a-z0-9-]+')->name('panduan.show');
 
     // Info PSN: berita, galeri foto, video sematan.
     Route::middleware('can:info.lihat')->prefix('info')->name('info.')->controller(InfoController::class)->group(function () {
@@ -87,7 +145,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     });
 
     // Pengisian & verifikasi pemutakhiran per cut-off; otorisasi rinci di PsnPolicy (update/verifikasi).
-    Route::middleware('can:detail.input')->prefix('pengisian')->name('pengisian.')->controller(PengisianController::class)->group(function () {
+    Route::middleware(['can:detail.input', 'can:menu-pengisian'])->prefix('pengisian')->name('pengisian.')->controller(PengisianController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/{periode}/{psn}', 'show')->where('periode', '\d{4}-\d{2}')->whereNumber('psn')->name('show');
         Route::post('/{periode}/{psn}', 'simpan')->where('periode', '\d{4}-\d{2}')->whereNumber('psn')->name('simpan');
@@ -133,9 +191,24 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     });
     Route::post('/perencanaan/{usulan}/rekomendasi', [RekomendasiController::class, 'simpan'])->whereNumber('usulan')->name('perencanaan.rekomendasi');
     Route::post('/perencanaan/{usulan}/kirim-psi', [RekomendasiController::class, 'kirim'])->whereNumber('usulan')->name('perencanaan.kirim-psi');
+    Route::put('/perencanaan/{usulan}/catatan-isian', [TinjauanSifController::class, 'catatan'])->whereNumber('usulan')->name('perencanaan.catatan-isian');
+    Route::put('/perencanaan/{usulan}/tinjauan-lampiran', [TinjauanSifController::class, 'lampiran'])->whereNumber('usulan')->name('perencanaan.tinjauan-lampiran');
     Route::post('/perencanaan/sinkron-psi', [IntegrasiSifController::class, 'sinkron'])->name('perencanaan.sinkron-psi');
     Route::get('/perencanaan/{usulan}/dokumen/{dokumen}', [IntegrasiSifController::class, 'unduh'])->whereNumber(['usulan', 'dokumen'])->name('perencanaan.dokumen');
+    Route::put('/perencanaan/{usulan}/psn', [PerencanaanController::class, 'tautkanPsn'])->whereNumber('usulan')->name('perencanaan.tautan-psn');
     Route::put('/perencanaan/{usulan}/pemetaan', [PerencanaanController::class, 'ubahPemetaan'])->whereNumber('usulan')->name('perencanaan.pemetaan');
+    // Jalur kritis tahap perencanaan (notulensi serah terima butir 10).
+    Route::post('/perencanaan/{usulan}/jalur-kritis/templat', [JalurKritisPerencanaanController::class, 'templat'])->whereNumber('usulan')->name('perencanaan.jalur.templat');
+    Route::put('/perencanaan/{usulan}/jalur-kritis', [JalurKritisPerencanaanController::class, 'simpan'])->whereNumber('usulan')->name('perencanaan.jalur.simpan');
+    // Pemutakhiran RKP: penampung daftar PSN (rapat serah terima 18 Des 2026 butir 2d).
+    Route::prefix('perencanaan/pemutakhiran-rkp')->name('perencanaan.rkp.')->controller(PemutakhiranRkpController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/{pemutakhiran}/segarkan', 'segarkan')->whereNumber('pemutakhiran')->name('segarkan');
+        Route::post('/{pemutakhiran}/tetapkan', 'tetapkan')->whereNumber('pemutakhiran')->name('tetapkan');
+        Route::post('/{pemutakhiran}/buka', 'buka')->whereNumber('pemutakhiran')->name('buka');
+        Route::get('/{pemutakhiran}/csv', 'csv')->whereNumber('pemutakhiran')->name('csv');
+        Route::put('/item/{item}', 'ubahItem')->whereNumber('item')->name('item');
+    });
     Route::post('/perencanaan/impor-monitoring', [PerencanaanController::class, 'imporMonitoring'])->name('perencanaan.impor-monitoring');
 
     Route::prefix('perencanaan')->name('perencanaan.')->controller(PerencanaanController::class)->group(function () {
@@ -161,7 +234,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
             Route::get('/register', 'register')->name('register');
             Route::get('/isu', 'isu')->name('isu');
         });
-        Route::get('/peta', [PetaController::class, 'data'])->middleware('can:ringkasan.lihat')->name('peta');
+        Route::get('/peta', [PetaController::class, 'data'])->middleware(['can:ringkasan.lihat', 'can:menu-peta'])->name('peta');
         Route::get('/usulan/{usulan}/skor', [UsulanController::class, 'skor'])->whereNumber('usulan')->name('usulan.skor');
         Route::get('/kualitas-data', [KualitasDataController::class, 'index'])->middleware('can:kualitas.lihat')->name('kualitas-data');
 
@@ -178,8 +251,12 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
             Route::get('/trisula', 'trisula')->name('trisula');
             Route::get('/timeline-dp', 'timelineDp')->name('timeline-dp');
             Route::get('/aktivitas', 'aktivitas')->name('aktivitas');
-            Route::get('/ikhtisar', 'ikhtisar')->name('ikhtisar');
-            Route::get('/pelaksanaan', 'pelaksanaan')->name('pelaksanaan');
+            Route::get('/ikhtisar', 'ikhtisar')->middleware('can:tab-dashboard-ikhtisar')->name('ikhtisar');
+            Route::get('/pelaksanaan', 'pelaksanaan')->middleware('can:tab-dashboard-pelaksanaan')->name('pelaksanaan');
+            Route::get('/manfaat', 'manfaat')->middleware('can:tab-dashboard-manfaat')->name('manfaat');
+            Route::get('/ews', 'ews')->middleware('can:tab-dashboard-peringatan')->name('ews');
+            Route::get('/critical-path', 'criticalPath')->middleware('can:tab-dashboard-critical-path')->name('critical-path');
+            Route::get('/pimpinan', 'pimpinan')->middleware('can:tab-dashboard-pimpinan')->name('pimpinan');
         });
     });
 });

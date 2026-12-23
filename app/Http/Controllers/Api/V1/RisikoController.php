@@ -62,7 +62,7 @@ class RisikoController extends Controller
         $meta = ['cutoff' => $c ? ['kode' => $c->kode, 'tanggal' => $c->tanggal_cutoff->toDateString()] : null, 'filter' => $f->toArray()];
 
         if ($hasil instanceof LengthAwarePaginator) {
-            return response()->json(['data' => $hasil->items(), 'meta' => $meta + ['halaman' => $hasil->currentPage(), 'halaman_terakhir' => $hasil->lastPage(), 'total' => $hasil->total()]]);
+            return response()->json(['data' => $hasil->items(), 'meta' => $meta + ['halaman' => $hasil->currentPage(), 'halaman_terakhir' => $hasil->lastPage(), 'per_halaman' => $hasil->perPage(), 'total' => $hasil->total()]]);
         }
 
         return response()->json(['data' => $hasil, 'meta' => $meta + ['pesan' => $c ? null : 'Belum ada cut-off yang diterbitkan.']]);

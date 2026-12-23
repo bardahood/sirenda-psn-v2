@@ -39,6 +39,9 @@ class LegacyImport extends Command
             // Isian menu Pengisian yang belum kembali dari SIRENDA PEKS3 (docs/integrasi-peks3.md §9).
             $p = app(Peks3KeluarService::class)->pulihkan();
             $this->line("Isian dashboard dipulihkan: {$p['dipulihkan']} (selesai: {$p['selesai']})");
+            // Debottlenecking, isu buatan dashboard, dan tautan isu (aksi, kunjungan lapangan, dokumen).
+            $m = $importer->pulihkanMilikDashboard();
+            $this->line("Isu dashboard dipetakan: {$m['dipetakan']} (dibuat ulang: {$m['dibuat_ulang']}, hilang di PEKS3: {$m['hilang']})");
         }
 
         $this->table(['Tabel', 'Baris'], collect($laporan['jumlah'])->map(fn ($n, $t) => [$t, $n])->values());

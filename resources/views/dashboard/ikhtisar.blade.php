@@ -1,4 +1,5 @@
 @php
+    $tata = \App\Support\PanelDashboard::tata(auth()->user(), 'ikhtisar');
     $kamus = \App\Support\Dashboard\KamusIndikator::DAFTAR;
     $kpi = [
         'K1' => ['Total Proyek PSN', 'M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1M9 13h1m4 0h1M9 17h1m4 0h1'],
@@ -33,12 +34,16 @@
         </div>
 
         <div x-show="meta?.cutoff" x-cloak :aria-busy="memuat" :class="memuat && 'opacity-60 transition-opacity'"
-             class="grid grid-cols-1 gap-2.5 md:grid-cols-2 layar:h-full layar:grid-cols-24 layar:grid-rows-[auto_repeat(2,minmax(0,1fr))]">
+             class="grid grid-cols-1 gap-2.5 md:grid-cols-2 layar:h-full layar:grid-cols-24 {{ $tata->kelasGrid() }}">
+            @if ($tata->kosong())<div class="kartu col-span-full text-center text-slate-600">Semua panel tab ini disembunyikan untuk peran Anda. Hubungi admin untuk mengatur di Pengaturan &gt; Peran &amp; Hak Akses.</div>@endif
 
+            @if ($tata->tampil('KARTU'))
             @include('dashboard._kartu-kpi', ['kpi' => $kpi, 'kolom' => 'xl:grid-cols-3'])
+            @endif
 
             {{-- Baris 2: perjalanan daftar PSN dalam RKP (slide 4) & skema pendanaan (slide 6) --}}
-            <x-panel kode="IKH_RKP" judul="Perjalanan Daftar PSN dalam RKP" padat class="md:col-span-2 layar:col-[span_15/span_15]">
+            @if ($tata->tampil('IKH_RKP'))
+            <x-panel kode="IKH_RKP" judul="Perjalanan Daftar PSN dalam RKP" padat class="{{ $tata->kelas('IKH_RKP') }}">
                 <x-slot:subjudul>Tahap bertanda <b>data SIRENDA</b> dihitung dari basis data; tahap lain angka dokumen resmi · tidak dipengaruhi filter</x-slot:subjudul>
                 <ol class="grid h-full grid-cols-1 gap-2 sm:grid-cols-5">
                     <template x-for="(t, i) in rkpTahap" :key="t.kode">
@@ -63,8 +68,10 @@
                     </template>
                 </ol>
             </x-panel>
+            @endif
 
-            <x-panel kode="IKH_SKEMA" judul="Porsi Skema Pendanaan" grafik="skema" padat class="layar:col-[span_9/span_9]">
+            @if ($tata->tampil('IKH_SKEMA'))
+            <x-panel kode="IKH_SKEMA" judul="Porsi Skema Pendanaan" grafik="skema" padat class="{{ $tata->kelas('IKH_SKEMA') }}">
                 <x-slot:subjudul><span x-text="skemaUtama ? 'Didominasi ' + skemaUtama.label + ' sebesar ' + angka(skemaUtama.persen) + '% indikasi pendanaan' : 'Indikasi pendanaan per kelompok skema'"></span></x-slot:subjudul>
                 <div class="flex items-center gap-3 layar:h-full">
                     <div class="relative aspect-square h-40 shrink-0 layar:h-full layar:max-h-[12rem]">
@@ -94,17 +101,21 @@
                     </ul>
                 </div>
             </x-panel>
+            @endif
 
             {{-- Baris 3: wilayah (slide 6), status & target 2029 (slide 13, 25-31). Panel PSN Selesai x Kebutuhan Status disembunyikan (revisi Desember 2026). --}}
-            <x-panel kode="IKH_WILAYAH" judul="Sebaran PSN menurut Wilayah" grafik="wilayah" padat class="layar:col-[span_14/span_14]">
+            @if ($tata->tampil('IKH_WILAYAH'))
+            <x-panel kode="IKH_WILAYAH" judul="Sebaran PSN menurut Wilayah" grafik="wilayah" padat class="{{ $tata->kelas('IKH_WILAYAH') }}">
                 <x-slot:subjudul>Jumlah PSN, PKPN, dan indikasi pendanaan · PSN di beberapa wilayah masuk Nasional &amp; Lintas Pulau</x-slot:subjudul>
                 <div class="flex flex-col layar:h-full">
                     <div x-ref="wilayah" class="h-64 rounded-lg bg-gradient-to-b from-sky-50 to-white layar:h-auto layar:min-h-0 layar:flex-1" role="img" aria-label="Peta sebaran PSN per wilayah"></div>
                     <p class="sr-only"><template x-for="w in wilayahBaris" :key="w.label"><span x-text="w.label + ': ' + w.jumlah + ' PSN, ' + w.pkpn + ' PKPN, Rp ' + angka(w.investasi_triliun) + ' triliun. '"></span></template></p>
                 </div>
             </x-panel>
+            @endif
 
-            <x-panel kode="IKH_STATUS" judul="Status Tahapan & Target Selesai" padat class="layar:col-[span_10/span_10]">
+            @if ($tata->tampil('IKH_STATUS'))
+            <x-panel kode="IKH_STATUS" judul="Status Tahapan & Target Selesai" padat class="{{ $tata->kelas('IKH_STATUS') }}">
                 <x-slot:subjudul><span x-text="angka(d.ikhtisar?.status.belum_selesai ?? 0, 0) + ' PSN belum selesai · batas RPJMN ' + (d.ikhtisar?.status.tahun_batas ?? 2029)"></span></x-slot:subjudul>
                 <div class="flex flex-col justify-between gap-2 layar:h-full">
                     <ul class="space-y-0.5">
@@ -130,6 +141,7 @@
                     </div>
                 </div>
             </x-panel>
+            @endif
         </div>
     </div>
 </x-app-layout>

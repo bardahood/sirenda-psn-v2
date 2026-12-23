@@ -20,6 +20,42 @@
 | `sumber` | varchar(20) |  |  | APLIKASI\|IMPOR_LEGACY |
 | `created_at` | timestamp | ya |  | null = riwayat sistem lama tanpa stempel waktu |
 
+## `cp_sif_realisasi`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `usulan_id` | bigint(20) unsigned |  | → `usulan_psn.id` |  |
+| `kode` | varchar(30) |  |  | usulan_jalur_kritis.kode (id kegiatan jalur kritis di SIF) |
+| `tahun` | smallint(5) unsigned |  |  |  |
+| `bulan` | tinyint(3) unsigned |  |  | 1-12 |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+
+## `dampak_psn`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `psn_id` | bigint(20) unsigned |  | → `psn.id` |  |
+| `tahun` | smallint(5) unsigned |  |  | Tahun penilaian dampak |
+| `dampak_ekonomi` | text | ya |  | Dampak ekonomi (PDRB, investasi ikutan, biaya logistik, dll.) |
+| `dampak_sosial` | text | ya |  | Dampak sosial (akses layanan, kesejahteraan, pengurangan kemiskinan, dll.) |
+| `kontribusi_nasional` | text | ya |  | Kontribusi terhadap sasaran pembangunan nasional (RPJMN/RKP) |
+| `prioritas_wilayah` | text | ya |  | Keterkaitan dengan prioritas pembangunan wilayah |
+| `tenaga_kerja_konstruksi` | int(10) unsigned | ya |  | Tenaga kerja terserap tahap konstruksi (orang) |
+| `tenaga_kerja_operasi` | int(10) unsigned | ya |  | Tenaga kerja terserap tahap operasi (orang) |
+| `penilaian_manfaat` | varchar(10) | ya |  | Hasil sampling penilaian manfaat thd Trisula: TINGGI\|SEDANG\|RENDAH |
+| `sumber` | varchar(500) | ya |  | Sumber data/kajian/kunjungan lapangan |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+| `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `deleted_at` | timestamp | ya |  |  |
+
 ## `evaluasi_psn`
 
 | Kolom | Tipe | Null | Relasi | Keterangan |
@@ -136,6 +172,25 @@
 | `keterangan` | varchar(255) | ya |  |  |
 | `user_id` | bigint(20) unsigned | ya | → `users.id` |  |
 | `created_at` | timestamp | ya |  |  |
+
+## `gap_analisis`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `psn_id` | bigint(20) unsigned |  | → `psn.id` |  |
+| `periode_cutoff_id` | bigint(20) unsigned |  | → `periode_cutoff.id` |  |
+| `analisis_ro` | text | ya |  | Analisis gap target vs realisasi Rincian Output |
+| `analisis_anggaran` | text | ya |  | Analisis gap rencana vs realisasi anggaran |
+| `analisis_trisula` | text | ya |  | Analisis capaian indikator Trisula |
+| `penyebab` | text | ya |  | Faktor penyebab gap |
+| `rekomendasi` | text | ya |  | Rekomendasi / tindak lanjut |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+| `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `deleted_at` | timestamp | ya |  |  |
 
 ## `indikator`
 
@@ -276,13 +331,39 @@
 | `kegiatan_id` | bigint(20) unsigned | ya | → `kegiatan.id` |  |
 | `uraian` | text |  |  |  |
 | `kebutuhan_dukungan` | text | ya |  |  |
+| `akar_masalah` | text | ya |  | Root cause |
+| `dampak` | text | ya |  | Dampak terhadap jadwal/biaya/manfaat PSN |
+| `rekomendasi` | text | ya |  | Recommended action / rekomendasi penyelesaian |
 | `pic_unit_kerja_id` | bigint(20) unsigned | ya | → `ref_unit_kerja.id` |  |
 | `pic_nama` | varchar(255) | ya |  |  |
 | `tenggat` | date | ya |  |  |
 | `status` | varchar(20) |  |  | TERBUKA\|PROSES\|SELESAI |
 | `tanggal_selesai` | date | ya |  |  |
+| `penyelesaian` | text | ya |  | Resolution: uraian hasil penyelesaian isu |
 | `tindak_lanjut` | text | ya |  |  |
 | `file_bukti` | varchar(500) | ya |  |  |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+| `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `deleted_at` | timestamp | ya |  |  |
+
+## `isu_tindak_lanjut`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `isu_id` | bigint(20) unsigned |  | → `isu.id` |  |
+| `psn_id` | bigint(20) unsigned |  | → `psn.id` |  |
+| `uraian` | text |  |  | Aksi tindak lanjut |
+| `pic_unit_kerja_id` | bigint(20) unsigned | ya | → `ref_unit_kerja.id` |  |
+| `pic_nama` | varchar(255) | ya |  |  |
+| `target_tanggal` | date | ya |  |  |
+| `status` | varchar(10) |  |  | RENCANA\|PROSES\|SELESAI\|BATAL |
+| `tanggal_selesai` | date | ya |  |  |
+| `hasil` | text | ya |  | Hasil/keluaran aksi |
+| `tautan_bukti` | varchar(500) | ya |  |  |
 | `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `created_at` | timestamp | ya |  |  |
@@ -311,15 +392,33 @@
 | `target_akhir_1` | decimal(24,4) | ya |  |  |
 | `target_akhir_2` | decimal(24,4) | ya |  |  |
 | `is_critical_path` | tinyint(1) |  |  |  |
+| `sumber_cp` | varchar(10) | ya |  | asal butir critical path: SIRENDA\|SIF |
 | `sumber_dana_id` | bigint(20) unsigned | ya | → `ref_sumber_dana.id` |  |
 | `status_teks` | varchar(100) | ya |  | isian bebas lama, mis. "99,7 %" / "Selesai" |
 | `keterangan` | text | ya |  |  |
+| `jadwal_mulai` | date | ya |  | Bulan mulai jadwal critical path (tanggal 1) |
+| `jadwal_akhir` | date | ya |  | Bulan akhir jadwal critical path (tanggal 1) |
 | `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `created_at` | timestamp | ya |  |  |
 | `updated_at` | timestamp | ya |  |  |
 | `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `deleted_at` | timestamp | ya |  |  |
+
+## `kegiatan_jadwal`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `kegiatan_id` | bigint(20) unsigned |  | → `kegiatan.id` |  |
+| `tahun` | smallint(5) unsigned |  |  |  |
+| `bulan` | tinyint(3) unsigned |  |  | 1-12 |
+| `is_rencana` | tinyint(1) |  |  | Bulan dijadwalkan (tanda target_n = 1) |
+| `is_realisasi` | tinyint(1) |  |  | Bulan terealisasi (tanda realisasi_n = 1) |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
 
 ## `kegiatan_target`
 
@@ -349,6 +448,29 @@
 | `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `created_at` | timestamp | ya |  |  |
 | `updated_at` | timestamp | ya |  |  |
+
+## `kunjungan_lapangan`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `psn_id` | bigint(20) unsigned |  | → `psn.id` |  |
+| `tanggal_kunjungan` | date |  |  |  |
+| `lokasi` | varchar(500) |  |  | Lokasi/titik yang dikunjungi |
+| `tim` | text |  |  | Anggota tim kunjungan beserta instansinya |
+| `kondisi_aktual` | text | ya |  |  |
+| `hasil_verifikasi` | varchar(20) |  |  | SESUAI\|SEBAGIAN\|TIDAK_SESUAI — kesesuaian kondisi lapangan dengan data yang dilaporkan |
+| `progres_lapangan` | decimal(5,2) | ya |  | Progres fisik hasil pengamatan lapangan (%) |
+| `temuan` | text | ya |  |  |
+| `rekomendasi` | text | ya |  |  |
+| `tindak_lanjut` | text | ya |  |  |
+| `isu_id` | bigint(20) unsigned | ya | → `isu.id` |  |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+| `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `deleted_at` | timestamp | ya |  |  |
 
 ## `login_log`
 
@@ -774,9 +896,17 @@
 | `id` | bigint(20) unsigned |  | PK |  |
 | `psn_id` | bigint(20) unsigned |  | → `psn.id` |  |
 | `kategori_id` | bigint(20) unsigned | ya | → `ref_kode.id` |  |
+| `jenis` | varchar(30) | ya |  | Jenis dokumen (config psn_dashboard.dokumen.jenis), mis. PERENCANAAN\|LAPORAN_PROGRES\|FOTO_LAPANGAN |
 | `judul` | text |  |  |  |
 | `deskripsi` | text | ya |  |  |
+| `tanggal_dokumen` | date | ya |  |  |
 | `path` | varchar(500) | ya |  |  |
+| `nama_berkas` | varchar(255) | ya |  |  |
+| `ukuran` | bigint(20) unsigned | ya |  | Ukuran berkas (byte) |
+| `mime` | varchar(100) | ya |  |  |
+| `isu_id` | bigint(20) unsigned | ya | → `isu.id` |  |
+| `isu_tindak_lanjut_id` | bigint(20) unsigned | ya | → `isu_tindak_lanjut.id` |  |
+| `kunjungan_lapangan_id` | bigint(20) unsigned | ya | → `kunjungan_lapangan.id` |  |
 | `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `created_at` | timestamp | ya |  |  |
@@ -941,6 +1071,24 @@
 | `psn_id` | bigint(20) unsigned |  | → `psn.id` |  |
 | `tahun` | smallint(5) unsigned |  |  |  |
 | `uraian` | text |  |  |  |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+| `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `deleted_at` | timestamp | ya |  |  |
+
+## `psn_titik`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `psn_id` | bigint(20) unsigned |  | → `psn.id` |  |
+| `nama` | varchar(255) |  |  | Nama titik, mis. Bendung utama, Seksi 2, Dermaga |
+| `kabupaten_kode` | varchar(13) | ya | → `ref_wilayah.kode` | ref_wilayah level 2 (kab/kota) |
+| `lat` | decimal(10,7) |  |  |  |
+| `lng` | decimal(10,7) |  |  |  |
+| `keterangan` | varchar(500) | ya |  |  |
 | `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `created_at` | timestamp | ya |  |  |
@@ -1180,6 +1328,53 @@
 | `risiko_id` | bigint(20) unsigned |  | → `risiko.id` |  |
 | `tahun` | smallint(5) unsigned |  | PK |  |
 
+## `rkp_pemutakhiran`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `tahun_rkp` | smallint(5) unsigned |  |  | Tahun RKP yang dimutakhirkan, mis. 2027 |
+| `judul` | varchar(255) |  |  |  |
+| `dasar_hukum` | varchar(255) | ya |  | Nomor Perpres/dokumen setelah terbit (opsional) |
+| `status` | varchar(20) |  |  | DRAFT \| FINAL |
+| `catatan` | text | ya |  |  |
+| `kandidat_diperbarui_at` | timestamp | ya |  | Terakhir kandidat otomatis dihitung ulang |
+| `ditetapkan_oleh` | bigint(20) unsigned | ya | → `users.id` |  |
+| `ditetapkan_at` | timestamp | ya |  |  |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+| `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `deleted_at` | timestamp | ya |  |  |
+
+## `rkp_pemutakhiran_item`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `pemutakhiran_id` | bigint(20) unsigned |  | → `rkp_pemutakhiran.id` |  |
+| `sumber` | varchar(20) |  |  | CARRY_OVER (PSN tahun sebelumnya) \| USULAN_BARU (usulan direkomendasikan) |
+| `ref` | varchar(40) |  |  | psn:{id} \| usulan:{id}; kunci unik per pemutakhiran |
+| `psn_id` | bigint(20) unsigned | ya | → `psn.id` |  |
+| `usulan_id` | bigint(20) unsigned | ya | → `usulan_psn.id` |  |
+| `nama` | text |  |  |  |
+| `klaster_id` | bigint(20) unsigned | ya | → `ref_klaster.id` |  |
+| `nilai_rp` | decimal(24,2) | ya |  | Nilai investasi (PSN) / nilai usulan, Rupiah penuh |
+| `keterangan_status` | varchar(150) | ya |  | Status PSN atau rekomendasi saat kandidat dihitung |
+| `saran_sistem` | tinyint(1) |  |  | Saran otomatis: 1 = dimasukkan |
+| `alasan_sistem` | varchar(255) | ya |  |  |
+| `dimasukkan` | tinyint(1) |  |  | Keputusan akhir (dikoreksi PMO) |
+| `diubah_manual` | tinyint(1) |  |  | 1 = PMO mengubah centang; tidak ditimpa saat kandidat diperbarui |
+| `catatan_pmo` | varchar(500) | ya |  |  |
+| `masih_kandidat` | tinyint(1) |  |  | 0 = tidak lagi memenuhi kriteria otomatis pada pembaruan terakhir |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+| `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `deleted_at` | timestamp | ya |  |  |
+
 ## `roles`
 
 | Kolom | Tipe | Null | Relasi | Keterangan |
@@ -1196,6 +1391,28 @@
 |---|---|---|---|---|
 | `permission_id` | bigint(20) unsigned |  | → `permissions.id` |  |
 | `role_id` | bigint(20) unsigned |  | → `roles.id` |  |
+
+## `snapshot_critical_path`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `periode_cutoff_id` | bigint(20) unsigned |  | → `periode_cutoff.id` |  |
+| `kegiatan_id` | bigint(20) unsigned |  | → `kegiatan.id` |  |
+| `psn_id` | bigint(20) unsigned |  | → `psn.id` |  |
+| `induk_kegiatan_id` | bigint(20) unsigned | ya |  | KP/RO induk (kegiatan.parent_id) |
+| `sumber` | varchar(10) |  |  | JADWAL\|PROGRES\|TANPA |
+| `jadwal_mulai` | date | ya |  |  |
+| `jadwal_akhir` | date | ya |  |  |
+| `bulan_total` | smallint(5) unsigned | ya |  | Jumlah bulan terjadwal |
+| `bulan_rencana` | smallint(5) unsigned | ya |  | Bulan terjadwal s.d. cut-off |
+| `bulan_realisasi` | smallint(5) unsigned | ya |  | Bulan terealisasi s.d. cut-off |
+| `deviasi_bulan` | smallint(6) | ya |  | bulan_realisasi - bulan_rencana (negatif = tertinggal) |
+| `target_persen` | decimal(7,2) | ya |  |  |
+| `realisasi_persen` | decimal(7,2) | ya |  |  |
+| `deviasi_pp` | decimal(7,2) | ya |  |  |
+| `status` | varchar(15) |  |  | CP_TERLAMBAT\|CP_BERISIKO\|CP_SESUAI\|CP_SELESAI\|CP_BELUM\|CP_TANPA |
+| `created_at` | timestamp |  |  |  |
 
 ## `snapshot_kegiatan`
 
@@ -1306,6 +1523,18 @@
 | `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `deleted_at` | timestamp | ya |  |  |
 
+## `trisula_kolom_gap`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `trisula_legacy_id` | int(10) unsigned |  |  | trisula.legacy_id (psn_trisula.id SIRENDA PEKS3) |
+| `kolom` | varchar(20) |  |  | CAPEX_APBN\|CAPEX_NON_APBN\|OPEX_APBN\|OPEX_NON_APBN\|KEMISKINAN_DOMESTIK\|KEMISKINAN_ASING\|SDM\|ABAIKAN |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+
 ## `trisula_target`
 
 | Kolom | Tipe | Null | Relasi | Keterangan |
@@ -1344,18 +1573,33 @@
 | `created_at` | timestamp | ya |  |  |
 | `updated_at` | timestamp | ya |  |  |
 
+## `usulan_catatan_isian`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `usulan_id` | bigint(20) unsigned |  | → `usulan_psn.id` |  |
+| `path` | varchar(150) |  |  | path field SIF (field_notes key) |
+| `catatan` | text |  |  | maks. 5.000 karakter |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+
 ## `usulan_dokumen`
 
 | Kolom | Tipe | Null | Relasi | Keterangan |
 |---|---|---|---|---|
 | `id` | bigint(20) unsigned |  | PK |  |
 | `usulan_id` | bigint(20) unsigned |  | → `usulan_psn.id` |  |
+| `sif_lampiran_id` | bigint(20) unsigned | ya |  | usulan_psn_attachments.id di SIF |
 | `jenis` | varchar(30) |  |  | PDF_USULAN\|SURAT_PENGUSULAN\|LAMPIRAN |
 | `judul` | varchar(255) | ya |  |  |
 | `nama_berkas` | varchar(255) | ya |  |  |
 | `url` | varchar(1000) | ya |  | lokasi berkas di PSI |
 | `ukuran` | bigint(20) unsigned | ya |  |  |
 | `sha256` | varchar(64) | ya |  |  |
+| `review_status_sif` | varchar(20) | ya |  | review_status lampiran di SIF: pending\|sesuai\|perlu_perbaikan |
 | `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `created_at` | timestamp | ya |  |  |
@@ -1371,6 +1615,9 @@
 | `kode` | varchar(30) |  |  | ID langkah dari PSI |
 | `kegiatan` | text |  |  |  |
 | `target_selesai` | varchar(100) | ya |  | teks bebas PSI, mis. "Jul–Ags 2025" |
+| `durasi_bulan` | decimal(6,1) | ya |  | jalur_kritis[].durasi SIF (bulan) |
+| `strategi` | text | ya |  | jalur_kritis[].strategi SIF |
+| `kanvas` | longtext | ya |  | posisi diagram SIF {x,y,w,h} |
 | `sebelumnya` | longtext | ya |  | kode langkah pendahulu |
 | `is_jalur_kritis` | tinyint(1) |  |  |  |
 | `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
@@ -1448,6 +1695,8 @@
 | `surat_id` | bigint(20) unsigned | ya | → `usulan_surat.id` |  |
 | `versi` | int(10) unsigned |  |  | versi isian PSI terakhir yang diterima |
 | `status_psi` | varchar(20) |  |  | DIAJUKAN\|DIREVISI\|DITARIK (status di aplikasi PSI) |
+| `status_sif` | varchar(20) | ya |  | usulan_psns.status di SIF: submitted\|under_review\|pmo_assessed\|revision_needed\|approved\|rejected |
+| `sudah_dinilai_sif` | tinyint(1) | ya |  | sudah_dinilai pada daftar SIF (GET /) |
 | `diajukan_at` | timestamp | ya |  | waktu pengajuan di PSI |
 | `diterima_at` | timestamp | ya |  | pertama kali diterima SIRENDA |
 | `diperbarui_at` | timestamp | ya |  | versi terakhir diterima SIRENDA |
@@ -1458,12 +1707,16 @@
 | `klaster_teks` | varchar(255) | ya |  | klaster sebagaimana dikirim PSI |
 | `jenis_psn` | varchar(100) | ya |  |  |
 | `kontak` | longtext | ya |  |  |
+| `profil_psn` | longtext | ya |  | profil_psn SIF: pemrakarsa, penanggung_jawab, sumber_pembiayaan, nilai_investasi_miliar, provinsi[] |
+| `infomemo` | longtext | ya |  | data_umum.infomemo SIF (profil proyek) |
 | `tujuan` | text | ya |  |  |
 | `sasaran` | text | ya |  |  |
 | `lingkup_pekerjaan_html` | longtext | ya |  |  |
 | `rincian_lain` | longtext | ya |  | [{judul, isi_html}] bagian rincian lain dari PSI |
 | `penjelasan_jalur_kritis_html` | longtext | ya |  |  |
 | `diagram_jalur_kritis_url` | varchar(1000) | ya |  |  |
+| `diagram_jalur_kritis` | longtext | ya |  | kesiapan.jalur_kritis_anotasi[] (kanvas SIF) |
+| `struktur_kelembagaan` | longtext | ya |  | kesiapan.struktur_kelembagaan {pihak[], relasi[]} (kanvas SIF) |
 | `kesiapan_lain` | longtext | ya |  | [{judul, isi_html}] |
 | `peringatan_impor` | longtext | ya |  | nilai yang tidak dapat dipetakan ke referensi SIRENDA |
 | `payload_terakhir` | longtext | ya |  | payload mentah terakhir (audit) |
@@ -1543,6 +1796,41 @@
 | `updated_at` | timestamp | ya |  |  |
 | `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `deleted_at` | timestamp | ya |  |  |
+
+## `usulan_tinjauan_lampiran`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `usulan_id` | bigint(20) unsigned |  | → `usulan_psn.id` |  |
+| `sif_lampiran_id` | bigint(20) unsigned |  |  | usulan_psn_attachments.id di SIF |
+| `review_status` | varchar(20) |  |  | pending\|sesuai\|perlu_perbaikan (attachment_reviews[].review_status) |
+| `review_note` | text | ya |  | maks. 5.000 karakter |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+
+## `usulan_tonggak_kritis`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `usulan_id` | bigint(20) unsigned |  | → `usulan_psn.id` |  |
+| `urutan` | smallint(5) unsigned |  |  |  |
+| `kode` | varchar(30) |  |  | Kode katalog evaluasi_status.milestone (FISIK/NON_FISIK), mis. FS, KKPR, PENLOK, GROUNDBREAKING |
+| `nama_lain` | varchar(255) | ya |  | Nama tonggak untuk kode LAIN/LAIN_NF |
+| `is_kritis` | tinyint(1) |  |  | Tonggak berada di jalur kritis (keterlambatan menggeser mulai konstruksi) |
+| `sebelumnya` | longtext | ya |  | Kode tonggak pendahulu (finish-to-start) |
+| `target_tanggal` | date | ya |  | Rencana selesai |
+| `realisasi_tanggal` | date | ya |  | Tanggal selesai aktual |
+| `status` | varchar(10) |  |  | SELESAI\|PROSES\|BELUM\|NA (evaluasi_status.status_milestone) |
+| `pic` | varchar(255) | ya |  | Penanggung jawab (instansi/unit) |
+| `keterangan` | text | ya |  | Kendala, dokumen bukti, atau catatan |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
 
 ## `v_kegiatan_progres` (view)
 

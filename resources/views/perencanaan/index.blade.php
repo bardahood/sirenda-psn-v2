@@ -26,6 +26,7 @@
             </div>
         @endcan
         <a href="{{ route('perencanaan.pleno.index') }}" class="tombol-garis py-1.5">Sidang Pleno</a>
+        <a href="{{ route('perencanaan.rkp.index') }}" class="tombol-garis py-1.5" title="Daftar PSN Pemutakhiran RKP: carry over + usulan baru direkomendasikan">Pemutakhiran RKP</a>
         @can('create', App\Models\UsulanPsn::class)
             <a href="{{ route('perencanaan.create') }}" class="tombol-primer py-1.5">+ Usulan manual</a>
         @endcan
@@ -53,9 +54,15 @@
                     @foreach (App\Models\UsulanMonitoring::STATUS_PLENO as $k => $l)
                         <a href="{{ $tautanFilter(['pleno' => ($filter['pleno'] ?? null) === $k ? null : $k, 'page' => null]) }}" @class(['text-isi hover:underline', 'font-bold text-aksen-700' => ($filter['pleno'] ?? null) === $k])>{{ $l }} <b class="angka">{{ $monitoring['pleno'][$k] ?? 0 }}</b></a>
                     @endforeach
-                    <span class="text-isi">Penilaian MCA selesai <b class="angka">{{ $monitoring['mca_selesai'] }}</b></span>
-                    <span class="text-isi">Gagal kriteria utama <b class="angka text-red-700">{{ $monitoring['ku_gagal'] }}</b></span>
-                    <span class="text-isi">Kunjungan lapangan <b class="angka">{{ $monitoring['kunjungan'] }}</b></span>
+                    @foreach ([
+                        ['mca', 'SELESAI', 'Penilaian MCA selesai', $monitoring['mca_selesai'], ''],
+                        ['ku', 'GAGAL', 'Gagal kriteria utama', $monitoring['ku_gagal'], 'text-red-700'],
+                        ['kunjungan', '1', 'Kunjungan lapangan', $monitoring['kunjungan'], ''],
+                    ] as [$param, $nilai, $teks, $jumlah, $warna])
+                        @php($aktif = (string) ($filter[$param] ?? '') === $nilai)
+                        <a href="{{ $tautanFilter([$param => $aktif ? null : $nilai, 'page' => null]) }}" aria-pressed="{{ $aktif ? 'true' : 'false' }}"
+                           @class(['text-isi hover:underline', 'font-bold text-aksen-700' => $aktif])>{{ $teks }} <b @class(['angka', $warna])>{{ $jumlah }}</b></a>
+                    @endforeach
                 </div>
             </section>
         @endif
@@ -93,12 +100,28 @@
             @endif
         </section>
 
+        {{-- Jalur kritis tahap perencanaan (notulensi serah terima butir 10) --}}
+        @php($labelJkp = config('psn_dashboard.jalur_kritis_perencanaan.status_usulan'))
+        <section class="kartu !p-4" aria-labelledby="h-jkp">
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <h2 id="h-jkp" class="judul-panel">Jalur Kritis Perencanaan <span class="label font-normal">titik kesiapan pra-konstruksi · uji KU3 mulai ≤ {{ config('psn_dashboard.jalur_kritis_perencanaan.batas_mulai_tahun') }}</span></h2>
+                @foreach ($labelJkp as $k => $l)
+                    @php($aktif = ($filter['jalur'] ?? null) === $k)
+                    <a href="{{ $tautanFilter(['jalur' => $aktif ? null : $k, 'page' => null]) }}" aria-pressed="{{ $aktif ? 'true' : 'false' }}"
+                       @class(['inline-flex items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-isi hover:bg-slate-50', 'ring-2 ring-aksen' => $aktif])>
+                        <span class="badge-{{ $k }}"><span class="titik-{{ $k }}"></span>{{ $l }}</span><b class="angka">{{ $rekapJalur[$k] ?? 0 }}</b></a>
+                @endforeach
+            </div>
+        </section>
+
         <section class="kartu" aria-labelledby="h-usulan">
             <form method="GET" class="mb-4 flex flex-wrap items-end gap-3">
                 <h2 id="h-usulan" class="judul-panel mr-auto">Daftar Usulan PSN <span class="label font-normal">{{ $usulan->total() }} usulan · {{ $jumlahPsi }} dari aplikasi PSI</span></h2>
-                @isset($filter['tahap'])<input type="hidden" name="tahap" value="{{ $filter['tahap'] }}">@endisset
+                @foreach (['tahap', 'mca', 'ku', 'kunjungan', 'jalur'] as $tersembunyi)
+                    @isset($filter[$tersembunyi])<input type="hidden" name="{{ $tersembunyi }}" value="{{ $filter[$tersembunyi] }}">@endisset
+                @endforeach
                 <label class="text-isi"><span class="label block">Cari</span>
-                    <input type="search" name="q" value="{{ $filter['q'] ?? '' }}" maxlength="100" class="mt-1 w-56 rounded-lg border-slate-300 py-1.5 text-isi focus:border-aksen focus:ring-aksen" placeholder="Nama usulan…">
+                    <input type="search" name="q" value="{{ $filter['q'] ?? '' }}" maxlength="100" class="mt-1 w-56 rounded-lg border-slate-300 py-1.5 text-isi focus:border-aksen focus:ring-aksen" placeholder="Nama usulan / pemrakarsa…">
                 </label>
                 @foreach ([
                     ['sumber', 'Sumber', collect(['PSI' => 'Aplikasi PSI', 'MANUAL' => 'Input SIRENDA'])],
@@ -122,9 +145,9 @@
             </form>
 
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[1280px] text-left text-isi">
+                <table class="w-full min-w-[1500px] text-left text-isi">
                     <thead class="border-b border-slate-200 text-label text-slate-600">
-                        <tr><th class="py-2 pr-3">Usulan</th><th class="py-2 pr-3">Sumber</th><th class="py-2 pr-3">Tahun</th><th class="py-2 pr-3">Klaster</th><th class="py-2 pr-3">Pengusul</th><th class="py-2 pr-3">Kloter &amp; pleno</th><th class="py-2 pr-3 text-right" title="Nilai MCA hasil penilaian tim menurut Lembar Monitoring">MCA lembar</th><th class="py-2 pr-3 text-right">Nilai akhir</th><th class="py-2 pr-3">Rekomendasi</th><th class="py-2">Tahap alur</th></tr>
+                        <tr><th class="py-2 pr-3">Usulan</th><th class="py-2 pr-3">Sumber</th><th class="py-2 pr-3">Tahun</th><th class="py-2 pr-3">Klaster</th><th class="py-2 pr-3" title="Instansi pengusul; pemrakarsa (profil PSN SIF) ditampilkan bila berbeda">Pengusul / pemrakarsa</th><th class="py-2 pr-3 text-right" title="Nilai investasi usulan (profil PSN SIF)">Investasi (Rp miliar)</th><th class="py-2 pr-3">Kloter &amp; pleno</th><th class="py-2 pr-3 text-right" title="Nilai MCA hasil penilaian tim menurut Lembar Monitoring">MCA lembar</th><th class="py-2 pr-3 text-right">Nilai akhir</th><th class="py-2 pr-3">Rekomendasi</th><th class="py-2 pr-3">Jalur kritis</th><th class="py-2">Tahap alur</th></tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($usulan as $u)
@@ -133,6 +156,7 @@
                             <tr class="align-top hover:bg-slate-50">
                                 <td class="max-w-[24rem] py-2 pr-3">
                                     <a href="{{ route('perencanaan.show', $u) }}" class="font-medium text-aksen-700 hover:underline">{{ $u->nama }}</a>
+                                    @if ($u->psn_id)<a href="{{ url('/proyek/'.$u->psn_id) }}" class="badge ml-1 bg-emerald-50 text-emerald-900 ring-emerald-700/40 hover:opacity-80" title="Usulan sudah ditautkan ke PSN; buka profile PSN">PSN</a>@endif
                                     @if ($u->perlu_tinjau_ulang)<span class="badge ml-1 bg-amber-50 text-amber-900 ring-amber-600/40" title="PSI mengirim versi baru setelah penilaian FINAL">Versi baru dari PSI</span>@endif
                                 </td>
                                 <td class="whitespace-nowrap py-2 pr-3">
@@ -142,7 +166,16 @@
                                 </td>
                                 <td class="py-2 pr-3">{{ $u->tahun_rkp }}</td>
                                 <td class="max-w-[11rem] truncate py-2 pr-3" title="{{ $u->klaster?->nama }}">{{ $u->klaster?->nama ?? '–' }}</td>
-                                <td class="max-w-[12rem] truncate py-2 pr-3" title="{{ $u->pengusulInstansi?->nama ?? $u->pengusul_teks }}">{{ $u->pengusulInstansi?->nama ?? $u->pengusul_teks ?? '–' }}</td>
+                                @php($profil = is_string($u->psi_profil) ? (json_decode($u->psi_profil, true) ?: []) : [])
+                                @php($pengusul = $u->pengusulInstansi?->nama ?? $u->pengusul_teks)
+                                {{-- Pemrakarsa (profil_psn) hanya ditampilkan bila berbeda dari instansi pengusul, agar tidak berulang. --}}
+                                @php($pemrakarsa = filled($profil['pemrakarsa'] ?? null) && ! \App\Models\UsulanPsi::instansiSama($profil['pemrakarsa'], $pengusul) ? $profil['pemrakarsa'] : null)
+                                <td class="max-w-[14rem] py-2 pr-3" title="{{ collect([$pengusul ? 'Pengusul: '.$pengusul : null, $pemrakarsa ? 'Pemrakarsa: '.$pemrakarsa : (filled($profil['pemrakarsa'] ?? null) ? 'Pemrakarsa sama dengan pengusul' : null), ($profil['penanggung_jawab'] ?? null) ? 'Penanggung jawab: '.$profil['penanggung_jawab'] : null])->filter()->implode(' · ') }}">
+                                    <span class="block truncate">{{ $pengusul ?? '–' }}</span>
+                                    @if ($pemrakarsa)<span class="block truncate text-[11px] text-slate-500">Pemrakarsa: {{ $pemrakarsa }}</span>@endif
+                                </td>
+                                <td class="whitespace-nowrap py-2 pr-3 text-right"><span class="angka">{{ $u->nilai_investasi_rp !== null ? number_format($u->nilai_investasi_rp / 1e9, 2, ',', '.') : '–' }}</span>
+                                    @if ($profil['sumber_pembiayaan_label'] ?? null)<span class="block text-[11px] text-slate-500">{{ $profil['sumber_pembiayaan_label'] }}</span>@endif</td>
                                 <td class="whitespace-nowrap py-2 pr-3">
                                     @if ($u->mon_kloter || $u->mon_pleno)
                                         {{ $u->mon_kloter ?? '–' }}
@@ -161,10 +194,12 @@
                                     @elseif ($rekSistem)<span class="{{ $rekSistem->badge() }}" title="Hasil hitung sistem dari skor">{{ $rekSistem->label() }}</span><span class="block text-[11px] text-slate-500">hitungan sistem</span>
                                     @else<span class="label">Belum dinilai</span>@endif
                                 </td>
+                                <td class="whitespace-nowrap py-2 pr-3"><a href="{{ route('perencanaan.show', [$u, 'tab' => 'jalur']) }}" class="hover:opacity-80" title="Buka jalur kritis perencanaan"><span class="badge-{{ $u->jkp }}"><span class="titik-{{ $u->jkp }}"></span>{{ $labelJkp[$u->jkp] ?? $u->jkp }}</span></a>
+                                    @if ($u->jk_n)<span class="block text-[11px] text-slate-500">{{ (int) $u->jk_n }} titik{{ $u->jk_sisa ? ' · '.(int) $u->jk_sisa.' kritis belum selesai' : '' }}</span>@endif</td>
                                 <td class="whitespace-nowrap py-2"><span class="badge-ALUR_{{ $u->tahap }}"><span class="titik-ALUR_{{ $u->tahap }}"></span>{{ AlurUsulan::TAHAP[$u->tahap] ?? $u->tahap }}</span></td>
                             </tr>
                         @empty
-                            <tr><td colspan="10" class="py-8 text-center text-slate-600">Belum ada usulan yang sesuai.</td></tr>
+                            <tr><td colspan="12" class="py-8 text-center text-slate-600">Belum ada usulan yang sesuai.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

@@ -6,6 +6,7 @@ use App\Enums\LevelRisiko;
 use App\Enums\StatusProgres;
 use App\Models\AuditLog;
 use App\Models\PeriodeCutoff;
+use App\Support\Dashboard\StatusCriticalPath;
 use App\Support\DashboardCache;
 use App\Support\Pendanaan\KebutuhanPendanaan;
 use Carbon\CarbonImmutable;
@@ -63,9 +64,10 @@ class SnapshotService
         $risiko = $this->snapshotRisiko($psn->keys());
         $kelengkapan = $this->kelengkapan($psn);
         $baris = $this->snapshotPsn($psn, $kegiatan, $risiko, $kelengkapan);
+        $criticalPath = $this->snapshotCriticalPath($psn->keys(), $kegiatan);
 
-        DB::transaction(function () use ($periode, $baris, $kegiatan, $risiko, $kelengkapan, $psn, $terbit) {
-            foreach (['snapshot_psn', 'snapshot_kegiatan', 'snapshot_risiko', 'snapshot_kelengkapan'] as $t) {
+        DB::transaction(function () use ($periode, $baris, $kegiatan, $risiko, $kelengkapan, $psn, $terbit, $criticalPath) {
+            foreach (['snapshot_critical_path', 'snapshot_psn', 'snapshot_kegiatan', 'snapshot_risiko', 'snapshot_kelengkapan'] as $t) {
                 DB::table($t)->where('periode_cutoff_id', $periode->id)->delete();
             }
 
@@ -81,6 +83,9 @@ class SnapshotService
             }
             foreach (array_chunk($kelengkapan->flatten(1)->map(fn ($r) => $pid + $r)->all(), 500) as $c) {
                 DB::table('snapshot_kelengkapan')->insert($c);
+            }
+            foreach (array_chunk($criticalPath->map(fn ($r) => $pid + $r)->all(), 300) as $c) {
+                DB::table('snapshot_critical_path')->insert($c);
             }
 
             // Baris pengisian (DRAFT) untuk semua PSN aktif -- dasar indikator Kualitas Data.
@@ -108,7 +113,65 @@ class SnapshotService
             'psn_aktif' => collect($baris)->where('is_aktif', true)->count(),
             'kegiatan' => $kegiatan->count(),
             'risiko' => $risiko->count(),
+            'critical_path' => $criticalPath->count(),
         ] + collect(StatusProgres::cases())->mapWithKeys(fn ($s) => [$s->value => $status[$s->value] ?? 0])->all();
+    }
+
+    /**
+     * Isi ulang hanya snapshot_critical_path untuk cut-off yang sudah ada (tabel snapshot lain tidak disentuh).
+     * Dipakai psn:snapshot-cp untuk mengisi cut-off yang dibangun sebelum fitur ini ada.
+     */
+    public function bangunCriticalPath(PeriodeCutoff $periode): int
+    {
+        $this->tanggal = CarbonImmutable::parse($periode->tanggal_cutoff);
+        $this->bulan = $this->tanggal->month;
+        $this->tahun = $this->tanggal->year;
+        $psnIds = DB::table('snapshot_psn')->where('periode_cutoff_id', $periode->id)->pluck('psn_id');
+        $kegiatan = DB::table('snapshot_kegiatan')->where('periode_cutoff_id', $periode->id)->get()->keyBy('kegiatan_id')
+            ->map(fn ($r) => (array) $r);
+        $baris = $this->snapshotCriticalPath($psnIds, $kegiatan);
+
+        DB::transaction(function () use ($periode, $baris) {
+            DB::table('snapshot_critical_path')->where('periode_cutoff_id', $periode->id)->delete();
+            foreach (array_chunk($baris->map(fn ($r) => ['periode_cutoff_id' => $periode->id] + $r)->all(), 300) as $c) {
+                DB::table('snapshot_critical_path')->insert($c);
+            }
+        });
+        $periode->isTerbit() && DashboardCache::flush();
+
+        return $baris->count();
+    }
+
+    /**
+     * Satu baris per KP/RO/kegiatan critical path (kegiatan.is_critical_path) PSN pada cut-off: status dari jadwal
+     * bulanan (kegiatan_jadwal) bila ada, selain itu dari progres snapshot_kegiatan. Lihat StatusCriticalPath.
+     *
+     * @param  Collection<int, array>  $kegiatan  baris snapshot_kegiatan per kegiatan_id
+     */
+    protected function snapshotCriticalPath(Collection $psnIds, Collection $kegiatan): Collection
+    {
+        $akhir = $this->tanggal->endOfDay();
+        $cp = DB::table('kegiatan')->whereIn('psn_id', $psnIds)->where('is_critical_path', true)
+            ->where(fn ($q) => $q->whereNull('deleted_at')->orWhere('deleted_at', '>', $akhir))
+            ->orderBy('id')->get(['id', 'psn_id', 'parent_id', 'jadwal_mulai', 'jadwal_akhir']);
+        $jadwal = DB::table('kegiatan_jadwal')->whereIn('kegiatan_id', $cp->pluck('id'))->get()->groupBy('kegiatan_id');
+        $penentu = StatusCriticalPath::dariConfig();
+
+        return $cp->map(function ($k) use ($kegiatan, $jadwal, $penentu) {
+            $s = $kegiatan[$k->id] ?? null;
+            $j = $penentu->dariJadwal($jadwal[$k->id] ?? collect(), $k->jadwal_mulai, $k->jadwal_akhir, $this->tanggal);
+            $real = $s && $s['realisasi_persen'] !== null ? (float) $s['realisasi_persen'] : null;
+
+            return [
+                'kegiatan_id' => $k->id, 'psn_id' => $k->psn_id, 'induk_kegiatan_id' => $k->parent_id,
+                'sumber' => $j ? 'JADWAL' : ($s ? 'PROGRES' : 'TANPA'),
+                'jadwal_mulai' => $k->jadwal_mulai, 'jadwal_akhir' => $k->jadwal_akhir,
+                'bulan_total' => $j['bulan_total'] ?? null, 'bulan_rencana' => $j['bulan_rencana'] ?? null,
+                'bulan_realisasi' => $j['bulan_realisasi'] ?? null, 'deviasi_bulan' => $j['deviasi_bulan'] ?? null,
+                'target_persen' => $s['target_persen'] ?? null, 'realisasi_persen' => $s['realisasi_persen'] ?? null, 'deviasi_pp' => $s['deviasi_pp'] ?? null,
+                'status' => $j['status'] ?? $penentu->dariProgres($s['status_progres'] ?? null, $real),
+            ];
+        })->values();
     }
 
     /** PSN yang belum dihapus pada tanggal cut-off, beserta dimensi filter. */

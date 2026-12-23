@@ -26,12 +26,14 @@ class SifSinkronService
     {
         $hasil = ['baru' => 0, 'diperbarui' => 0, 'tetap' => 0, 'gagal' => 0, 'galat' => []];
         $halaman = 1;
+        $terlihat = [];
         do {
             $daftar = $this->sif->daftar($halaman, $belumDinilai);
             foreach ($daftar['data'] ?? [] as $ringkas) {
                 $kode = (string) ($ringkas['kode_usulan'] ?? '');
+                $terlihat[] = $kode;
                 try {
-                    $status = $this->satu($kode);
+                    $status = $this->satu($kode, $ringkas);
                     $hasil[$status]++;
                     $log && $log("{$kode}: {$status}");
                 } catch (Throwable $e) {
@@ -44,6 +46,14 @@ class SifSinkronService
             $terakhir = (int) ($daftar['meta']['last_page'] ?? 1);
         } while (++$halaman <= $terakhir);
 
+        // ERD 18 Des 2026: usulan berstatus revision_needed/approved/rejected tidak tampil di API untuk PMO. Usulan SIF yang
+        // sudah tersimpan tetapi tidak ada lagi di daftar lengkap ditandai, agar PMO tahu kiriman ke SIF akan ditolak (404).
+        if (! $belumDinilai) {
+            $hasil['tidak_terlihat'] = UsulanPsi::where('psi_id', 'like', 'USL-%')->whereNotIn('psi_id', $terlihat ?: [''])
+                ->where(fn ($q) => $q->whereNull('status_sif')->orWhere('status_sif', '!=', 'tidak_terlihat'))
+                ->update(['status_sif' => 'tidak_terlihat']);
+        }
+
         $this->impor->log('SINKRON', null, null, 200, $hasil['gagal'] === 0,
             sprintf('Sinkron SIF: %d baru, %d diperbarui, %d tetap, %d gagal.', $hasil['baru'], $hasil['diperbarui'], $hasil['tetap'], $hasil['gagal']), null, null, 'KELUAR');
 
@@ -51,9 +61,11 @@ class SifSinkronService
     }
 
     /** Ambil & impor satu usulan; mengembalikan 'baru' | 'diperbarui' | 'tetap'. */
-    public function satu(string $kode): string
+    public function satu(string $kode, array $ringkas = []): string
     {
         $detail = $this->sif->detail($kode);
+        $statusSif = $this->statusSif($detail['status'] ?? $ringkas['status'] ?? null);
+        $sudahDinilai = array_key_exists('sudah_dinilai', $ringkas) ? (bool) $ringkas['sudah_dinilai'] : null;
         if ($this->folderMentah !== null) {
             // Diagnosis: salinan JSON terdekripsi di folder privat (tidak ikut git, tidak dapat diakses web).
             @mkdir($this->folderMentah, 0700, true);
@@ -63,10 +75,14 @@ class SifSinkronService
         $sidik = hash('sha256', json_encode($this->urutkan(Arr::except($detail, ['status']))));
         $psi = UsulanPsi::withTrashed()->where('psi_id', $kode)->first();
         if ($psi && ($psi->payload_terakhir['sif_sidik'] ?? null) === $sidik) {
+            // Isi sama: hanya status alur SIF yang diperbarui (tanpa menaikkan versi).
+            $psi->forceFill(array_filter(['status_sif' => $statusSif, 'sudah_dinilai_sif' => $sudahDinilai], fn ($v) => $v !== null))->saveQuietly();
+
             return 'tetap';
         }
 
         $payload = $this->petakan($detail) + ['sif_sidik' => $sidik];
+        $sudahDinilai !== null && $payload['sudah_dinilai_sif'] = $sudahDinilai;
         $payload['versi'] = ($psi?->versi ?? 0) + 1;
         $h = $this->impor->terima($payload);
 
@@ -88,10 +104,15 @@ class SifSinkronService
         $d['penandatangan'] = $this->larik($d['penandatangan'] ?? []);
         $submitted = $this->tanggal($d['submitted_at'] ?? null);
         $teks = fn ($v) => is_scalar($v) && trim((string) $v) !== '' ? trim((string) $v) : null;
+        $profilPsn = $this->profilPsn($this->larik($d['profil_psn'] ?? []), $du);
+        $jalur = $this->baris($kesiapan['jalur_kritis'] ?? [], 'kegiatan');
 
         return [
             'psi_id' => (string) $d['kode_usulan'],
             'status' => 'DIAJUKAN',
+            'status_sif' => $this->statusSif($d['status'] ?? null),
+            'profil_psn' => $profilPsn ?: null,
+            'infomemo' => $this->infomemo($du['infomemo'] ?? null),
             'diajukan_at' => $submitted?->toIso8601String(),
             'tahun_rkp' => (int) (config('psn_dashboard.psi.sif.tahun_rkp') ?: ($submitted ?? now())->year + 1),
             'surat' => array_filter([
@@ -112,8 +133,11 @@ class SifSinkronService
                 'sektor' => $teks($du['sektor'] ?? null),
                 'klaster' => ($du['klaster'] ?? null) === 'Lainnya (jelaskan)' || ($du['klaster'] ?? null) === 'Lainnya' ? ($teks($du['klaster_lainnya'] ?? null) ?? 'Lainnya') : $teks($du['klaster'] ?? null),
                 'jenis_psn' => $teks($du['jenis_psn'] ?? null),
-                'nilai_investasi_rp' => $this->rupiah($d['rincian_tambahan']['capex'] ?? null),
-                'lokasi' => array_map(fn ($k) => ['provinsi_kode' => $k], $this->provinsi(implode(' ', array_filter([$teks($profil['lokasi'] ?? null), $teks($proyek['lokasi'] ?? null)])))),
+                // ERD 18 Des: profil_psn.nilai_investasi_miliar (fallback data_umum.psn_nilai_investasi, lalu CAPEX rincian tambahan).
+                'nilai_investasi_rp' => $this->investasi($profilPsn['nilai_investasi_miliar'] ?? null) ?? $this->rupiah($this->larik($d['rincian_tambahan'] ?? [])['capex'] ?? null),
+                // Provinsi terstruktur profil_psn.provinsi[] (fallback teks lokasi proyek).
+                'lokasi' => array_map(fn ($k) => ['provinsi_kode' => $k], $this->provinsi(implode(' ; ', $profilPsn['provinsi'] ?? []))
+                    ?: $this->provinsi(implode(' ', array_filter([$teks($profil['lokasi'] ?? null), $teks($proyek['lokasi'] ?? null)])))),
             ],
             'rincian' => [
                 'tujuan' => $teks($profil['tujuan'] ?? null) ?? $teks($proyek['tujuan'] ?? null),
@@ -129,8 +153,10 @@ class SifSinkronService
                 ])),
             ],
             'kesiapan' => [
-                'jalur_kritis' => $this->jalurKritis($this->baris($kesiapan['jalur_kritis'] ?? [], 'kegiatan')),
-                'penjelasan_html' => $this->strategiJalurKritis($this->baris($kesiapan['jalur_kritis'] ?? [], 'kegiatan')),
+                'jalur_kritis' => $this->jalurKritis($jalur),
+                'penjelasan_html' => $this->strategiJalurKritis($jalur),
+                'anotasi' => $this->kanvasDaftar($this->baris($kesiapan['jalur_kritis_anotasi'] ?? [], 'teks')) ?: null,
+                'struktur_kelembagaan' => $this->strukturKelembagaan($this->larik($kesiapan['struktur_kelembagaan'] ?? [])),
                 'bagian_lain' => array_values(array_filter([
                     $this->bagian('Struktur Kelembagaan', $kesiapan['struktur_kelembagaan'] ?? null, fn ($a) => $this->bagianKelembagaan($a)),
                     $this->bagian('Manajemen Risiko', $kesiapan['manajemen_risiko'] ?? null, fn ($a) => $this->bagianRisiko($this->baris($a, 'risiko'))),
@@ -139,6 +165,103 @@ class SifSinkronService
             ],
             'dokumen' => $this->dokumen($d),
         ];
+    }
+
+    // ------------------------------------------------------------------ ERD 18 Des 2026
+
+    /** Status alur SIF yang dikenal (docs ERD §3); selain itu null. */
+    public function statusSif($v): ?string
+    {
+        $v = Str::lower(trim((string) $v));
+
+        return in_array($v, config('psn_dashboard.psi.sif.status_dikenal'), true) ? $v : null;
+    }
+
+    /** profil_psn (fallback data_umum.psn_*): pemrakarsa, penanggung_jawab, sumber_pembiayaan, nilai_investasi_miliar, provinsi[]. */
+    protected function profilPsn(array $p, array $du): array
+    {
+        $teks = fn ($v) => is_scalar($v) && trim((string) $v) !== '' ? Str::limit(trim((string) $v), 500, '') : null;
+        $prov = $p['provinsi'] ?? $du['psn_provinsi'] ?? [];
+        $prov = array_values(array_filter(array_map($teks, is_array($prov) ? $prov : preg_split('/\s*[,;]\s*/', (string) $prov))));
+        $nilai = $p['nilai_investasi_miliar'] ?? $du['psn_nilai_investasi'] ?? null;
+        $nilai = is_numeric($nilai) ? (float) $nilai : (is_string($nilai) && is_numeric($n = str_replace(['.', ','], ['', '.'], $nilai)) ? (float) $n : null);
+        $sumber = $p['sumber_pembiayaan'] ?? $du['psn_sumber_pembiayaan'] ?? null;
+
+        return array_filter([
+            'pemrakarsa' => $teks($p['pemrakarsa'] ?? $du['psn_nama_pemrakarsa'] ?? null),
+            'penanggung_jawab' => $teks($p['penanggung_jawab'] ?? $du['psn_penanggung_jawab'] ?? null),
+            'sumber_pembiayaan' => $teks($sumber),
+            'sumber_pembiayaan_label' => config('psn_dashboard.psi.sif.sumber_pembiayaan')[(string) $teks($sumber)] ?? null,
+            'nilai_investasi_miliar' => $nilai !== null && $nilai >= 0 ? round($nilai, 2) : null,
+            'provinsi' => $prov ?: null,
+        ], fn ($v) => $v !== null);
+    }
+
+    protected function investasi($miliar): ?string
+    {
+        return is_numeric($miliar) && $miliar > 0 ? number_format((float) $miliar * 1e9, 2, '.', '') : null;
+    }
+
+    /** data_umum.infomemo -> hanya isian teks yang dikenal (urutan config), dipotong wajar. */
+    protected function infomemo($v): ?array
+    {
+        $v = $this->larik($v);
+        $hasil = [];
+        foreach (array_keys(config('psn_dashboard.psi.sif.infomemo')) as $k) {
+            if (is_scalar($v[$k] ?? null) && trim((string) $v[$k]) !== '') {
+                $hasil[$k] = Str::limit(trim((string) $v[$k]), 20000, '');
+            }
+        }
+
+        return $hasil ?: null;
+    }
+
+    /** Posisi & gaya kotak kanvas SIF yang aman disimpan (angka dibatasi, warna #rrggbb, enum bentuk). */
+    protected function kanvas(array $j): ?array
+    {
+        $hasil = [];
+        foreach (['x', 'y', 'w', 'h'] as $k) {
+            if (is_numeric($j[$k] ?? null)) {
+                $hasil[$k] = max(-100000, min(100000, round((float) $j[$k], 1)));
+            }
+        }
+        foreach (['isi', 'tepi', 'warna_teks'] as $k) {
+            if (is_string($j[$k] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $j[$k])) {
+                $hasil[$k] = strtolower($j[$k]);
+            }
+        }
+        if (in_array($j['bentuk'] ?? null, ['kotak', 'bulat', 'elips', 'teks', 'bingkai', 'garis'], true)) {
+            $hasil['bentuk'] = $j['bentuk'];
+        }
+        if (isset($j['putus'])) {
+            $hasil['putus'] = (bool) $j['putus'];
+        }
+
+        return $hasil ?: null;
+    }
+
+    /** Daftar elemen kanvas (anotasi / pihak) + teks & id. */
+    protected function kanvasDaftar(array $daftar, string $kunciTeks = 'teks'): array
+    {
+        return array_values(array_map(fn ($a) => array_filter([
+            'id' => Str::limit((string) ($a['id'] ?? ''), 30, ''),
+            'teks' => Str::limit(trim((string) ($a[$kunciTeks] ?? '')), 500, ''),
+        ] + ($this->kanvas($a) ?? []), fn ($v) => $v !== '' && $v !== null), array_slice($daftar, 0, 300)));
+    }
+
+    protected function strukturKelembagaan(array $s): ?array
+    {
+        $pihak = array_map(fn ($p, $i) => $this->kanvasDaftar([$p], 'nama')[0] + array_filter([
+            'kategori' => is_scalar($p['kategori'] ?? null) ? Str::limit((string) $p['kategori'], 50, '') : null,
+            'tingkat' => is_numeric($p['tingkat'] ?? null) ? (int) $p['tingkat'] : null,
+        ], fn ($v) => $v !== null), $b = $this->baris($s['pihak'] ?? [], 'nama'), array_keys($b));
+        $relasi = array_values(array_map(fn ($r) => array_filter([
+            'dari' => Str::limit((string) ($r['dari'] ?? ''), 30, ''), 'ke' => Str::limit((string) ($r['ke'] ?? ''), 30, ''),
+            'label' => Str::limit(trim((string) ($r['label'] ?? '')), 255, ''),
+            'dua_arah' => (bool) ($r['dua_arah'] ?? false), 'putus' => (bool) ($r['putus'] ?? false), 'siku' => (bool) ($r['siku'] ?? false),
+        ], fn ($v) => $v !== ''), array_slice($this->baris($s['relasi'] ?? []), 0, 500)));
+
+        return $pihak || $relasi ? ['pihak' => array_slice($pihak, 0, 300), 'relasi' => $relasi] : null;
     }
 
     // ------------------------------------------------------------------ bantu
@@ -158,6 +281,9 @@ class SifSinkronService
             // Pendahulu yang tidak dikenal diteruskan apa adanya agar tercatat sebagai peringatan impor.
             'sebelumnya' => array_values(array_map(fn ($p) => $kode[(string) $p] ?? Str::limit((string) $p, 30, ''), (array) ($j['pendahulu'] ?? []))),
             'jalur_kritis' => (bool) ($j['kritis'] ?? false),
+            'durasi_bulan' => is_numeric($j['durasi'] ?? null) && $j['durasi'] >= 0 && $j['durasi'] < 10000 ? round((float) $j['durasi'], 1) : null,
+            'strategi' => filled($j['strategi'] ?? null) && is_scalar($j['strategi']) ? Str::limit(trim((string) $j['strategi']), 5000, '') : null,
+            'kanvas' => $this->kanvas($j),
         ], array_values(array_slice($items, 0, 200)), array_keys(array_values(array_slice($items, 0, 200)))));
     }
 
@@ -179,7 +305,8 @@ class SifSinkronService
         foreach ($d['files']['lampiran'] ?? [] as $l) {
             [$jenis, $judul] = $peta[$l['type'] ?? 'lainnya'] ?? ['LAMPIRAN', Str::headline((string) ($l['type'] ?? 'Lampiran'))];
             $m = $meta[$l['id'] ?? null] ?? [];
-            $hasil[] = array_filter(['jenis' => $jenis, 'judul' => $judul, 'nama_berkas' => Str::limit((string) ($l['original_name'] ?? $m['original_name'] ?? ''), 250, '') ?: null,
+            $hasil[] = array_filter(['jenis' => $jenis, 'judul' => $judul, 'sif_lampiran_id' => is_numeric($l['id'] ?? null) ? (int) $l['id'] : null,
+                'review_status_sif' => in_array($m['review_status'] ?? null, ['pending', 'sesuai', 'perlu_perbaikan'], true) ? $m['review_status'] : null, 'nama_berkas' => Str::limit((string) ($l['original_name'] ?? $m['original_name'] ?? ''), 250, '') ?: null,
                 'url' => $l['url'] ?? null, 'ukuran' => isset($m['file_size']) ? (int) $m['file_size'] : null], fn ($v) => $v !== null);
         }
 

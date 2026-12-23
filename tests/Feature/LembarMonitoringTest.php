@@ -130,6 +130,16 @@ class LembarMonitoringTest extends TestCase
 
         $this->get(route('perencanaan.index'))->assertOk()->assertSee('Lembar Monitoring Penilaian')->assertSee('Kloter 1')->assertSee('66,67%')->assertSee('Gagal KU');
         $this->get(route('perencanaan.index', ['kelompok' => 'PENDING']))->assertOk()->assertSee('Proyek Pipa Transmisi Gas')->assertDontSee('Proyek Bioetanol Jawa Timur');
+        // Ringkasan MCA selesai / gagal KU / kunjungan lapangan dapat diklik dan memfilter daftar.
+        $this->get(route('perencanaan.index'))->assertSee(route('perencanaan.index', ['mca' => 'SELESAI']), false)
+            ->assertSee(route('perencanaan.index', ['ku' => 'GAGAL']), false)->assertSee(route('perencanaan.index', ['kunjungan' => '1']), false);
+        foreach ([['mca', 'SELESAI', 'status_mca', 'SELESAI'], ['ku', 'GAGAL', 'kriteria_utama', 'GAGAL'], ['kunjungan', '1', 'kunjungan_lapangan', 1]] as [$param, $nilai, $kolom, $isi]) {
+            $harap = DB::table('usulan_monitoring')->where($kolom, $isi)->count();
+            $this->assertGreaterThan(0, $harap, "data contoh {$param}");
+            $r = $this->get(route('perencanaan.index', [$param => $nilai]))->assertOk();
+            $this->assertSame($harap, $r->viewData('usulan')->total(), "filter {$param}");
+        }
+        $this->get(route('perencanaan.index', ['ku' => 'SALAH']))->assertSessionHasErrors('ku');
         $id = DB::table('usulan_psn')->where('nama', 'Proyek Bioetanol Jawa Timur')->value('id');
         $this->get(route('perencanaan.show', $id))->assertOk()->assertSee('Monitoring Penilaian Tim')->assertSee('33,33%')->assertSee('https://drive.google.com/a')
             // Susunan tab sama dengan usulan dari PSI; bagian yang tidak ada datanya diberi keterangan.

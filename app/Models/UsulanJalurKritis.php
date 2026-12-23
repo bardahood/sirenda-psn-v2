@@ -18,7 +18,7 @@ class UsulanJalurKritis extends Model
 
     protected function casts(): array
     {
-        return ['sebelumnya' => 'array', 'is_jalur_kritis' => 'boolean'];
+        return ['sebelumnya' => 'array', 'is_jalur_kritis' => 'boolean', 'kanvas' => 'array', 'durasi_bulan' => 'float'];
     }
 
     public function usulan(): BelongsTo

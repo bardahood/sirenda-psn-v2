@@ -4,7 +4,7 @@
         <nav class="text-label text-slate-600"><a href="{{ route('laporan.index') }}" class="text-aksen-700 hover:underline">Laporan Presiden</a> / Arsip &amp; data pendukung</nav>
         <section class="kartu" aria-labelledby="h-arsip">
             <h2 id="h-arsip" class="judul-panel">Arsip Laporan per Cut-off</h2>
-            <p class="label mb-4">Angka setiap laporan dibaca dari snapshot cut-off yang sudah diterbitkan sehingga tidak berubah meskipun data diperbarui kemudian. Laporan di halaman ini bersifat nasional; untuk laporan terfilter gunakan tombol unduh pada Ringkasan Eksekutif atau Portofolio.</p>
+            <p class="label mb-4">Angka setiap laporan dibaca dari snapshot cut-off yang sudah diterbitkan sehingga tidak berubah meskipun data diperbarui kemudian. Laporan di halaman ini bersifat nasional; untuk laporan terfilter gunakan tombol unduh pada Ringkasan Eksekutif atau Profile PSN.</p>
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[1000px] text-left text-isi">
                     <thead class="border-b border-slate-200 text-label text-slate-600">
@@ -31,7 +31,7 @@
                                     <ul class="space-y-1">
                                         <li><a class="text-aksen-700 hover:underline" href="{{ route('laporan.presiden-pdf', ['periode' => $c->kode]) }}">PDF Laporan Presiden</a> · <a class="text-aksen-700 hover:underline" href="{{ route('laporan.presiden-docx', ['periode' => $c->kode]) }}">Word</a></li>
                                         <li><a class="text-aksen-700 hover:underline" href="{{ route('laporan.ringkasan-pdf', ['periode' => $c->kode]) }}">PDF Ringkasan Eksekutif</a></li>
-                                        @can('portofolio.lihat')<li><a class="text-aksen-700 hover:underline" href="{{ route('api.proyek.index', ['periode' => $c->kode, 'format' => 'xlsx']) }}">Excel Portofolio PSN</a></li>@endcan
+                                        @can('portofolio.lihat')<li><a class="text-aksen-700 hover:underline" href="{{ route('api.proyek.index', ['periode' => $c->kode, 'format' => 'xlsx']) }}">Excel Profile PSN</a></li>@endcan
                                         @can('risiko.lihat')<li><a class="text-aksen-700 hover:underline" href="{{ route('laporan.risiko-xlsx', ['periode' => $c->kode]) }}">Excel Register Risiko</a></li>@endcan
                                         <li><a class="text-aksen-700 hover:underline" href="{{ route('laporan.pengisian-xlsx', ['periode' => $c->kode]) }}">Excel Rekap Pengisian & Verifikasi</a></li>
                                     </ul>
