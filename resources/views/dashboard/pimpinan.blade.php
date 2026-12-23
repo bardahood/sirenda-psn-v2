@@ -1,15 +1,9 @@
 @php
     $kamus = \App\Support\Dashboard\KamusIndikator::DAFTAR;
     $cfg = config('psn_dashboard.ringkasan_pimpinan');
-    $tampil = fn ($kode) => (bool) ($cfg['panel'][$kode] ?? true);
-    // Kelas ditulis utuh agar terbaca Tailwind; lebar panel menyesuaikan panel yang disembunyikan di config.
-    $span = [7 => 'layar:col-[span_7/span_7]', 8 => 'layar:col-[span_8/span_8]', 9 => 'layar:col-[span_9/span_9]', 12 => 'layar:col-[span_12/span_12]', 15 => 'layar:col-[span_15/span_15]', 24 => 'layar:col-span-full'];
-    $baris2 = array_filter(['PIM_PESAN' => 9, 'PIM_KEPUTUSAN' => 15], fn ($k) => $tampil($k), ARRAY_FILTER_USE_KEY);
-    $baris3 = array_filter(['PIM_PERHATIAN' => 9, 'PIM_KLASTER' => 8, 'PIM_RESMI' => 7], fn ($k) => $tampil($k), ARRAY_FILTER_USE_KEY);
-    // Semua panel tampil = lebar asli; sebagian disembunyikan = sisanya berbagi rata (1 panel = penuh, 2 dari 3 = 12/12).
-    $lebar = fn (array $baris, int $asli) => count($baris) === $asli ? $baris : array_map(fn () => intdiv(24, max(1, count($baris))), $baris);
-    $kelas = array_map(fn ($n) => $span[$n], $lebar($baris2, 2) + $lebar($baris3, 3));
-    $baris = count(array_filter([$baris2, $baris3]));
+    // Panel per peran (Pengaturan > Peran & Hak Akses) + panel yang dimatikan di config ringkasan_pimpinan.panel.
+    $tata = \App\Support\PanelDashboard::tata(auth()->user(), 'pimpinan');
+    $tampil = fn ($kode) => $tata->tampil($kode);
     // Kartu bertema ikon (sama dengan tab lain) butuh lebar: maksimal 4 per baris (8 kartu = 2 baris), 5-6 kartu = 3 per baris.
     $nKartu = count($cfg['kartu']);
     $kolomKartu = match (true) {
@@ -29,7 +23,7 @@
         'KEPUTUSAN' => ['#4a3aa7', 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'],
         'RESMI' => ['#1baf7a', 'M4 22V4a1 1 0 0 1 1-1h12l-2 4 2 4H5'],
     ];
-    $grid = [0 => 'layar:grid-rows-[auto]', 1 => 'layar:grid-rows-[auto_minmax(0,1fr)]', 2 => 'layar:grid-rows-[auto_repeat(2,minmax(0,1fr))]'][$baris];
+    $grid = $tata->kelasGrid();
 @endphp
 {{-- Dashboard > Ringkasan Pimpinan: satu layar untuk top level (notulensi serah terima butir 15); docs/ringkasan-pimpinan.md.
      Isi & panel diatur di config psn_dashboard.ringkasan_pimpinan. --}}
@@ -60,8 +54,10 @@
 
         <div x-show="meta?.cutoff" x-cloak :aria-busy="memuat" :class="memuat && 'opacity-60 transition-opacity'"
              class="grid grid-cols-1 gap-2.5 md:grid-cols-2 layar:h-full layar:grid-cols-24 {{ $grid }}">
+            @if ($tata->kosong())<div class="kartu col-span-full text-center text-slate-600">Semua panel tab ini disembunyikan untuk peran Anda. Hubungi admin untuk mengatur di Pengaturan &gt; Peran &amp; Hak Akses.</div>@endif
 
             {{-- 1. Angka utama (urutan & pilihan kartu: config ringkasan_pimpinan.kartu) --}}
+            @if ($tampil('KARTU'))
             <div x-data="{ tema: @js($temaKartu), labelNada: { baik: 'Baik', waspada: 'Waspada', buruk: 'Perlu tindakan' } }"
                  class="grid grid-cols-2 gap-2.5 md:col-span-2 md:grid-cols-4 {{ $kolomKartu }} layar:col-span-full" role="list" aria-label="Angka utama">
                 <template x-for="(k, i) in pim?.kartu ?? []" :key="k.kode">
@@ -98,10 +94,11 @@
                     </div>
                 </template>
             </div>
+            @endif
 
             @if ($tampil('PIM_PESAN'))
                 {{-- 2. Pesan kunci --}}
-                <x-panel kode="PIM_PESAN" judul="Pesan Kunci" padat class="md:col-span-2 {{ $kelas['PIM_PESAN'] }}">
+                <x-panel kode="PIM_PESAN" judul="Pesan Kunci" padat class="{{ $tata->kelas('PIM_PESAN') }}">
                     <x-slot:subjudul>Disusun otomatis dari angka cut-off terbit · sama dengan Laporan Presiden</x-slot:subjudul>
                     <ol class="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1 text-[12px] leading-[17px] text-slate-800">
                         <template x-for="(t, i) in pim?.pesan ?? []" :key="i">
@@ -113,7 +110,7 @@
 
             @if ($tampil('PIM_KEPUTUSAN'))
                 {{-- 3. Isu yang membutuhkan keputusan --}}
-                <x-panel kode="PIM_KEPUTUSAN" judul="Isu yang Membutuhkan Keputusan Pimpinan" padat class="md:col-span-2 {{ $kelas['PIM_KEPUTUSAN'] }}">
+                <x-panel kode="PIM_KEPUTUSAN" judul="Isu yang Membutuhkan Keputusan Pimpinan" padat class="{{ $tata->kelas('PIM_KEPUTUSAN') }}">
                     <x-slot:subjudul><span x-text="angka(pim?.keputusan.jumlah ?? 0, 0) + ' isu mencantumkan kebutuhan dukungan pada ' + angka(pim?.keputusan.psn ?? 0, 0) + ' PSN · ' + (pim?.keputusan.daftar.length ?? 0) + ' teratas (1 isu per PSN) · klik untuk detail'"></span></x-slot:subjudul>
                     <div class="min-h-0 flex-1 overflow-y-auto pr-1">
                     <table class="w-full table-fixed text-[11px]">
@@ -145,7 +142,7 @@
 
             @if ($tampil('PIM_PERHATIAN'))
                 {{-- 4. PSN perlu perhatian --}}
-                <x-panel kode="PIM_PERHATIAN" judul="PSN Perlu Perhatian Pimpinan" padat class="{{ $kelas['PIM_PERHATIAN'] }}">
+                <x-panel kode="PIM_PERHATIAN" judul="PSN Perlu Perhatian Pimpinan" padat class="{{ $tata->kelas('PIM_PERHATIAN') }}">
                     <x-slot:subjudul>Peringatan Dini Merah/Oranye & critical path terlambat · klik untuk detail</x-slot:subjudul>
                     <div class="min-h-0 flex-1 overflow-y-auto pr-1">
                     <table class="w-full table-fixed text-[11px]">
@@ -173,7 +170,7 @@
 
             @if ($tampil('PIM_KLASTER'))
                 {{-- 5. Status per klaster --}}
-                <x-panel kode="PIM_KLASTER" judul="Status PSN per Klaster" padat class="{{ $kelas['PIM_KLASTER'] }}">
+                <x-panel kode="PIM_KLASTER" judul="Status PSN per Klaster" padat class="{{ $tata->kelas('PIM_KLASTER') }}">
                     <x-slot:subjudul>Jumlah PSN aktif menurut status progres fisik</x-slot:subjudul>
                     <ul class="flex min-h-0 flex-1 flex-col justify-around gap-1 overflow-y-auto pr-1">
                         <template x-for="k in pim?.klaster.baris ?? []" :key="k.label">
@@ -196,7 +193,7 @@
 
             @if ($tampil('PIM_RESMI'))
                 {{-- 6. Selesai / siap diresmikan --}}
-                <x-panel kode="PIM_RESMI" judul="PSN Selesai / Siap Diresmikan" padat class="{{ $kelas['PIM_RESMI'] }}">
+                <x-panel kode="PIM_RESMI" judul="PSN Selesai / Siap Diresmikan" padat class="{{ $tata->kelas('PIM_RESMI') }}">
                     <x-slot:subjudul><span x-text="'Selesai ' + (pim?.peresmian.tahun ?? '') + ' atau progres fisik ≥ ' + (pim?.peresmian.ambang ?? 90) + '% · ' + angka(pim?.peresmian.jumlah ?? 0, 0) + ' PSN'"></span></x-slot:subjudul>
                     <ul class="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto pr-1 text-[11px]">
                         <template x-for="p in pim?.peresmian.daftar ?? []" :key="p.psn_id">

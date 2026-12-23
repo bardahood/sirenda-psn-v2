@@ -1,4 +1,5 @@
 @php
+    $tata = \App\Support\PanelDashboard::tata(auth()->user(), 'pelaksanaan');
     $kamus = \App\Support\Dashboard\KamusIndikator::DAFTAR;
     // Tinggi grafik: tetap di layar kecil (bergulir), mengisi sisa panel pada mode satu layar.
     $isiPanel = 'h-60 layar:h-auto layar:min-h-0 layar:flex-1';
@@ -31,9 +32,11 @@
         </div>
 
         <div x-show="meta?.cutoff" x-cloak :aria-busy="memuat" :class="memuat && 'opacity-60 transition-opacity'"
-             class="grid grid-cols-1 gap-2.5 md:grid-cols-2 layar:h-full layar:grid-cols-24 layar:grid-rows-[auto_repeat(2,minmax(0,1fr))]">
+             class="grid grid-cols-1 gap-2.5 md:grid-cols-2 layar:h-full layar:grid-cols-24 {{ $tata->kelasGrid() }}">
+            @if ($tata->kosong())<div class="kartu col-span-full text-center text-slate-600">Semua panel tab ini disembunyikan untuk peran Anda. Hubungi admin untuk mengatur di Pengaturan &gt; Peran &amp; Hak Akses.</div>@endif
 
             {{-- 1. Baris KPI strategis (klik -> Profile PSN dengan filter yang sama) --}}
+            @if ($tata->tampil('KARTU'))
             <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:col-span-2 xl:grid-cols-5 layar:col-span-full">
                 <template x-for="k in kartuPl" :key="k.kode">
                     <a :href="k.tautan" class="kartu flex items-center gap-3 !px-4 !py-2.5 transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-aksen" :aria-label="k.judul + ': ' + k.nilai">
@@ -65,23 +68,29 @@
                     </a>
                 </template>
             </div>
+            @endif
 
             {{-- Baris 2 --}}
-            <x-panel kode="PL_KURVA" judul="Kurva S Realisasi Anggaran Profile" grafik="kurva" padat class="layar:col-[span_7/span_7]">
+            @if ($tata->tampil('PL_KURVA'))
+            <x-panel kode="PL_KURVA" judul="Kurva S Realisasi Anggaran Profile" grafik="kurva" padat class="{{ $tata->kelas('PL_KURVA') }}">
                 <x-slot:subjudul><span x-text="teksKurva"></span></x-slot:subjudul>
                 <div class="flex flex-col layar:h-full">
                     <div x-ref="kurva" class="{{ $isiPanel }}" role="img" aria-label="Grafik garis target dan realisasi anggaran kumulatif terhadap pagu per bulan, dengan proyeksi realisasi Desember"></div>
                 </div>
             </x-panel>
+            @endif
 
-            <x-panel kode="PL_KUADRAN" judul="Peta Prioritas: Nilai Investasi vs Deviasi" grafik="kuadran" padat class="layar:col-[span_8/span_8]">
+            @if ($tata->tampil('PL_KUADRAN'))
+            <x-panel kode="PL_KUADRAN" judul="Peta Prioritas: Nilai Investasi vs Deviasi" grafik="kuadran" padat class="{{ $tata->kelas('PL_KUADRAN') }}">
                 <x-slot:subjudul><span x-text="teksKuadran"></span></x-slot:subjudul>
                 <div class="flex flex-col layar:h-full">
                     <div x-ref="kuadran" class="{{ $isiPanel }}" role="img" aria-label="Diagram sebar PSN: deviasi progres terhadap nilai investasi, ukuran titik = isu terbuka"></div>
                 </div>
             </x-panel>
+            @endif
 
-            <x-panel kode="PL_PERHATIAN" judul="Daftar Perhatian Pimpinan" padat class="layar:col-[span_9/span_9]">
+            @if ($tata->tampil('PL_PERHATIAN'))
+            <x-panel kode="PL_PERHATIAN" judul="Daftar Perhatian Pimpinan" padat class="{{ $tata->kelas('PL_PERHATIAN') }}">
                 <x-slot:subjudul>10 PSN dengan skor prioritas tertinggi · arahkan kursor untuk semua alasan · klik untuk detail</x-slot:subjudul>
                 <ol class="divide-y divide-slate-100">
                     <template x-for="(p, i) in pl?.perhatian ?? []" :key="p.psn_id">
@@ -100,9 +109,11 @@
                 </ol>
                 <p x-show="!(pl?.perhatian ?? []).length" class="py-6 text-center text-[12px] text-slate-500">Tidak ada PSN yang memenuhi kriteria perhatian pada filter ini.</p>
             </x-panel>
+            @endif
 
             {{-- Baris 3 --}}
-            <x-panel kode="PL_MATRIKS" judul="Status Pelaksanaan per Klaster" padat class="layar:col-[span_9/span_9]">
+            @if ($tata->tampil('PL_MATRIKS'))
+            <x-panel kode="PL_MATRIKS" judul="Status Pelaksanaan per Klaster" padat class="{{ $tata->kelas('PL_MATRIKS') }}">
                 <x-slot:subjudul>Jumlah PSN aktif pada 14 klaster · klik sel untuk memfilter klaster dan status</x-slot:subjudul>
                 <table class="w-full table-fixed text-[10.5px]">
                     <colgroup><col><col class="w-[3.9rem]"><col class="w-[3.9rem]"><col class="w-[3.9rem]"><col class="w-[3.9rem]"></colgroup>
@@ -126,8 +137,10 @@
                     </tbody>
                 </table>
             </x-panel>
+            @endif
 
-            <x-panel kode="PL_KEPATUHAN" judul="Kepatuhan Pelaporan per K/L" padat class="layar:col-[span_8/span_8]">
+            @if ($tata->tampil('PL_KEPATUHAN'))
+            <x-panel kode="PL_KEPATUHAN" judul="Kepatuhan Pelaporan per K/L" padat class="{{ $tata->kelas('PL_KEPATUHAN') }}">
                 <x-slot:subjudul><span x-text="teksKepatuhan"></span></x-slot:subjudul>
                 <ul class="flex flex-col justify-around gap-0.5 layar:min-h-full">
                     <template x-for="k in kepatuhanTop" :key="k.slug">
@@ -141,8 +154,10 @@
                     </template>
                 </ul>
             </x-panel>
+            @endif
 
-            <x-panel kode="PL_HAMBATAN" judul="Hambatan Utama (Isu Terbuka)" padat class="layar:col-[span_7/span_7]">
+            @if ($tata->tampil('PL_HAMBATAN'))
+            <x-panel kode="PL_HAMBATAN" judul="Hambatan Utama (Isu Terbuka)" padat class="{{ $tata->kelas('PL_HAMBATAN') }}">
                 <x-slot:subjudul><span x-text="teksHambatan"></span></x-slot:subjudul>
                 <div class="flex flex-col layar:min-h-full">
                     <div class="mb-1 flex gap-3 text-[10.5px] text-slate-600">
@@ -163,6 +178,7 @@
                     </ul>
                 </div>
             </x-panel>
+            @endif
 
             {{-- Panel Pergerakan Status disembunyikan (revisi Desember 2026); data tetap tersedia di endpoint pelaksanaan. --}}
         </div>

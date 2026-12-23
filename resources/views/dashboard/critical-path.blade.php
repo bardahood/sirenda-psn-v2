@@ -1,4 +1,5 @@
 @php
+    $tata = \App\Support\PanelDashboard::tata(auth()->user(), 'critical-path');
     $kamus = \App\Support\Dashboard\KamusIndikator::DAFTAR;
 @endphp
 {{-- Dashboard > Critical Path: butir critical path SIRENDA yang perlu fokus/penanganan khusus (notulensi serah terima butir 8);
@@ -26,9 +27,11 @@
         </div>
 
         <div x-show="meta?.cutoff" x-cloak :aria-busy="memuat" :class="memuat && 'opacity-60 transition-opacity'"
-             class="grid grid-cols-1 gap-2.5 md:grid-cols-2 layar:h-full layar:grid-cols-24 layar:grid-rows-[auto_repeat(2,minmax(0,1fr))]">
+             class="grid grid-cols-1 gap-2.5 md:grid-cols-2 layar:h-full layar:grid-cols-24 {{ $tata->kelasGrid() }}">
+            @if ($tata->kosong())<div class="kartu col-span-full text-center text-slate-600">Semua panel tab ini disembunyikan untuk peran Anda. Hubungi admin untuk mengatur di Pengaturan &gt; Peran &amp; Hak Akses.</div>@endif
 
             {{-- 1. Kartu ringkas --}}
+            @if ($tata->tampil('KARTU'))
             <div class="grid grid-cols-2 gap-2.5 md:col-span-2 xl:grid-cols-6 layar:col-span-full">
                 <div class="kartu flex items-center gap-3 !px-4 !py-2.5">
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white shadow" style="background:#1F6FD1">
@@ -72,9 +75,11 @@
                     </div>
                 </div>
             </div>
+            @endif
 
             {{-- 2. Butir perlu penanganan --}}
-            <x-panel kode="CP_DAFTAR" judul="Critical Path Perlu Penanganan" padat class="layar:col-[span_15/span_15]">
+            @if ($tata->tampil('CP_DAFTAR'))
+            <x-panel kode="CP_DAFTAR" judul="Critical Path Perlu Penanganan" padat class="{{ $tata->kelas('CP_DAFTAR') }}">
                 <x-slot:subjudul><span x-text="'Terlambat & Berisiko · ' + (cp?.daftar.length ?? 0) + ' teratas · deviasi bulan (jadwal) atau pp (progres) · klik untuk detail'"></span></x-slot:subjudul>
                 <table class="w-full table-fixed text-[11px]">
                     <colgroup><col class="w-[5.4rem]"><col class="w-[26%]"><col><col class="w-[7.6rem]"><col class="w-[7.4rem]"><col class="w-[2.4rem]"></colgroup>
@@ -96,9 +101,11 @@
                 </table>
                 <p x-show="cp && !cp.daftar.length" class="py-6 text-center text-[12px] text-slate-500">Tidak ada critical path Terlambat atau Berisiko pada filter ini.</p>
             </x-panel>
+            @endif
 
             {{-- 3. PSN dengan critical path bermasalah --}}
-            <x-panel kode="CP_PSN" judul="PSN dengan Critical Path Bermasalah" padat class="layar:col-[span_9/span_9]">
+            @if ($tata->tampil('CP_PSN'))
+            <x-panel kode="CP_PSN" judul="PSN dengan Critical Path Bermasalah" padat class="{{ $tata->kelas('CP_PSN') }}">
                 <x-slot:subjudul>Jumlah butir Terlambat & Berisiko per PSN · klik untuk detail</x-slot:subjudul>
                 <table class="w-full table-fixed text-[11px]">
                     <colgroup><col><col class="w-[3.6rem]"><col class="w-[3.6rem]"><col class="w-[3.2rem]"><col class="w-[2.4rem]"></colgroup>
@@ -119,9 +126,11 @@
                 </table>
                 <p x-show="cp && !cp.psn.length" class="py-6 text-center text-[12px] text-slate-500">Tidak ada PSN dengan critical path bermasalah.</p>
             </x-panel>
+            @endif
 
             {{-- 4. Per klaster --}}
-            <x-panel kode="CP_KLASTER" judul="Status Critical Path per Klaster" padat class="layar:col-[span_9/span_9]">
+            @if ($tata->tampil('CP_KLASTER'))
+            <x-panel kode="CP_KLASTER" judul="Status Critical Path per Klaster" padat class="{{ $tata->kelas('CP_KLASTER') }}">
                 <x-slot:subjudul>Jumlah butir per status · klaster dengan butir terbanyak</x-slot:subjudul>
                 <ul class="flex flex-col justify-around gap-1.5 layar:h-full">
                     <template x-for="k in cp?.klaster ?? []" :key="k.label">
@@ -139,9 +148,11 @@
                     </li>
                 </ul>
             </x-panel>
+            @endif
 
             {{-- 5. Isu penghambat --}}
-            <x-panel kode="CP_ISU" judul="Isu Penghambat Critical Path" padat class="layar:col-[span_15/span_15]">
+            @if ($tata->tampil('CP_ISU'))
+            <x-panel kode="CP_ISU" judul="Isu Penghambat Critical Path" padat class="{{ $tata->kelas('CP_ISU') }}">
                 <x-slot:subjudul><span x-text="'Isu belum selesai pada butir critical path · lewat tenggat dulu · ' + (cp?.isu.length ?? 0) + ' dari ' + (cp?.kartu.isu ?? 0)"></span></x-slot:subjudul>
                 <table class="w-full table-fixed text-[11px]">
                     <colgroup><col class="w-[22%]"><col><col class="w-[18%]"><col class="w-[5.4rem]"></colgroup>
@@ -161,6 +172,7 @@
                 </table>
                 <p x-show="cp && !cp.isu.length" class="py-6 text-center text-[12px] text-slate-500">Tidak ada isu terbuka pada butir critical path.</p>
             </x-panel>
+            @endif
         </div>
     </div>
 </x-app-layout>

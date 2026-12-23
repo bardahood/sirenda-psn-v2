@@ -1,4 +1,5 @@
 @php
+    $tata = \App\Support\PanelDashboard::tata(auth()->user(), 'manfaat');
     $kamus = \App\Support\Dashboard\KamusIndikator::DAFTAR;
 @endphp
 {{-- Dashboard > Manfaat & Dampak (konsep §6.11.5–6.11.6, BR-07; docs/manfaat-dampak.md). --}}
@@ -22,9 +23,11 @@
         </div>
 
         <div x-show="meta?.cutoff" x-cloak :aria-busy="memuat" :class="memuat && 'opacity-60 transition-opacity'"
-             class="grid grid-cols-1 gap-2.5 md:grid-cols-2 layar:h-full layar:grid-cols-24 layar:grid-rows-[auto_repeat(2,minmax(0,1fr))]">
+             class="grid grid-cols-1 gap-2.5 md:grid-cols-2 layar:h-full layar:grid-cols-24 {{ $tata->kelasGrid() }}">
+            @if ($tata->kosong())<div class="kartu col-span-full text-center text-slate-600">Semua panel tab ini disembunyikan untuk peran Anda. Hubungi admin untuk mengatur di Pengaturan &gt; Peran &amp; Hak Akses.</div>@endif
 
             {{-- 1. Kartu KPI Manfaat & Dampak (klik -> Profile PSN tampilan Matriks, kolom Manfaat) --}}
+            @if ($tata->tampil('KARTU'))
             <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:col-span-2 xl:grid-cols-5 layar:col-span-full">
                 <template x-for="k in kartuMf" :key="k.kode">
                     <a :href="k.tautan" class="kartu flex items-center gap-3 !px-4 !py-2.5 transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-aksen" :aria-label="k.judul + ': ' + k.nilai">
@@ -50,9 +53,11 @@
                     </a>
                 </template>
             </div>
+            @endif
 
             {{-- 2. Capaian Trisula per kategori --}}
-            <x-panel kode="MD_KATEGORI" judul="Capaian Trisula Pembangunan per Kategori" padat class="layar:col-[span_9/span_9]">
+            @if ($tata->tampil('MD_KATEGORI'))
+            <x-panel kode="MD_KATEGORI" judul="Capaian Trisula Pembangunan per Kategori" padat class="{{ $tata->kelas('MD_KATEGORI') }}">
                 <x-slot:subjudul><span x-text="'Realisasi ÷ target tahunan ' + (mf?.tahun ?? '') + ', maks. ' + (mf?.ambang.maks ?? 100) + '% per indikator'"></span></x-slot:subjudul>
                 <ul class="flex flex-col justify-around gap-3 layar:h-full">
                     <template x-for="k in mf?.kategori ?? []" :key="k.kode">
@@ -72,9 +77,11 @@
                 </ul>
                 <p x-show="mf && !mf.kpi.trisula.indikator" class="pt-1 text-center text-[11px] text-slate-500">Belum ada indikator Trisula pada PSN aktif sesuai filter.</p>
             </x-panel>
+            @endif
 
             {{-- 3. Sebaran capaian manfaat PSN --}}
-            <x-panel kode="MD_SEBARAN" judul="Sebaran Capaian Manfaat PSN" padat class="layar:col-[span_7/span_7]">
+            @if ($tata->tampil('MD_SEBARAN'))
+            <x-panel kode="MD_SEBARAN" judul="Sebaran Capaian Manfaat PSN" padat class="{{ $tata->kelas('MD_SEBARAN') }}">
                 <x-slot:subjudul><span x-text="'PSN aktif menurut rata-rata capaian manfaat ' + (mf?.tahun ?? '')"></span></x-slot:subjudul>
                 <ul class="flex flex-col justify-around gap-2 layar:h-full">
                     <template x-for="s in mf?.sebaran ?? []" :key="s.kode">
@@ -86,9 +93,11 @@
                     </template>
                 </ul>
             </x-panel>
+            @endif
 
             {{-- 4. Dampak ekonomi & sosial + sampling penilaian manfaat --}}
-            <x-panel kode="MD_DAMPAK_ASPEK" judul="Dampak Ekonomi & Sosial" padat class="layar:col-[span_8/span_8]">
+            @if ($tata->tampil('MD_DAMPAK_ASPEK'))
+            <x-panel kode="MD_DAMPAK_ASPEK" judul="Dampak Ekonomi & Sosial" padat class="{{ $tata->kelas('MD_DAMPAK_ASPEK') }}">
                 <x-slot:subjudul><span x-text="'PSN aktif dengan isian dampak per aspek (dari ' + angka(mf?.dampak.aktif ?? 0, 0) + ' PSN)'"></span></x-slot:subjudul>
                 <div class="flex flex-col justify-between gap-2 layar:h-full">
                     <ul class="space-y-1">
@@ -110,9 +119,11 @@
                     </div>
                 </div>
             </x-panel>
+            @endif
 
             {{-- 5. PSN dengan capaian manfaat terendah --}}
-            <x-panel kode="MD_TERENDAH" judul="PSN dengan Capaian Manfaat Terendah" padat class="layar:col-[span_13/span_13]">
+            @if ($tata->tampil('MD_TERENDAH'))
+            <x-panel kode="MD_TERENDAH" judul="PSN dengan Capaian Manfaat Terendah" padat class="{{ $tata->kelas('MD_TERENDAH') }}">
                 <x-slot:subjudul><span x-text="'Rata-rata capaian indikator Trisula & penerima manfaat ' + (mf?.tahun ?? '') + ' · klik untuk detail'"></span></x-slot:subjudul>
                 <table class="w-full table-fixed text-[11px]">
                     <colgroup><col><col class="w-[4.5rem]"><col class="w-[4.5rem]"><col class="w-[6.5rem]"><col class="w-[5.5rem]"></colgroup>
@@ -133,9 +144,11 @@
                 </table>
                 <p x-show="!(mf?.terendah ?? []).length" class="py-6 text-center text-[12px] text-slate-500" x-text="'Belum ada PSN dengan realisasi manfaat ' + (mf?.tahun ?? '') + ' pada filter ini.'"></p>
             </x-panel>
+            @endif
 
             {{-- 6. Capaian manfaat per klaster --}}
-            <x-panel kode="MD_KLASTER" judul="Capaian Manfaat per Klaster" padat class="layar:col-[span_11/span_11]">
+            @if ($tata->tampil('MD_KLASTER'))
+            <x-panel kode="MD_KLASTER" judul="Capaian Manfaat per Klaster" padat class="{{ $tata->kelas('MD_KLASTER') }}">
                 <x-slot:subjudul>Klaster dengan PSN aktif terbanyak · PSN berdata manfaat, rata-rata capaian, dan data dampak</x-slot:subjudul>
                 <table class="w-full table-fixed text-[11px]">
                     <colgroup><col><col class="w-[3.2rem]"><col class="w-[4rem]"><col class="w-[6rem]"><col class="w-[3.8rem]"></colgroup>
@@ -155,6 +168,7 @@
                     </tbody>
                 </table>
             </x-panel>
+            @endif
         </div>
     </div>
 </x-app-layout>

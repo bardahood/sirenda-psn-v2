@@ -1,4 +1,5 @@
 @php
+    $tata = \App\Support\PanelDashboard::tata(auth()->user(), 'peringatan');
     $kamus = \App\Support\Dashboard\KamusIndikator::DAFTAR;
 @endphp
 {{-- Dashboard > Peringatan Dini: EWS 4 level (konsep §6.12) & KPI Waktu (§6.11.3); docs/ews-kpi-waktu.md. --}}
@@ -22,9 +23,11 @@
         </div>
 
         <div x-show="meta?.cutoff" x-cloak :aria-busy="memuat" :class="memuat && 'opacity-60 transition-opacity'"
-             class="grid grid-cols-1 gap-2.5 md:grid-cols-2 layar:h-full layar:grid-cols-24 layar:grid-rows-[auto_repeat(2,minmax(0,1fr))]">
+             class="grid grid-cols-1 gap-2.5 md:grid-cols-2 layar:h-full layar:grid-cols-24 {{ $tata->kelasGrid() }}">
+            @if ($tata->kosong())<div class="kartu col-span-full text-center text-slate-600">Semua panel tab ini disembunyikan untuk peran Anda. Hubungi admin untuk mengatur di Pengaturan &gt; Peran &amp; Hak Akses.</div>@endif
 
             {{-- 1. Kartu level EWS + KPI Waktu --}}
+            @if ($tata->tampil('KARTU'))
             <div class="grid grid-cols-2 gap-2.5 md:col-span-2 xl:grid-cols-6 layar:col-span-full">
                 <template x-for="l in ew?.level ?? []" :key="l.kode">
                     <div class="kartu flex items-center gap-3 !px-4 !py-2.5" :aria-label="'Level ' + l.label + ': ' + l.jumlah + ' PSN'">
@@ -68,9 +71,11 @@
                     </div>
                 </div>
             </div>
+            @endif
 
             {{-- 2. Pemicu peringatan --}}
-            <x-panel kode="EWS_PEMICU" judul="Pemicu Peringatan" padat class="layar:col-[span_8/span_8]">
+            @if ($tata->tampil('EWS_PEMICU'))
+            <x-panel kode="EWS_PEMICU" judul="Pemicu Peringatan" padat class="{{ $tata->kelas('EWS_PEMICU') }}">
                 <x-slot:subjudul>Jumlah PSN per aturan dan level · satu PSN dapat memicu beberapa aturan</x-slot:subjudul>
                 <ul class="flex flex-col justify-around gap-1.5 layar:h-full">
                     <template x-for="p in ew?.pemicu ?? []" :key="p.kode">
@@ -87,9 +92,11 @@
                     </li>
                 </ul>
             </x-panel>
+            @endif
 
             {{-- 3. Daftar peringatan Merah & Oranye --}}
-            <x-panel kode="EWS_DAFTAR" judul="Daftar Peringatan Dini (Merah & Oranye)" padat class="layar:col-[span_16/span_16]">
+            @if ($tata->tampil('EWS_DAFTAR'))
+            <x-panel kode="EWS_DAFTAR" judul="Daftar Peringatan Dini (Merah & Oranye)" padat class="{{ $tata->kelas('EWS_DAFTAR') }}">
                 <x-slot:subjudul><span x-text="'Merah: eskalasi · Oranye: intervensi · ' + (ew?.daftar.length ?? 0) + ' teratas · klik untuk detail'"></span></x-slot:subjudul>
                 <ol class="divide-y divide-slate-100">
                     <template x-for="(p, i) in ew?.daftar ?? []" :key="p.psn_id">
@@ -109,9 +116,11 @@
                 </ol>
                 <p x-show="!(ew?.daftar ?? []).length" class="py-6 text-center text-[12px] text-slate-500">Tidak ada PSN berlevel Merah atau Oranye pada filter ini.</p>
             </x-panel>
+            @endif
 
             {{-- 4. KPI Waktu --}}
-            <x-panel kode="EWS_WAKTU" judul="KPI Waktu: Rencana vs Perkiraan Selesai" padat class="layar:col-[span_8/span_8]">
+            @if ($tata->tampil('EWS_WAKTU'))
+            <x-panel kode="EWS_WAKTU" judul="KPI Waktu: Rencana vs Perkiraan Selesai" padat class="{{ $tata->kelas('EWS_WAKTU') }}">
                 <x-slot:subjudul><span x-text="'Perkiraan: ' + (ew?.waktu.sumber.EVALUASI ?? 0) + ' PSN dari Evaluasi (D3), ' + (ew?.waktu.sumber.PROYEKSI ?? 0) + ' PSN proyeksi laju progres'"></span></x-slot:subjudul>
                 <ul class="flex flex-col justify-around gap-1.5 layar:h-full">
                     <template x-for="s in ew?.waktu.status ?? []" :key="s.kode">
@@ -123,9 +132,11 @@
                     </template>
                 </ul>
             </x-panel>
+            @endif
 
             {{-- 5. PSN paling mundur --}}
-            <x-panel kode="EWS_MUNDUR" judul="PSN dengan Jadwal Paling Mundur" padat class="layar:col-[span_8/span_8]">
+            @if ($tata->tampil('EWS_MUNDUR'))
+            <x-panel kode="EWS_MUNDUR" judul="PSN dengan Jadwal Paling Mundur" padat class="{{ $tata->kelas('EWS_MUNDUR') }}">
                 <x-slot:subjudul>Target vs perkiraan selesai · deviasi bulan · klik untuk detail</x-slot:subjudul>
                 <table class="w-full table-fixed text-[11px]">
                     <colgroup><col><col class="w-[2.8rem]"><col class="w-[4.2rem]"><col class="w-[3.6rem]"></colgroup>
@@ -145,9 +156,11 @@
                 </table>
                 <p x-show="!(ew?.mundur ?? []).length" class="py-6 text-center text-[12px] text-slate-500">Tidak ada PSN dengan jadwal mundur pada filter ini.</p>
             </x-panel>
+            @endif
 
             {{-- 6. Capaian milestone --}}
-            <x-panel kode="EWS_MILESTONE" judul="Capaian Milestone" padat class="layar:col-[span_8/span_8]">
+            @if ($tata->tampil('EWS_MILESTONE'))
+            <x-panel kode="EWS_MILESTONE" judul="Capaian Milestone" padat class="{{ $tata->kelas('EWS_MILESTONE') }}">
                 <x-slot:subjudul><span x-text="'Milestone B3 kertas kerja Evaluasi terbaru · ' + angka(ew?.milestone.psn ?? 0, 0) + ' PSN berisi milestone'"></span></x-slot:subjudul>
                 <ul class="space-y-1">
                     <template x-for="m in ew?.milestone.per_kode ?? []" :key="m.kode">
@@ -164,6 +177,7 @@
                 <p x-show="ew && !ew.milestone.total" class="py-6 text-center text-[12px] text-slate-500">Belum ada isian milestone pada kertas kerja Evaluasi Status PSN.</p>
                 <p x-show="ew?.milestone.total" class="mt-1 flex gap-3 text-[10.5px] text-slate-500"><span class="inline-flex items-center gap-1"><span class="titik-ON_TRACK"></span>Selesai</span><span class="inline-flex items-center gap-1"><span class="titik-MERAH"></span>Terlambat</span></p>
             </x-panel>
+            @endif
         </div>
     </div>
 </x-app-layout>

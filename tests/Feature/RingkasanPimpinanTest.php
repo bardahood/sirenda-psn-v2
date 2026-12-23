@@ -80,7 +80,7 @@ class RingkasanPimpinanTest extends TestCase
         $d = $this->getJson('/api/v1/dashboard/pimpinan')->assertOk()->json('data');
         $this->assertSame(['CP', 'PSN'], collect($d['kartu'])->pluck('kode')->all());
         $this->assertCount(2, $d['pesan']);
-        $this->get('/dashboard/pimpinan')->assertOk()->assertDontSee('PSN Selesai / Siap Diresmikan')->assertSee('layar:col-[span_12/span_12]', false);
+        $this->get('/dashboard/pimpinan')->assertOk()->assertDontSee('id="judul-PIM_RESMI"', false)->assertSee('layar:col-[span_13/span_13]', false);
     }
 
     public function test_cakupan_unit(): void

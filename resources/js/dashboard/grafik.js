@@ -38,6 +38,8 @@ const dasar = {
 const instans = new WeakMap();
 
 export function render(el, opsi, onKlik) {
+    // Panel bisa disembunyikan per peran (Pengaturan > Peran & Hak Akses): elemennya tidak ada di halaman.
+    if (!el) return null;
     let c = instans.get(el);
     if (!c) {
         c = echarts.init(el, null, { renderer: 'canvas' });

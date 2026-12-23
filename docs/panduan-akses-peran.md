@@ -112,6 +112,22 @@ Aturan centang:
 - Super Admin selalu dapat membuka semua tab.
 - Izin disimpan sebagai `dashboard.{kode}`. Daftar tab ada di `config/psn_dashboard.php` → `rbac.tab_dashboard`.
 
+#### Panel (visual) per tab
+Di bawah tiap tab yang dicentang ada tautan **Panel ditampilkan: n/m**. Klik untuk memilih kartu angka utama dan panel grafik/tabel tab itu. Tombol **Semua** dan **Kosongkan** mencentang atau mengosongkan semua panel tab tersebut.
+
+Cara kerjanya:
+- Panel yang tidak dicentang tidak dirender sama sekali, sehingga tidak dapat dilihat atau diunduh (PNG/CSV) oleh peran itu.
+- Panel lain di baris yang sama melebar proporsional mengisi 24 kolom. Bila satu baris kosong, baris lain mengisi tinggi layar. Dashboard tetap muat satu layar pada ≥ 1536×864.
+- Layar tablet dan ponsel: panel ditumpuk 1–2 kolom dan halaman digulir vertikal. Bilah tab Dashboard digulir ke samping di dalam bilahnya sendiri.
+- Tab yang semua panelnya dikosongkan menampilkan pesan "Semua panel tab ini disembunyikan untuk peran Anda".
+
+Aturan centang:
+- Peran yang belum pernah diatur per panel tetap melihat semua panel, sesuai perilaku sebelumnya.
+- Pengguna dengan beberapa peran melihat gabungannya: cukup satu peran yang mengizinkan.
+- Super Admin selalu melihat semua panel.
+- Panel Ringkasan Pimpinan yang dimatikan di `config/psn_dashboard.php` → `ringkasan_pimpinan.panel` tetap tersembunyi untuk semua peran.
+- Izin disimpan sebagai `panel.{tab}.{kode}` (kode `KARTU` = kartu angka utama) dengan penanda `panel.diatur`. Susunan baris dan lebar asli panel ada di `rbac.panel_dashboard`.
+
 ### 5.1b Akses menu Pengisian, Lapangan, Peta & Kamus per peran
 Di bawah tabel modul pada **Pengaturan > Peran & Hak Akses** terdapat kotak **Akses menu Pengisian, Lapangan, Peta & Kamus**. Empat menu dapat dicentang per peran:
 

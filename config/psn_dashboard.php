@@ -135,6 +135,35 @@ return [
             'manfaat' => ['label' => 'Manfaat & Dampak', 'rute' => 'dashboard.manfaat', 'api' => ['manfaat']],
         ],
         'tab_dashboard_awal' => 'ikhtisar', // tujuan menu Dashboard di topbar bila diizinkan
+        // Panel (visual) per tab Dashboard yang dapat disembunyikan per peran (izin panel.{tab}.{kode}, penanda panel.diatur).
+        // 'baris' = susunan asli grid 24 kolom pada layar >= 1536 px: [kode => [judul, lebar]]. Panel tersembunyi -> panel lain
+        // di barisnya melebar proporsional; baris kosong -> baris lain mengisi tinggi layar. 'md_lebar' = panel 2 kolom di tablet.
+        'panel_dashboard' => [
+            'pimpinan' => ['kartu' => 'Kartu angka utama', 'md_lebar' => ['PIM_PESAN', 'PIM_KEPUTUSAN'], 'baris' => [
+                ['PIM_PESAN' => ['Pesan Kunci', 9], 'PIM_KEPUTUSAN' => ['Isu yang Membutuhkan Keputusan Pimpinan', 15]],
+                ['PIM_PERHATIAN' => ['PSN Perlu Perhatian Pimpinan', 9], 'PIM_KLASTER' => ['Status PSN per Klaster', 8], 'PIM_RESMI' => ['PSN Selesai / Siap Diresmikan', 7]],
+            ]],
+            'ikhtisar' => ['kartu' => 'Kartu angka utama', 'md_lebar' => ['IKH_RKP'], 'baris' => [
+                ['IKH_RKP' => ['Perjalanan Daftar PSN dalam RKP', 15], 'IKH_SKEMA' => ['Porsi Skema Pendanaan', 9]],
+                ['IKH_WILAYAH' => ['Sebaran PSN menurut Wilayah', 14], 'IKH_STATUS' => ['Status Tahapan & Target Selesai', 10]],
+            ]],
+            'pelaksanaan' => ['kartu' => 'Kartu angka utama', 'md_lebar' => [], 'baris' => [
+                ['PL_KURVA' => ['Kurva S Realisasi Anggaran', 7], 'PL_KUADRAN' => ['Peta Prioritas: Nilai Investasi vs Deviasi', 8], 'PL_PERHATIAN' => ['Daftar Perhatian Pimpinan', 9]],
+                ['PL_MATRIKS' => ['Status Pelaksanaan per Klaster', 9], 'PL_KEPATUHAN' => ['Kepatuhan Pelaporan per K/L', 8], 'PL_HAMBATAN' => ['Hambatan Utama (Isu Terbuka)', 7]],
+            ]],
+            'peringatan' => ['kartu' => 'Kartu angka utama', 'md_lebar' => [], 'baris' => [
+                ['EWS_PEMICU' => ['Pemicu Peringatan', 8], 'EWS_DAFTAR' => ['Daftar Peringatan Dini (Merah & Oranye)', 16]],
+                ['EWS_WAKTU' => ['KPI Waktu: Rencana vs Perkiraan Selesai', 8], 'EWS_MUNDUR' => ['PSN dengan Jadwal Paling Mundur', 8], 'EWS_MILESTONE' => ['Capaian Milestone', 8]],
+            ]],
+            'critical-path' => ['kartu' => 'Kartu angka utama', 'md_lebar' => [], 'baris' => [
+                ['CP_DAFTAR' => ['Critical Path Perlu Penanganan', 15], 'CP_PSN' => ['PSN dengan Critical Path Bermasalah', 9]],
+                ['CP_KLASTER' => ['Status Critical Path per Klaster', 9], 'CP_ISU' => ['Isu Penghambat Critical Path', 15]],
+            ]],
+            'manfaat' => ['kartu' => 'Kartu angka utama', 'md_lebar' => [], 'baris' => [
+                ['MD_KATEGORI' => ['Capaian Trisula Pembangunan per Kategori', 9], 'MD_SEBARAN' => ['Sebaran Capaian Manfaat PSN', 7], 'MD_DAMPAK_ASPEK' => ['Dampak Ekonomi & Sosial', 8]],
+                ['MD_TERENDAH' => ['PSN dengan Capaian Manfaat Terendah', 13], 'MD_KLASTER' => ['Capaian Manfaat per Klaster', 11]],
+            ]],
+        ],
         // Menu yang dapat dicentang tersendiri per peran (izin menu.{kode}, penanda menu.diatur).
         // 'syarat' = izin modul yang tetap wajib dimiliki; peran yang belum pernah diatur membuka semua menu ini.
         'menu_atur' => [
