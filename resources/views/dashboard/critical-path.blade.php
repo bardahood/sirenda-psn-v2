@@ -4,7 +4,7 @@
 @endphp
 {{-- Dashboard > Critical Path: butir critical path SIRENDA yang perlu fokus/penanganan khusus (notulensi serah terima butir 8);
      docs/critical-path-dashboard.md. --}}
-<x-app-layout judul="Dashboard Monitoring & Evaluasi PSN" :layar-penuh="true">
+<x-app-layout judul="Dashboard PSN" :layar-penuh="true">
     <x-slot:infoJudul>
         <span x-data x-show="$store.statusDasbor.tanggal" x-cloak title="Dashboard selalu memakai cut-off terbit terbaru">Data per <b class="text-slate-700" x-text="$store.statusDasbor.tanggal"></b></span>
     </x-slot:infoJudul>

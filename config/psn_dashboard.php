@@ -2,7 +2,7 @@
 
 /*
 |--------------------------------------------------------------------------
-| Konfigurasi Dashboard Monev PSN
+| Konfigurasi Dashboard PSN
 |--------------------------------------------------------------------------
 | Semua ambang, bobot, pemetaan kode, dan TTL cache disimpan di sini --
 | jangan di-hardcode di service/controller. Definisi indikator lengkap ada di

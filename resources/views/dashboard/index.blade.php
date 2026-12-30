@@ -4,7 +4,7 @@
     // Tinggi grafik: tetap di layar kecil (bergulir), mengisi sisa panel pada mode satu layar.
     $isiPanel = 'h-60 layar:h-auto layar:min-h-0 layar:flex-1';
 @endphp
-<x-app-layout judul="Dashboard Monitoring & Evaluasi PSN" :layar-penuh="true">
+<x-app-layout judul="Dashboard PSN" :layar-penuh="true">
     <x-slot:infoJudul>
         {{-- Pengganti pilihan periode: dashboard selalu memakai cut-off terbit terbaru. --}}
         <span x-data x-show="$store.statusDasbor.tanggal" x-cloak title="Dashboard selalu memakai cut-off terbit terbaru">Data per <b class="text-slate-700" x-text="$store.statusDasbor.tanggal"></b></span>

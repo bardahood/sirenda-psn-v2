@@ -1,4 +1,4 @@
-# Kamus Indikator Dashboard Monev PSN
+# Kamus Indikator Dashboard PSN
 
 Semua ambang dan bobot dibaca dari `config/psn_dashboard.php`. Angka per cut-off selalu dibaca dari tabel `snapshot_*` (dibekukan oleh `php artisan psn:snapshot {YYYY-MM}`). Pembanding "Δ" = cut-off terbit sebelumnya.
 

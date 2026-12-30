@@ -3,7 +3,7 @@
     $kamus = \App\Support\Dashboard\KamusIndikator::DAFTAR;
 @endphp
 {{-- Dashboard > Manfaat & Dampak (konsep §6.11.5–6.11.6, BR-07; docs/manfaat-dampak.md). --}}
-<x-app-layout judul="Dashboard Monitoring & Evaluasi PSN" :layar-penuh="true">
+<x-app-layout judul="Dashboard PSN" :layar-penuh="true">
     <x-slot:infoJudul>
         <span x-data x-show="$store.statusDasbor.tanggal" x-cloak title="Dashboard selalu memakai cut-off terbit terbaru">Data per <b class="text-slate-700" x-text="$store.statusDasbor.tanggal"></b></span>
     </x-slot:infoJudul>
