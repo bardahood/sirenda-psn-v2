@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Validator;
 /**
  * Filter global dashboard yang dibawa lewat query string dan berlaku lintas halaman:
  * periode=2026-09&prov=31,32&klaster=3,7&dit=12&status=terlambat&kat=psn&dana=kpbu&psn=12,40
- * &kl=kementerian-perhubungan&thn=2029,2030&sumber=permenko&stat=3,4 (status PSN SIRENDA, ref_status_psn.id)
+ * &kl=kementerian-perhubungan&thn=2029,2030&terbit=2016,2020&sumber=permenko&stat=3,4 (status PSN SIRENDA, ref_status_psn.id)
  */
 final class FilterGlobal
 {
@@ -29,6 +29,7 @@ final class FilterGlobal
      * @param  int[]  $klUnit  ref_unit_kerja.id anggota $kl (hasil ekspansi)
      * @param  int[]  $thn  tahun target selesai
      * @param  ?string  $sumber  sumber penetapan PSN: RKP | PERMENKO
+     * @param  int[]  $terbit  tahun terbit (penetapan) PSN
      */
     public function __construct(
         public readonly ?string $periode = null,
@@ -44,6 +45,7 @@ final class FilterGlobal
         public readonly array $thn = [],
         public readonly ?string $sumber = null,
         public readonly array $stat = [],
+        public readonly array $terbit = [],
     ) {}
 
     public static function fromRequest(Request $request): self
@@ -63,6 +65,7 @@ final class FilterGlobal
             'thn' => $daftar('thn'),
             'sumber' => $request->query('sumber') ? strtolower($request->query('sumber')) : null,
             'stat' => $daftar('stat'),
+            'terbit' => $daftar('terbit'),
         ];
 
         Validator::make($input, [
@@ -79,6 +82,8 @@ final class FilterGlobal
             'kl.*' => ['regex:/^[a-z0-9-]{1,120}$/'],
             'thn' => ['array', 'max:50'],
             'thn.*' => ['integer', 'between:1900,2100'],
+            'terbit' => ['array', 'max:50'],
+            'terbit.*' => ['integer', 'between:1900,2100'],
             'stat' => ['array', 'max:20'],
             'stat.*' => ['integer', 'min:1'],
             'sumber' => ['nullable', 'in:'.strtolower(implode(',', config('psn_dashboard.sumber_psn')))],
@@ -88,6 +93,7 @@ final class FilterGlobal
             '*.*.in' => 'Nilai filter tidak dikenal.',
             '*.*.integer' => 'Nilai filter harus berupa angka.',
             'thn.*.between' => 'Tahun tidak valid.',
+            'terbit.*.between' => 'Tahun terbit tidak valid.',
         ])->validate();
 
         return new self(
@@ -104,13 +110,14 @@ final class FilterGlobal
             array_values(array_unique(array_map('intval', $input['thn']))),
             $input['sumber'] ? strtoupper($input['sumber']) : null,
             array_values(array_unique(array_map('intval', $input['stat']))),
+            array_values(array_unique(array_map('intval', $input['terbit']))),
         );
     }
 
     /** Salinan dengan periode berbeda (mis. untuk pembanding cut-off sebelumnya). */
     public function denganPeriode(?string $periode): self
     {
-        return new self($periode, $this->prov, $this->klaster, $this->dit, $this->status, $this->kat, $this->dana, $this->psn, $this->kl, $this->klUnit, $this->thn, $this->sumber, $this->stat);
+        return new self($periode, $this->prov, $this->klaster, $this->dit, $this->status, $this->kat, $this->dana, $this->psn, $this->kl, $this->klUnit, $this->thn, $this->sumber, $this->stat, $this->terbit);
     }
 
     /**
@@ -129,6 +136,7 @@ final class FilterGlobal
             && $irisan($this->dit, array_map('intval', (array) $row->unit_kerja_id))
             && (! $this->kl || array_intersect($this->klUnit, array_map('intval', (array) $row->unit_kerja_id)))
             && (! $this->thn || in_array((int) $row->tahun_selesai, $this->thn, true))
+            && (! $this->terbit || in_array((int) ($row->tahun_terbit ?? 0), $this->terbit, true))
             && (! $this->sumber || ($row->sumber ?? null) === $this->sumber)
             && (! $this->status || in_array($row->status_progres, $this->status, true))
             && (! $this->stat || in_array((int) $row->status_psn_id, $this->stat, true))
@@ -170,6 +178,7 @@ final class FilterGlobal
         $this->kat && $q->where("{$t}.kategori", $this->kat);
         $this->psn && $q->whereIn("{$t}.psn_id", $this->psn);
         $this->thn && $q->whereIn("{$t}.tahun_selesai", $this->thn);
+        $this->terbit && $q->whereIn("{$t}.tahun_terbit", $this->terbit);
         $this->sumber && $q->where("{$t}.sumber", $this->sumber);
         $this->stat && $q->whereIn("{$t}.status_psn_id", $this->stat);
     }
@@ -190,6 +199,7 @@ final class FilterGlobal
             'thn' => $this->thn ? implode(',', $this->thn) : null,
             'sumber' => $this->sumber ? strtolower($this->sumber) : null,
             'stat' => $this->stat ? implode(',', $this->stat) : null,
+            'terbit' => $this->terbit ? implode(',', $this->terbit) : null,
         ]);
     }
 }

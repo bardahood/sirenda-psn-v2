@@ -2220,6 +2220,7 @@ CREATE TABLE `snapshot_psn` (
   `kategori` varchar(10) DEFAULT NULL COMMENT 'PSN|PKPN',
   `sumber` varchar(10) DEFAULT NULL COMMENT 'RKP|PERMENKO (dari psn.sumber_input)',
   `tahun_selesai` smallint(5) unsigned DEFAULT NULL COMMENT 'psn.tahun_selesai pada cut-off',
+  `tahun_terbit` smallint(5) unsigned DEFAULT NULL COMMENT 'psn.tahun_terbit (tahun penetapan PSN) pada cut-off',
   `provinsi_kode` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`provinsi_kode`)),
   `unit_kerja_id` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`unit_kerja_id`)),
   `sumber_dana_id` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`sumber_dana_id`)),

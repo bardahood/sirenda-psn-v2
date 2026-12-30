@@ -1462,6 +1462,7 @@
 | `kategori` | varchar(10) | ya |  | PSN\|PKPN |
 | `sumber` | varchar(10) | ya |  | RKP\|PERMENKO (dari psn.sumber_input) |
 | `tahun_selesai` | smallint(5) unsigned | ya |  | psn.tahun_selesai pada cut-off |
+| `tahun_terbit` | smallint(5) unsigned | ya |  | psn.tahun_terbit (tahun penetapan PSN) pada cut-off |
 | `provinsi_kode` | longtext | ya |  |  |
 | `unit_kerja_id` | longtext | ya |  |  |
 | `sumber_dana_id` | longtext | ya |  |  |

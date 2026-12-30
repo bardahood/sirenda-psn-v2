@@ -63,15 +63,28 @@
         </div>
     </div>
 
-    {{-- Tahun target selesai PSN --}}
-    <div class="relative" x-data="multiPilih('thn', 'tahun', 'Tahun selesai')" @keydown.escape="buka = false" @click.outside="buka = false">
-        <button type="button" class="kotak-filter" @click="buka = !buka" :aria-expanded="buka" aria-haspopup="listbox" :class="terpilih.length && '!border-aksen'">
-            <span><span class="kotak-filter-label">Tahun Selesai</span><span class="kotak-filter-nilai" x-text="ringkas === 'Semua' ? 'Semua Tahun' : (terpilih.length > 1 ? [...terpilih].sort().join(', ') : ringkas)"></span></span>
+    {{-- Tahun: target selesai (thn) dan tahun terbit/penetapan PSN (terbit), satu kotak dua tab agar subbar tetap satu baris. --}}
+    <div class="relative" x-data="{ buka: false, tab: $store.filter.nilai.terbit.length && ! $store.filter.nilai.thn.length ? 'terbit' : 'thn' }" @keydown.escape="buka = false" @click.outside="buka = false">
+        <button type="button" class="kotak-filter" @click="buka = !buka" :aria-expanded="buka" aria-haspopup="dialog"
+                :class="($store.filter.nilai.thn.length || $store.filter.nilai.terbit.length) && '!border-aksen'">
+            <span><span class="kotak-filter-label">Tahun</span>
+                <span class="kotak-filter-nilai" x-text="(() => { const s = [...$store.filter.nilai.thn].sort(), t = [...$store.filter.nilai.terbit].sort(); return !s.length && !t.length ? 'Semua Tahun' : [s.length && 'Selesai ' + s.join(', '), t.length && 'Terbit ' + t.join(', ')].filter(Boolean).join(' · '); })()"></span></span>
             {!! $chevron !!}
         </button>
-        <div x-show="buka" x-cloak x-transition.opacity class="absolute right-0 z-40 mt-1 w-48 rounded-kartu border border-slate-200 bg-white p-2 shadow-lg">
-            <p class="mb-1 px-2 text-[11px] text-slate-500">Tahun target selesai PSN</p>
-            @include('components.partials.daftar-pilih')
+        <div x-show="buka" x-cloak x-transition.opacity class="absolute right-0 z-40 mt-1 w-56 rounded-kartu border border-slate-200 bg-white p-2 shadow-lg">
+            <div class="mb-2 inline-flex rounded-lg border border-slate-200 p-0.5" role="tablist" aria-label="Jenis tahun">
+                <button type="button" role="tab" :aria-selected="tab === 'thn'" @click="tab = 'thn'" :class="tab === 'thn' ? 'bg-primer text-white' : 'text-slate-600'" class="rounded-md px-3 py-1 text-label">Tahun selesai</button>
+                <button type="button" role="tab" :aria-selected="tab === 'terbit'" @click="tab = 'terbit'" :class="tab === 'terbit' ? 'bg-primer text-white' : 'text-slate-600'" class="rounded-md px-3 py-1 text-label">Tahun terbit</button>
+            </div>
+            <div x-show="tab === 'thn'" x-data="multiPilih('thn', 'tahun', 'Tahun selesai')">
+                <p class="mb-1 px-2 text-[11px] text-slate-500">Tahun target selesai PSN</p>
+                @include('components.partials.daftar-pilih')
+            </div>
+            <div x-show="tab === 'terbit'" x-data="multiPilih('terbit', 'tahun_terbit', 'Tahun terbit')">
+                <p class="mb-1 px-2 text-[11px] text-slate-500">Tahun terbit (penetapan) PSN</p>
+                @include('components.partials.daftar-pilih')
+                <p x-show="! ($store.filter.opsi.tahun_terbit ?? []).length" class="px-2 py-1 text-[11px] text-slate-500">Tahun terbit belum tercatat pada data PSN.</p>
+            </div>
         </div>
     </div>
 

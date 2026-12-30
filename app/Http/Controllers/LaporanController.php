@@ -186,6 +186,7 @@ class LaporanController extends Controller
             'Direktorat' => $f->dit ? $nama('ref_unit_kerja', 'id', $f->dit) : null,
             'Kementerian/Lembaga' => $f->kl ? collect($f->kl)->map(fn ($s) => Kementerian::daftar()[$s]['label'] ?? $s)->implode(', ') : null,
             'Tahun target selesai' => $f->thn ? implode(', ', $f->thn) : null,
+            'Tahun terbit PSN' => $f->terbit ? implode(', ', $f->terbit) : null,
             'Status PSN' => $f->stat ? $nama('ref_status_psn', 'id', $f->stat) : null,
             'Status progres' => $f->status ? implode(', ', array_map(fn ($s) => StatusProgres::from($s)->label(), $f->status)) : null,
             'Sumber PSN' => $f->sumber ? config('psn_dashboard.label_sumber_psn')[$f->sumber] : null,

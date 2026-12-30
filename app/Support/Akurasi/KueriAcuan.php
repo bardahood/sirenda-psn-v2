@@ -61,6 +61,9 @@ class KueriAcuan
         if ($this->f->thn) {
             $w[] = 'p.tahun_selesai IN ('.$this->tanda($this->f->thn).')';
         }
+        if ($this->f->terbit) {
+            $w[] = 'p.tahun_terbit IN ('.$this->tanda($this->f->terbit).')';
+        }
         if ($this->f->kat) {
             $w[] = $this->f->kat === 'PKPN' ? 'p.klaster_pkpn_id IS NOT NULL' : 'p.klaster_pkpn_id IS NULL';
         }

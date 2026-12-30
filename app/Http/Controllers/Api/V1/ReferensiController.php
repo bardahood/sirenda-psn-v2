@@ -39,6 +39,9 @@ class ReferensiController extends Controller
             })(),
             'tahun' => DB::table('psn')->whereNull('deleted_at')->whereNotNull('tahun_selesai')->distinct()->orderBy('tahun_selesai')
                 ->pluck('tahun_selesai')->map(fn ($t) => ['nilai' => (string) $t, 'label' => (string) $t])->values(),
+            // Tahun terbit (penetapan) PSN, menurun: penetapan terbaru di atas.
+            'tahun_terbit' => DB::table('psn')->whereNull('deleted_at')->whereNotNull('tahun_terbit')->distinct()->orderByDesc('tahun_terbit')
+                ->pluck('tahun_terbit')->map(fn ($t) => ['nilai' => (string) $t, 'label' => (string) $t])->values(),
         ]);
 
         // Daftar PSN mengikuti cakupan akses pengguna (scope model Psn), jadi tidak ikut cache bersama.
