@@ -166,6 +166,14 @@ Rekomendasi `DIREKOMENDASIKAN` membuka persetujuan staf Bappenas di SIF agar usu
 - Usulan yang tidak lagi muncul di daftar SIF saat sinkron lengkap, atau yang detailnya dijawab 404 saat diagnosis kiriman, ditandai `status_sif = tidak_terlihat` (label "Tidak terlihat di API SIF"). Menurut ERD, usulan berstatus `revision_needed`, `approved`, atau `rejected` tidak tampil di API untuk PMO, sehingga kiriman ke usulan itu dijawab 404. Tab Rekomendasi & Kirim menampilkan peringatan; status kembali normal begitu usulan muncul lagi pada sinkron berikutnya.
 - SIF menolak dengan 422 bila status usulan tidak sesuai (mis. sudah diputus staf Bappenas), bila `pleno_id` belum pernah dikirim, atau bila `pleno_id`/`rekomendasi_id` sudah dipakai usulan lain. Status kiriman menjadi Gagal dan pesan SIF ditampilkan.
 
+### 4.5 Pleno berulang (putaran)
+
+Pleno dapat dilakukan lebih dari sekali: penilaian → sintesa → pleno → hasil dikirim ke SIF → Dit. PSI mengembalikan ke pengusul (`revision_needed`) → pengusul memperbaiki dan mengajukan ulang → pleno lagi.
+
+- Usulan yang hasilnya sudah **Terkirim** masuk **putaran baru** (`usulan_psi.putaran` naik, `putaran_mulai_at` dicatat, status kiriman kembali Belum) bila pada sinkron berikutnya: `submitted_at` SIF lebih baru dari kiriman terakhir, atau status kembali `submitted`/`under_review` setelah `revision_needed`.
+- Tahap alur dihitung hanya dari penilaian, keputusan pleno, dan rekomendasi yang diperbarui sejak awal putaran berjalan. Daftar dan detail usulan menampilkan mis. **"Diterima – putaran 2"**; hasil putaran sebelumnya tetap tersimpan sebagai riwayat (rekomendasi lama diberi keterangan "putaran sebelumnya").
+- Rekomendasi resmi memakai keputusan pleno **terbaru pada putaran berjalan**.
+
 ## 5. Tampilan dan hak akses di SIRENDA
 
 

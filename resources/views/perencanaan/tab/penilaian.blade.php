@@ -153,6 +153,43 @@
                             <div class="mt-3 flex justify-end"><button class="tombol-primer">Simpan skor & hitung ulang</button></div>
                         @endif
                     </form>
+
+                    {{-- Sintesa hasil penilaian (catatan 29 Des butir 4): dihitung otomatis dari skor tersimpan. --}}
+                    @if ($sintesa ?? null)
+                        @php($js = $sintesa['jumlah'])
+                        <div class="mt-4 border-t border-slate-200 pt-3" aria-labelledby="h-sintesa">
+                            <h4 id="h-sintesa" class="judul-panel">Sintesa Hasil Penilaian</h4>
+                            <p class="label mt-0.5">Hal yang masih kurang berdasarkan skor tersimpan: Kriteria Utama "Tidak", sub-kriteria skor {{ implode(' atau ', config('psn_dashboard.penilaian.sintesa_skor_kurang', [0, 1])) }}, dan yang belum dinilai. Diperbarui setiap kali skor disimpan.</p>
+                            @if (! array_sum($js))
+                                <p class="mt-2 rounded-lg bg-green-50 px-3 py-2 text-isi text-green-900" role="status">Tidak ada kekurangan: semua kriteria yang berlaku sudah dinilai dan tidak ada skor {{ implode('/', config('psn_dashboard.penilaian.sintesa_skor_kurang', [0, 1])) }} maupun Kriteria Utama "Tidak".</p>
+                            @else
+                                <p class="mt-2 flex flex-wrap gap-2 text-label">
+                                    @if ($js['tidak'])<span class="badge bg-red-100 text-red-800 ring-red-600/40">{{ $js['tidak'] }} Kriteria Utama "Tidak"</span>@endif
+                                    @if ($js['kurang'])<span class="badge bg-amber-50 text-amber-900 ring-amber-600/40">{{ $js['kurang'] }} sub-kriteria skor rendah</span>@endif
+                                    @if ($js['belum'])<span class="badge bg-slate-100 text-slate-700 ring-slate-400/40">{{ $js['belum'] }} belum dinilai</span>@endif
+                                </p>
+                                <div class="mt-2 space-y-2">
+                                    @foreach ($sintesa['kelompok'] as $kel => $butir)
+                                        <div>
+                                            <h5 class="text-label font-semibold uppercase tracking-wide text-slate-600">{{ $label[$kel] ?? $kel }} <span class="font-normal normal-case">({{ count($butir) }})</span></h5>
+                                            <ul class="mt-1 divide-y divide-slate-100 rounded-lg border border-slate-200">
+                                                @foreach ($butir as $b)
+                                                    <li class="grid grid-cols-[4.5rem_1fr] gap-2 px-2 py-1.5 text-[12px] leading-4">
+                                                        <span @class(['badge h-fit justify-center',
+                                                            'bg-red-100 text-red-800 ring-red-600/40' => $b['jenis'] === 'tidak' || $b['nilai'] === 0,
+                                                            'bg-amber-50 text-amber-900 ring-amber-600/40' => $b['jenis'] === 'kurang' && $b['nilai'] !== 0,
+                                                            'bg-slate-100 text-slate-700 ring-slate-400/40' => $b['jenis'] === 'belum'])>{{ $b['label'] }}</span>
+                                                        <span><b>{{ $b['kode'] }}</b> {{ \Illuminate\Support\Str::limit($b['uraian'], 180) }}
+                                                            @if ($b['temuan'])<span class="mt-0.5 block text-slate-600">Temuan: {{ $b['temuan'] }}</span>@endif</span>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    @endif
                 </section>
 
                 {{-- Peta usulan vs PSN eksisting --}}

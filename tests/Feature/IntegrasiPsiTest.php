@@ -8,6 +8,7 @@ use App\Models\PlenoUsulan;
 use App\Models\UsulanPsi;
 use App\Models\UsulanPsn;
 use App\Models\UsulanRekomendasi;
+use App\Services\AlurUsulan;
 use App\Support\JwtRs256;
 use Database\Seeders\PeranSeeder;
 use Database\Seeders\ReferensiSeeder;
@@ -269,6 +270,45 @@ class IntegrasiPsiTest extends TestCase
         // Versi baru dari PSI setelah FINAL -> perlu ditinjau ulang.
         $this->kirim($this->payload(['versi' => 2]))->assertOk();
         $this->assertTrue($u->psi->fresh()->perlu_tinjau_ulang);
+        $this->assertSame([1, 'TERKIRIM'], [$u->psi->fresh()->putaran, $u->psi->fresh()->kirim_status]); // tanggal pengajuan sama: bukan putaran baru
+
+        // Pleno berulang (catatan 29 Des butir 3): pengusul memperbaiki dan mengajukan ulang -> putaran 2.
+        $this->travel(10)->minutes();
+        $this->kirim($this->payload(['versi' => 3, 'diajukan_at' => now()->toIso8601String()]))->assertOk();
+        $psi = $u->psi->fresh();
+        $this->assertSame([2, 'BELUM'], [$psi->putaran, $psi->kirim_status]);
+        $this->assertSame('DITERIMA', app(AlurUsulan::class)->tahap($u));
+        $this->get('/perencanaan?tahap=DITERIMA')->assertOk()->assertSee('Diterima – putaran 2');
+        $this->get("/perencanaan/{$u->id}?tab=rekomendasi")->assertOk()->assertSee('putaran sebelumnya')->assertSee('(putaran 2)');
+        // Rekomendasi baru menunggu pleno putaran 2 (pleno putaran 1 tidak dipakai).
+        $this->post(route('perencanaan.rekomendasi', $u), ['rekomendasi' => 'DIREKOMENDASIKAN', 'tanggal' => '2026-11-25', 'tetapkan' => 1])->assertSessionHasErrors('rekomendasi');
+
+        // Putaran 2: sesi penilaian baru -> sintesa -> pleno kedua -> rekomendasi.
+        $this->actingAs($dir);
+        $this->post(route('perencanaan.penilaian.store', $u), ['forum' => 'Penilaian ulang', 'tanggal' => '2026-11-20'])->assertRedirect();
+        $p2 = Penilaian::where('usulan_id', $u->id)->latest('id')->firstOrFail();
+        $nilai2 = collect(['KU1' => 1, 'KU2' => 1, 'KU3' => 1, 'KP1' => 3, 'KP2' => 2, 'KP3' => 3, 'KP4' => 0, 'KK1' => 3, 'KK2' => 3, 'KK3' => 2, 'KK4' => 1, 'KK5' => 3, 'KL1' => 2])
+            ->mapWithKeys(fn ($n, $kode) => [$this->k[$kode] => $n])->all(); // KT1 belum dinilai
+        $this->put(route('perencanaan.penilaian.skor', $p2), ['nilai' => $nilai2, 'temuan' => [$this->k['KP4'] => 'Dokumen FS belum memadai']])
+            ->assertRedirect(route('perencanaan.show', [$u->id, 'tab' => 'penilaian', 'penilaian' => $p2->id]).'#h-sintesa');
+        $this->get(route('perencanaan.show', [$u->id, 'tab' => 'penilaian', 'penilaian' => $p2->id]))->assertOk()
+            ->assertSee('Sintesa Hasil Penilaian')->assertSee('Dokumen FS belum memadai')->assertSee('Skor 0')->assertSee('1 belum dinilai')->assertSee('2 sub-kriteria skor rendah');
+        $this->assertSame('PENILAIAN', app(AlurUsulan::class)->tahap($u));
+        $nilai2[$this->k['KT1']] = 3;
+        $this->put(route('perencanaan.penilaian.skor', $p2), ['nilai' => $nilai2])->assertRedirect();
+        $this->post(route('perencanaan.penilaian.final', $p2))->assertRedirect();
+
+        $this->actingAs($pmo);
+        $this->post(route('perencanaan.pleno.store'), ['nama' => 'Rapat Pleno III', 'tanggal' => '2026-11-24', 'tahun_rkp' => 2027])->assertRedirect();
+        $pleno2 = Pleno::latest('id')->firstOrFail();
+        $this->post(route('perencanaan.pleno.agenda', $pleno2), ['usulan_id' => [$u->id]])->assertRedirect();
+        $a2 = $pleno2->agenda()->firstOrFail();
+        $this->assertSame($p2->id, $a2->penilaian_id);
+        $this->put(route('perencanaan.pleno.keputusan', $pleno2), ['agenda' => [$a2->id => ['keputusan' => 'DISETUJUI']]])->assertSessionHasNoErrors();
+        $this->assertSame('PLENO', app(AlurUsulan::class)->tahap($u));
+        $this->post(route('perencanaan.rekomendasi', $u), ['rekomendasi' => 'DIREKOMENDASIKAN', 'tanggal' => '2026-11-25', 'tetapkan' => 1])->assertSessionHasNoErrors();
+        $this->assertSame($a2->id, UsulanRekomendasi::where('usulan_id', $u->id)->where('status', 'FINAL')->value('pleno_usulan_id'));
+        $this->assertSame('REKOMENDASI', app(AlurUsulan::class)->tahap($u));
     }
 
     public function test_hak_akses_pleno_rekomendasi_dan_tarik(): void

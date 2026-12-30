@@ -99,6 +99,9 @@ return [
             'TRISULA' => 0.15,
         ],
         'skor_maks_sub_kriteria' => 3,
+        // Sintesa hasil penilaian (catatan 29 Des butir 4): sub-kriteria dengan skor ini, yang belum dinilai, dan
+        // Kriteria Utama "Tidak" ditampilkan sebagai hal yang masih kurang, dikelompokkan per komponen.
+        'sintesa_skor_kurang' => [0, 1],
         // TODO: ambang rekomendasi belum ditetapkan.
         'ambang' => [
             'direkomendasikan' => null,

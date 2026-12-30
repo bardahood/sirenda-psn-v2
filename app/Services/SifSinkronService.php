@@ -76,6 +76,7 @@ class SifSinkronService
         $psi = UsulanPsi::withTrashed()->where('psi_id', $kode)->first();
         if ($psi && ($psi->payload_terakhir['sif_sidik'] ?? null) === $sidik) {
             // Isi sama: hanya status alur SIF yang diperbarui (tanpa menaikkan versi).
+            $psi->mulaiPutaranBaruBila($statusSif, null);
             $psi->forceFill(array_filter(['status_sif' => $statusSif, 'sudah_dinilai_sif' => $sudahDinilai], fn ($v) => $v !== null))->saveQuietly();
 
             return 'tetap';

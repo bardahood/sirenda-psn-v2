@@ -1722,6 +1722,8 @@
 | `payload_terakhir` | longtext | ya |  | payload mentah terakhir (audit) |
 | `kirim_status` | varchar(20) |  |  | BELUM\|TERKIRIM\|GAGAL |
 | `kirim_terakhir_at` | timestamp | ya |  |  |
+| `putaran` | tinyint(3) unsigned |  |  | putaran pengajuan; naik saat diajukan ulang setelah hasil terkirim |
+| `putaran_mulai_at` | timestamp | ya |  | awal putaran berjalan; NULL = putaran pertama |
 | `kirim_percobaan` | int(10) unsigned |  |  |  |
 | `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
 | `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |

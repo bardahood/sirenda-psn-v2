@@ -2567,6 +2567,8 @@ CREATE TABLE `usulan_psi` (
   `payload_terakhir` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'payload mentah terakhir (audit)' CHECK (json_valid(`payload_terakhir`)),
   `kirim_status` varchar(20) NOT NULL DEFAULT 'BELUM' COMMENT 'BELUM|TERKIRIM|GAGAL',
   `kirim_terakhir_at` timestamp NULL DEFAULT NULL,
+  `putaran` tinyint(3) unsigned NOT NULL DEFAULT 1 COMMENT 'putaran pengajuan; naik saat diajukan ulang setelah hasil terkirim',
+  `putaran_mulai_at` timestamp NULL DEFAULT NULL COMMENT 'awal putaran berjalan; NULL = putaran pertama',
   `kirim_percobaan` int(10) unsigned NOT NULL DEFAULT 0,
   `created_by` bigint(20) unsigned DEFAULT NULL,
   `updated_by` bigint(20) unsigned DEFAULT NULL,

@@ -196,7 +196,7 @@
                                 </td>
                                 <td class="whitespace-nowrap py-2 pr-3"><a href="{{ route('perencanaan.show', [$u, 'tab' => 'jalur']) }}" class="hover:opacity-80" title="Buka jalur kritis perencanaan"><span class="badge-{{ $u->jkp }}"><span class="titik-{{ $u->jkp }}"></span>{{ $labelJkp[$u->jkp] ?? $u->jkp }}</span></a>
                                     @if ($u->jk_n)<span class="block text-[11px] text-slate-500">{{ (int) $u->jk_n }} titik{{ $u->jk_sisa ? ' · '.(int) $u->jk_sisa.' kritis belum selesai' : '' }}</span>@endif</td>
-                                <td class="whitespace-nowrap py-2"><span class="badge-ALUR_{{ $u->tahap }}"><span class="titik-ALUR_{{ $u->tahap }}"></span>{{ AlurUsulan::TAHAP[$u->tahap] ?? $u->tahap }}</span></td>
+                                <td class="whitespace-nowrap py-2"><span class="badge-ALUR_{{ $u->tahap }}"><span class="titik-ALUR_{{ $u->tahap }}"></span>{{ AlurUsulan::label($u->tahap, $u->putaran ?? null) }}</span></td>
                             </tr>
                         @empty
                             <tr><td colspan="12" class="py-8 text-center text-slate-600">Belum ada usulan yang sesuai.</td></tr>

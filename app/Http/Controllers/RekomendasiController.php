@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Rekomendasi;
 use App\Models\UsulanPsn;
 use App\Models\UsulanRekomendasi;
+use App\Services\AlurUsulan;
 use App\Services\PsiHasilService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -35,9 +36,11 @@ class RekomendasiController extends Controller
         if (! $final) {
             return back()->withErrors(['rekomendasi' => 'Rekomendasi resmi memerlukan penilaian berstatus FINAL.']);
         }
-        $pleno = $usulan->plenoUsulan()->whereNotNull('keputusan')->first();
+        // Keputusan pleno terbaru pada putaran berjalan (pleno dapat berulang; putaran lama tidak dipakai).
+        $awal = AlurUsulan::awalPutaran($usulan);
+        $pleno = $usulan->plenoUsulan()->whereNotNull('keputusan')->when($awal, fn ($q) => $q->where('updated_at', '>=', $awal))->latest('id')->first();
         if (config('psn_dashboard.psi.wajib_pleno_sebelum_rekomendasi') && ! $pleno) {
-            return back()->withErrors(['rekomendasi' => 'Keputusan pleno untuk usulan ini belum dicatat.']);
+            return back()->withErrors(['rekomendasi' => 'Keputusan pleno untuk usulan ini (putaran berjalan) belum dicatat.']);
         }
 
         $tetapkan = $r->boolean('tetapkan');

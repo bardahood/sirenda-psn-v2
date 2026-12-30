@@ -132,6 +132,54 @@ class ScoringService
     }
 
     /** Hitung dari basis data dan simpan hasilnya sebagai cache di baris penilaian. */
+    /**
+     * Sintesa penilaian: hal yang masih kurang per komponen (Kriteria Utama "Tidak"/belum, sub-kriteria berskor
+     * config penilaian.sintesa_skor_kurang atau belum dinilai) beserta temuan penilai. Kriteria tidak berlaku dilewati.
+     *
+     * @param  array  $hasil  keluaran hitungPenilaian()
+     * @param  array<int, bool>  $berlaku  kriteria_id => berlaku
+     * @param  array<int, ?string>  $temuan  kriteria_id => temuan
+     * @return array{kelompok: array<string, list<array{kode:string, uraian:string, nilai:?int, label:string, temuan:?string}>>, jumlah: array{kurang:int, belum:int, tidak:int}}
+     */
+    public function sintesa(array $hasil, array $berlaku, array $temuan): array
+    {
+        $kurang = array_map('intval', (array) ($this->cfg['sintesa_skor_kurang'] ?? [0, 1]));
+        $kelompok = [];
+        $jumlah = ['kurang' => 0, 'belum' => 0, 'tidak' => 0];
+        foreach ($hasil['kriteria'] ?? [] as $k) {
+            if (! ($berlaku[$k['id']] ?? true)) {
+                continue;
+            }
+            $v = $hasil['nilai'][$k['id']] ?? null;
+            $yaTidak = $k['tipe_nilai'] === 'YA_TIDAK';
+            $jenis = match (true) {
+                $v === null => 'belum',
+                $yaTidak && (int) $v === 0 => 'tidak',
+                ! $yaTidak && in_array((int) $v, $kurang, true) => 'kurang',
+                default => null,
+            };
+            if ($jenis === null) {
+                continue;
+            }
+            $jumlah[$jenis]++;
+            $kelompok[$k['kelompok']][] = [
+                'kode' => $k['kode'], 'uraian' => $k['uraian'], 'nilai' => $v === null ? null : (int) $v, 'jenis' => $jenis,
+                'label' => match ($jenis) {
+                    'belum' => 'Belum', 'tidak' => 'Tidak', default => 'Skor '.(int) $v
+                },
+                'temuan' => ($t = trim((string) ($temuan[$k['id']] ?? ''))) !== '' ? $t : null,
+            ];
+        }
+        // Urutan komponen tetap (Kriteria Utama dulu), butir berurutan skor terendah lalu kode.
+        $urut = array_flip(['UTAMA', ...self::KOMPONEN]);
+        uksort($kelompok, fn ($a, $b) => ($urut[$a] ?? 99) <=> ($urut[$b] ?? 99));
+        foreach ($kelompok as &$daftar) {
+            usort($daftar, fn ($a, $b) => [$a['nilai'] ?? -1, $a['kode']] <=> [$b['nilai'] ?? -1, $b['kode']]);
+        }
+
+        return ['kelompok' => $kelompok, 'jumlah' => $jumlah];
+    }
+
     public function hitungPenilaian(Penilaian $p, bool $simpan = true): array
     {
         $p->loadMissing('usulan');

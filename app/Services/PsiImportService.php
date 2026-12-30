@@ -189,6 +189,8 @@ class PsiImportService
             $bagian = fn (?array $daftar) => $daftar ? array_values(array_map(fn ($b) => ['judul' => $b['judul'], 'isi_html' => HtmlAman::bersihkan($b['isi_html'] ?? null)], $daftar)) : null;
             $penilaianFinal = $usulan->penilaian()->where('status', 'FINAL')->exists();
 
+            // Pleno berulang: diajukan ulang setelah hasil terkirim -> putaran baru (tahap kembali ke Diterima).
+            $putaranBaru = $psi && $psi->mulaiPutaranBaruBila($d['status_sif'] ?? null, $d['diajukan_at'] ?? null);
             $psi ??= new UsulanPsi(['usulan_id' => $usulan->id, 'psi_id' => $d['psi_id'], 'diterima_at' => now()]);
             $psi->fill([
                 'surat_id' => $surat?->id,
@@ -254,7 +256,7 @@ class PsiImportService
             AuditLog::create(['user_label' => 'integrasi-psi', 'tabel' => 'usulan_psn', 'record_id' => $usulan->id, 'aksi' => $baru ? 'CREATE' : 'UPDATE',
                 'nilai_baru' => ['psi_id' => $d['psi_id'], 'versi' => $d['versi'], 'nama' => $du['nama']], 'sumber' => 'INTEGRASI_PSI', 'ip_address' => $ip]);
             $this->log('USULAN', $d['psi_id'], $usulan->id, $baru ? 201 : 200, true,
-                ($baru ? 'Usulan baru diterima' : "Usulan diperbarui ke versi {$d['versi']}").($peringatan ? '; '.count($peringatan).' peringatan pemetaan' : '').'.', $payload, $ip);
+                ($baru ? 'Usulan baru diterima' : "Usulan diperbarui ke versi {$d['versi']}").($putaranBaru ? "; diajukan ulang, putaran {$psi->putaran}" : '').($peringatan ? '; '.count($peringatan).' peringatan pemetaan' : '').'.', $payload, $ip);
 
             return ['usulan' => $usulan, 'baru' => $baru, 'diabaikan' => false, 'peringatan' => $peringatan];
         }));

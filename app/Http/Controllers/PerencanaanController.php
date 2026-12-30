@@ -67,7 +67,7 @@ class PerencanaanController extends Controller
             ->leftJoin('usulan_monitoring as um', fn ($j) => $j->on('um.usulan_id', '=', 'usulan_psn.id')->whereNull('um.deleted_at'))
             ->leftJoinSub($this->jalur->sqlRingkas(), 'jk', 'jk.usulan_id', '=', 'usulan_psn.id')
             ->select('usulan_psn.*', 'p.id as penilaian_id', 'p.status as penilaian_status', 'p.nilai_akhir', 'p.rekomendasi', 'p.gate_lulus',
-                'ps.psi_id', 'ps.status_psi', 'ps.perlu_tinjau_ulang', 'ps.diterima_at', 'ps.profil_psn as psi_profil',
+                'ps.psi_id', 'ps.status_psi', 'ps.perlu_tinjau_ulang', 'ps.putaran', 'ps.diterima_at', 'ps.profil_psn as psi_profil',
                 'um.kelompok as mon_kelompok', 'um.kloter as mon_kloter', 'um.status_pleno as mon_pleno', 'um.pic_penilai as mon_pic',
                 'um.nilai_mca_persen as mon_mca', 'um.kriteria_utama as mon_ku', 'um.status_mca as mon_status_mca', 'jk.n as jk_n', 'jk.sisa as jk_sisa')
             ->selectRaw(AlurUsulan::sql().' AS tahap')
@@ -217,9 +217,12 @@ class PerencanaanController extends Controller
         ];
 
         if ($tab === 'penilaian') {
+            $temuan = $penilaian ? DB::table('penilaian_skor')->where('penilaian_id', $penilaian->id)->pluck('temuan', 'kriteria_id') : collect();
+            $berlaku = $hasil ? collect($hasil['kriteria'])->mapWithKeys(fn ($k) => [$k['id'] => $this->scoring->berlaku($k, ['jenis_pengusul' => $usulan->jenis_pengusul, 'is_infrastruktur' => $usulan->is_infrastruktur])]) : collect();
             $data += [
-                'temuan' => $penilaian ? DB::table('penilaian_skor')->where('penilaian_id', $penilaian->id)->pluck('temuan', 'kriteria_id') : collect(),
-                'berlaku' => $hasil ? collect($hasil['kriteria'])->mapWithKeys(fn ($k) => [$k['id'] => $this->scoring->berlaku($k, ['jenis_pengusul' => $usulan->jenis_pengusul, 'is_infrastruktur' => $usulan->is_infrastruktur])]) : collect(),
+                'temuan' => $temuan, 'berlaku' => $berlaku,
+                // Sintesa (catatan 29 Des butir 4): hal yang masih kurang, tampil di bawah tombol Simpan skor.
+                'sintesa' => $hasil ? $this->scoring->sintesa($hasil, $berlaku->all(), $temuan->all()) : null,
                 'petaUsulan' => $this->petaUsulan($usulan),
                 'perbandingan' => $this->perbandingan($usulan),
             ];
@@ -345,7 +348,7 @@ class PerencanaanController extends Controller
         $this->scoring->hitungPenilaian($p);
         $usulan->update(['status' => 'DINILAI']);
 
-        return redirect()->route('perencanaan.show', [$usulan, 'penilaian' => $p->id])->with('status', 'Sesi penilaian dibuat. Silakan isi skor.');
+        return redirect()->route('perencanaan.show', [$usulan, 'tab' => 'penilaian', 'penilaian' => $p->id])->with('status', 'Sesi penilaian dibuat. Silakan isi skor.');
     }
 
     public function simpanSkor(Request $r, Penilaian $penilaian)
@@ -372,7 +375,7 @@ class PerencanaanController extends Controller
             $this->scoring->hitungPenilaian($penilaian);
         });
 
-        return redirect()->route('perencanaan.show', [$penilaian->usulan_id, 'penilaian' => $penilaian->id])->with('status', 'Skor tersimpan dan nilai dihitung ulang.');
+        return redirect()->route('perencanaan.show', [$penilaian->usulan_id, 'tab' => 'penilaian', 'penilaian' => $penilaian->id])->withFragment('h-sintesa')->with('status', 'Skor tersimpan dan nilai dihitung ulang. Sintesa hasil penilaian diperbarui di bawah tombol Simpan skor.');
     }
 
     public function finalisasi(Penilaian $penilaian)

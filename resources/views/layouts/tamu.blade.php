@@ -16,7 +16,7 @@
                 <img src="{{ asset('img/logo-bappenas.jpg') }}" alt="Logo Kementerian PPN/Bappenas" class="h-32 w-auto max-w-none">
             </span>
             <p class="mt-3 text-lg font-semibold">SIRENDA PSN</p>
-            <p class="text-sm text-white/70">Monitoring & Evaluasi Proyek Strategis Nasional<br>Kementerian PPN/Bappenas</p>
+            <p class="text-sm text-white/70">Dashboard Proyek Strategis Nasional<br>Kementerian PPN/Bappenas</p>
         </div>
         <div class="rounded-kartu bg-white p-6 shadow-xl">
             @yield('isi')

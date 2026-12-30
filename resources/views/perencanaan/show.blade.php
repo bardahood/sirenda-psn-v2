@@ -29,8 +29,12 @@
                     </dl>
                 </div>
                 <div class="text-right">
-                    <span class="badge-ALUR_{{ $tahap }}"><span class="titik-ALUR_{{ $tahap }}"></span>{{ AlurUsulan::TAHAP[$tahap] }}</span>
-                    @if ($rekResmi)<p class="mt-1"><span class="{{ $rekResmi->enum()->badge() }}">Rekomendasi: {{ $rekResmi->enum()->label() }}</span></p>@endif
+                    <span class="badge-ALUR_{{ $tahap }}"><span class="titik-ALUR_{{ $tahap }}"></span>{{ AlurUsulan::label($tahap, $psi?->putaran) }}</span>
+                    @if ($rekResmi)<p class="mt-1"><span class="{{ $rekResmi->enum()->badge() }}">Rekomendasi: {{ $rekResmi->enum()->label() }}</span>@if ($psi?->putaran_mulai_at && $rekResmi->updated_at < $psi->putaran_mulai_at) <span class="label">(putaran sebelumnya)</span>@endif</p>@endif
+                    @if (($psi?->putaran ?? 1) > 1)
+                        {{-- Pleno berulang (catatan 29 Des butir 3) --}}
+                        <p class="mt-1 max-w-xs text-[11px] leading-4 text-slate-500">Diajukan ulang dari SIF {{ $psi->putaran_mulai_at?->translatedFormat('j M Y H:i') }} (putaran {{ $psi->putaran }}). Penilaian, pleno, dan rekomendasi putaran sebelumnya tetap tersimpan sebagai riwayat; tahap dihitung dari putaran berjalan.</p>
+                    @endif
                 </div>
             </div>
 
