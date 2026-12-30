@@ -59,6 +59,12 @@ class UsulanPsn extends Model
         return $this->hasMany(UsulanLokasi::class, 'usulan_id');
     }
 
+    /** Titik/garis koordinat lokasi usulan (catatan 29 Des butir 8). */
+    public function titik(): HasMany
+    {
+        return $this->hasMany(UsulanTitik::class, 'usulan_id')->orderBy('id');
+    }
+
     public function penilaian(): HasMany
     {
         return $this->hasMany(Penilaian::class, 'usulan_id');
@@ -79,6 +85,24 @@ class UsulanPsn extends Model
     public function jalurKritis(): HasMany
     {
         return $this->hasMany(UsulanJalurKritis::class, 'usulan_id')->orderBy('urutan')->orderBy('id');
+    }
+
+    /** Titik jalur kritis tahap perencanaan (diisi tim perencanaan). */
+    public function tonggakKritis(): HasMany
+    {
+        return $this->hasMany(UsulanTonggakKritis::class, 'usulan_id')->orderBy('urutan')->orderBy('id');
+    }
+
+    /** Tinjauan PMO per lampiran SIF (attachment_reviews). */
+    public function tinjauanLampiran(): HasMany
+    {
+        return $this->hasMany(UsulanTinjauanLampiran::class, 'usulan_id');
+    }
+
+    /** Catatan PMO per isian SIF (field_notes). */
+    public function catatanIsian(): HasMany
+    {
+        return $this->hasMany(UsulanCatatanIsian::class, 'usulan_id')->orderBy('path');
     }
 
     public function dokumen(): HasMany

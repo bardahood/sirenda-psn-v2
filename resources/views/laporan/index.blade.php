@@ -5,6 +5,8 @@
     </x-slot:filter>
 
     <div class="mx-auto max-w-[980px] space-y-4" x-data @filter-berubah.window="window.location.reload()">
+        @include('laporan._tab')
+
         <div class="flex flex-wrap items-center gap-2">
             <p class="mr-auto text-label text-slate-600">
                 @if ($cutoff)

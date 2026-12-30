@@ -13,7 +13,7 @@ use Tests\Support\BuatDataPsn;
 use Tests\TestCase;
 
 /**
- * Dashboard "Ikhtisar Portofolio" (gaya paparan Bahan Rapat 16 Nov 2026).
+ * Dashboard "Ikhtisar Profile" (gaya paparan Bahan Rapat 16 Nov 2026).
  *
  * Data (cut-off 2026-09):
  *  A  RKP, Jawa (31+32), APBN, Rp 200 T, PKPN, konstruksi, selesai 2028
@@ -64,8 +64,8 @@ class IkhtisarPortofolioTest extends TestCase
 
     public function test_halaman_ikhtisar_dan_pelaksanaan(): void
     {
-        $this->get('/dashboard')->assertOk()->assertSee('Perjalanan Daftar PSN dalam RKP')->assertSee('Ikhtisar Portofolio')->assertSee('Pemantauan Pelaksanaan');
-        $this->get('/dashboard/pelaksanaan')->assertOk()->assertSee('Peta Prioritas: Nilai Investasi vs Deviasi')->assertSee('Ikhtisar Portofolio');
+        $this->get('/dashboard')->assertOk()->assertSee('Perjalanan Daftar PSN dalam RKP')->assertSee('Ikhtisar Profile')->assertSee('Pemantauan Pelaksanaan');
+        $this->get('/dashboard/pelaksanaan')->assertOk()->assertSee('Peta Prioritas: Nilai Investasi vs Deviasi')->assertSee('Ikhtisar Profile');
     }
 
     public function test_pkpn_wilayah_dan_skema_tiga_kelompok(): void

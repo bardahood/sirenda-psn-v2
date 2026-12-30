@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Models\Penilaian;
 use App\Policies\UsulanPsnPolicy;
+use App\Support\AksesMenu;
+use App\Support\TabDashboard;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
@@ -37,6 +39,14 @@ class AppServiceProvider extends ServiceProvider
 
         // Super Admin memiliki seluruh hak (K pada semua modul).
         Gate::before(fn ($user) => $user->hasRole('Super Admin') ? true : null);
+        // Tab menu Dashboard per peran (Pengaturan > Peran & Hak Akses); middleware can:tab-dashboard-{kode}.
+        foreach (array_keys(TabDashboard::daftar()) as $kode) {
+            Gate::define('tab-dashboard-'.$kode, fn ($user) => TabDashboard::boleh($user, $kode));
+        }
+        // Menu Pengisian, Lapangan, Peta, Kamus per peran; middleware can:menu-{kode}.
+        foreach (array_keys(AksesMenu::daftar()) as $kode) {
+            Gate::define('menu-'.$kode, fn ($user) => AksesMenu::boleh($user, $kode));
+        }
         // Aksi atas penilaian diotorisasi oleh policy usulan induknya.
         Gate::policy(Penilaian::class, UsulanPsnPolicy::class);
 

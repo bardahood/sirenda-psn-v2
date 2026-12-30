@@ -18,7 +18,8 @@
     $logo = collect(['img/logo.svg', 'img/logo.png'])->first(fn ($p) => file_exists(public_path($p)));
     $menu = \App\Support\MenuAplikasi::untuk($u);
 
-    $aktif = fn ($url) => request()->is(ltrim($url, '/').'*');
+    // Aktif menurut segmen pertama URL: menu Dashboard bisa menuju tab mana pun (/dashboard/...).
+    $aktif = fn ($url) => request()->is(explode('/', ltrim($url, '/'))[0].'*');
 @endphp
 <body x-data="{ menuSeluler: false }" @class(['flex min-h-screen flex-col', 'layar:h-screen layar:overflow-hidden' => $layarPenuh])>
     {{-- Topbar navigasi --}}
@@ -69,6 +70,7 @@
                         <p class="truncate text-[13px] font-semibold text-slate-900">{{ $u->name }}</p>
                         <p class="truncate text-[11px] text-slate-500">{{ $u->getRoleNames()->first() ?? 'Tanpa peran' }}{{ $u->unitKerja ? ' · '.$u->unitKerja->nama : '' }}</p>
                     </div>
+                    <a href="{{ route('panduan.index') }}" role="menuitem" class="block px-4 py-2 text-isi hover:bg-slate-50">Panduan &amp; SOP</a>
                     <a href="{{ route('password.edit') }}" role="menuitem" class="block px-4 py-2 text-isi hover:bg-slate-50">Ganti kata sandi</a>
                     <form method="POST" action="{{ route('logout') }}">@csrf
                         <button role="menuitem" class="block w-full px-4 py-2 text-left text-isi text-red-700 hover:bg-red-50">Keluar</button>

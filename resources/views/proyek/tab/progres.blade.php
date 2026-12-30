@@ -105,4 +105,62 @@
         <h3 id="h-audit" class="judul-panel mb-3">Jejak Audit</h3>
         @include('proyek.tab._riwayat', ['riwayat' => $data['jejak_audit'], 'ringkas' => true])
     </section>
+
+    {{-- Peringatan Dini (EWS 4 level) & KPI Waktu (konsep §6.11.3, §6.12; docs/ews-kpi-waktu.md) --}}
+    @if ($ews)
+        @php($lv = config('psn_dashboard.ews.level'))
+        @php($w = $ews['waktu'])
+        @php($ms = $ews['milestone'])
+        @php($nadaWaktu = ['SELESAI' => 'ON_TRACK', 'SESUAI' => 'ON_TRACK', 'MUNDUR' => 'BERISIKO', 'LEWAT_TARGET' => 'TERLAMBAT'][$w['kode']] ?? 'TANPA_DATA')
+        @php($nadaMs = ['SELESAI' => 'ON_TRACK', 'PROSES' => 'BERISIKO'])
+        @php($labelMs = config('psn_dashboard.evaluasi_status.status_milestone'))
+        <section id="h-ews" class="kartu col-span-12 scroll-mt-24" aria-labelledby="h-ews-judul">
+            <div class="mb-3 flex flex-wrap items-center gap-2">
+                <h3 id="h-ews-judul" class="judul-panel mr-auto">Peringatan Dini (EWS) &amp; KPI Waktu</h3>
+                <span class="label">Cut-off {{ $header['cutoff'] }}</span>
+            </div>
+            <div class="grid grid-cols-12 gap-6">
+                <div class="col-span-12 lg:col-span-4">
+                    <span class="badge-{{ $ews['level'] }} text-isi font-semibold"><span class="titik-{{ $ews['level'] }}"></span>Level {{ $lv[$ews['level']]['label'] }}</span>
+                    <p class="label mt-1">{{ $lv[$ews['level']]['kondisi'] }} → tindakan: <b>{{ $lv[$ews['level']]['tindakan'] }}</b></p>
+                    <ul class="mt-3 space-y-1.5">
+                        @forelse ($ews['alasan'] as $a)
+                            <li class="flex items-start gap-2 text-isi"><span class="badge-{{ $a['level'] }} shrink-0 !py-0"><span class="titik-{{ $a['level'] }}"></span>{{ $lv[$a['level']]['label'] }}</span><span>{{ $a['label'] }}</span></li>
+                        @empty
+                            <li class="text-isi text-slate-600">Tidak ada aturan peringatan yang terpenuhi.</li>
+                        @endforelse
+                    </ul>
+                </div>
+                <dl class="col-span-12 grid grid-cols-2 content-start gap-x-6 gap-y-3 lg:col-span-4">
+                    <div><dt class="label">Rencana selesai</dt><dd class="angka text-isi font-semibold">{{ $w['rencana_tahun'] ? 'Des '.$w['rencana_tahun'] : '–' }}</dd></div>
+                    <div><dt class="label">Perkiraan selesai</dt><dd class="angka text-isi font-semibold">{{ $w['perkiraan'] ? \Illuminate\Support\Carbon::parse($w['perkiraan'].'-01')->translatedFormat('M Y') : '–' }}</dd>
+                        @if ($w['perkiraan_sumber'])<dd class="label">{{ $w['perkiraan_sumber'] === 'EVALUASI' ? 'Evaluasi Status PSN (D3)' : 'Proyeksi laju progres fisik' }}</dd>@endif</div>
+                    <div><dt class="label">Deviasi jadwal</dt><dd class="angka text-isi font-semibold">{{ $w['deviasi_bulan'] === null ? '–' : ($w['deviasi_bulan'] > 0 ? '+' : '').$w['deviasi_bulan'].' bulan' }}</dd></div>
+                    <div><dt class="label">Status waktu</dt><dd><span class="badge-{{ $nadaWaktu }}"><span class="titik-{{ $nadaWaktu }}"></span>{{ $w['label'] }}</span></dd></div>
+                    <div class="col-span-2"><dt class="label">Capaian milestone</dt>
+                        <dd class="angka text-isi font-semibold">{{ $ms['total'] ? number_format($ms['persen'], 1, ',', '.').'% ('.$ms['selesai'].' dari '.$ms['total'].' selesai'.($ms['terlambat'] ? ', '.$ms['terlambat'].' terlambat' : '').')' : 'Belum ada isian milestone' }}</dd></div>
+                </dl>
+                <div class="col-span-12 lg:col-span-4">
+                    <p class="label mb-1">Milestone (kertas kerja Evaluasi{{ $ms['tahun_rkp'] ? ' RKP '.$ms['tahun_rkp'] : '' }})</p>
+                    @if ($ms['rincian'])
+                        <ul class="divide-y divide-slate-100">
+                            @foreach ($ms['rincian'] as $m)
+                                <li class="flex items-center gap-2 py-1 text-label">
+                                    <span class="min-w-0 flex-1 truncate" title="{{ $m['label'] }}">{{ $m['label'] }}</span>
+                                    <span class="angka shrink-0 text-slate-500">{{ $m['tanggal'] ? \Illuminate\Support\Carbon::parse($m['tanggal'])->translatedFormat('j M Y') : '–' }}</span>
+                                    @if ($m['terlambat'])
+                                        <span class="badge-MERAH shrink-0 !py-0"><span class="titik-MERAH"></span>Terlambat</span>
+                                    @else
+                                        <span class="badge-{{ $nadaMs[$m['status']] ?? 'TANPA_DATA' }} shrink-0 !py-0"><span class="titik-{{ $nadaMs[$m['status']] ?? 'TANPA_DATA' }}"></span>{{ $labelMs[$m['status']] ?? $m['status'] }}</span>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="text-isi text-slate-500">Belum ada isian milestone. Milestone diisi pada kertas kerja menu Evaluasi Status PSN.</p>
+                    @endif
+                </div>
+            </div>
+        </section>
+    @endif
 </div>

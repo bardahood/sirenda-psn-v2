@@ -47,7 +47,10 @@ class SifIntegrasiTest extends TestCase
         $k = SifKripto::kunciSesi();
         $this->assertSame($k, SifKripto::bukaKunci(SifKripto::bungkusKunci($k, file_get_contents(config('psn_dashboard.psi.sif.kunci_publik'))), $this->sifPrivat));
         $this->assertSame('{"a":"Usulan ✓"}', SifKripto::dekripsi(SifKripto::enkripsi('{"a":"Usulan ✓"}', $k), $k));
-        $rusak = base64_encode(substr_replace(base64_decode(SifKripto::enkripsi('rahasia', $k)), 'X', 14, 1));
+        // Balik satu byte (XOR) agar selalu berubah; menimpa dengan 'X' gagal bila byte acak itu kebetulan sudah 'X'.
+        $biner = base64_decode(SifKripto::enkripsi('rahasia', $k));
+        $biner[14] = chr(ord($biner[14]) ^ 0x01);
+        $rusak = base64_encode($biner);
         $this->expectException(\RuntimeException::class);
         SifKripto::dekripsi($rusak, $k);
     }

@@ -147,9 +147,9 @@ class KontrakEndpointTest extends TestCase
         $bbws = $unit('UJ3', 'BBWS Brantas');
         $dishub = $unit('UJ4', 'Dinas Perhubungan, DKI', 'LAINNYA');
         $pengampu = fn (Psn $p, int $u) => DB::table('psn_unit_pengampu')->insert(['psn_id' => $p->id, 'unit_kerja_id' => $u]);
-        $pengampu($this->buatPsn(['nama' => 'Kereta Uji', 'tahun_selesai' => 2029], ['07']), $djka);
-        $pengampu($this->buatPsn(['nama' => 'Bendungan Uji', 'tahun_selesai' => 2030], []), $bbws);
-        $pengampu($this->buatPsn(['nama' => 'LRT Pemda Uji', 'tahun_selesai' => 2029], []), $dishub);
+        $pengampu($this->buatPsn(['nama' => 'Kereta Uji', 'tahun_selesai' => 2029, 'tahun_terbit' => 2016], ['07']), $djka);
+        $pengampu($this->buatPsn(['nama' => 'Bendungan Uji', 'tahun_selesai' => 2030, 'tahun_terbit' => 2020], []), $bbws);
+        $pengampu($this->buatPsn(['nama' => 'LRT Pemda Uji', 'tahun_selesai' => 2029, 'tahun_terbit' => 2020], []), $dishub);
         app(SnapshotService::class)->buat('2026-10', terbit: true);
 
         $this->actingAs($this->buatPengguna('Pimpinan'));
@@ -169,11 +169,19 @@ class KontrakEndpointTest extends TestCase
         $this->getJson('/api/v1/dashboard/kpi?kl=bukan_slug!')->assertUnprocessable();
         $this->getJson('/api/v1/dashboard/kpi?thn=abc')->assertUnprocessable();
         $this->getJson('/api/v1/dashboard/kpi?thn=1800')->assertUnprocessable();
+        // Tahun terbit (penetapan) PSN, berdampingan dengan tahun selesai (catatan 29 Des butir 5).
+        $this->assertSame(2, $k1('terbit=2020'));
+        $this->assertSame(1, $k1('terbit=2016&thn=2029'));
+        $this->assertSame(0, $k1('terbit=2016&thn=2030'));
+        $this->assertSame(['Bendungan Uji'], collect($this->getJson('/api/v1/proyek?periode=2026-10&terbit=2020&thn=2030')->json('data'))->pluck('nama')->all());
+        $this->assertSame('2016,2020', $this->getJson('/api/v1/dashboard/kpi?terbit=2016,2020')->json('meta.filter.terbit'));
+        $this->getJson('/api/v1/dashboard/kpi?terbit=abc')->assertUnprocessable();
 
         // Opsi: hanya K/L yang mengampu PSN, satu entri per induk; tahun dari data PSN.
         $opsi = $this->getJson('/api/v1/filter-opsi')->json('data');
         $this->assertSame(['Kementerian Pekerjaan Umum', 'Kementerian Perhubungan'], collect($opsi['kementerian'])->pluck('label')->all());
         $this->assertSame(['2029', '2030'], collect($opsi['tahun'])->pluck('nilai')->all());
+        $this->assertSame(['2020', '2016'], collect($opsi['tahun_terbit'])->pluck('nilai')->all());
 
         // Operator: filter K/L tidak membuka PSN di luar unitnya.
         $this->actingAs($this->buatPengguna('Operator K/L', '19'));

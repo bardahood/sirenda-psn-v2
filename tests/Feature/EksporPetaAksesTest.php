@@ -40,7 +40,7 @@ class EksporPetaAksesTest extends TestCase
         Excel::fake();
         $this->actingAs($this->buatPengguna('Pimpinan'));
         $this->get('/api/v1/proyek?format=xlsx&prov=35')->assertOk();
-        Excel::assertDownloaded('portofolio-psn_2026-09.xlsx', fn ($ekspor) => $ekspor->query()->count() === 1);
+        Excel::assertDownloaded('profile-psn_2026-09.xlsx', fn ($ekspor) => count($ekspor->array()) === 1);
     }
 
     public function test_data_peta_per_provinsi(): void

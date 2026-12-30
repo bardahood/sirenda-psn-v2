@@ -75,7 +75,7 @@
             <div class="flex flex-wrap items-start gap-4">
                 <div class="mr-auto">
                     <h3 id="h-kirim" class="judul-panel">Kirim Hasil ke Aplikasi PSI</h3>
-                    <p class="label font-normal text-slate-500">Skor PMO (nilai akhir penilaian FINAL) dan catatan PMO (rekomendasi resmi, keputusan pleno, temuan per kriteria) dikirim ke SIF untuk usulan <b>{{ $psi->psi_id }}</b>. Catatan ini bersifat internal Bappenas dan tidak ditampilkan kepada pengusul.</p>
+                    <p class="label font-normal text-slate-500">Data dikirim ke SIF untuk usulan <b>{{ $psi->psi_id }}</b> dalam tiga langkah berurutan: (1) hasil penilaian (skor PMO, catatan, catatan per isian, dan tinjauan lampiran), (2) setiap keputusan sidang pleno, dan (3) rekomendasi resmi FINAL. Hasil penilaian dapat dikirim lebih dulu agar status di SIF menjadi <i>pmo_assessed</i>; pleno dan rekomendasi menyusul dengan kiriman ulang. Rekomendasi <b>Direkomendasikan</b> membuka persetujuan staf Bappenas di SIF. Kiriman ulang memperbarui data yang sama.</p>
                 </div>
                 <div class="text-right text-isi">
                     <span @class(['badge', 'bg-emerald-100 text-emerald-900 ring-emerald-700/40' => $psi->kirim_status === 'TERKIRIM', 'bg-red-50 text-red-800 ring-red-600/40' => $psi->kirim_status === 'GAGAL', 'bg-slate-100 text-slate-700 ring-slate-400/40' => $psi->kirim_status === 'BELUM'])>
@@ -86,16 +86,59 @@
             @if (! $pushAktif)
                 <p class="mt-3 rounded-lg bg-sky-50 p-3 text-[12px] text-sky-900">{{ app(\App\Services\SifClient::class)->kendala() }} Hubungi admin SIRENDA untuk melengkapi pengaturan API SIF.</p>
             @endif
+            @if ($psi->status_sif === 'tidak_terlihat')
+                <p class="mt-3 rounded-lg bg-amber-50 p-3 text-[12px] text-amber-900" role="status"><b>Usulan ini tidak lagi terlihat oleh PMO di API SIF</b> (tidak muncul pada sinkron terakhir atau dijawab 404), sehingga kiriman akan ditolak SIF.
+                    Menurut ERD SIF, usulan yang dikembalikan untuk revisi, sudah disetujui, atau ditolak tidak tampil di API. Mohon Dit. PSI memeriksa statusnya; setelah usulan terlihat kembali, jalankan <b>Ambil usulan dari PSI</b> lalu kirim ulang.</p>
+            @endif
             <div class="mt-3 flex flex-wrap items-center gap-3">
                 @if ($bolehKelola)
                     <form method="POST" action="{{ route('perencanaan.kirim-psi', $usulan) }}">@csrf
-                        <button class="tombol-primer" @disabled(! $rekResmi || ! $pushAktif) x-data @click="confirm('Kirim hasil ke aplikasi PSI sekarang?') || $event.preventDefault()">{{ $psi->kirim_status === 'BELUM' ? 'Kirim ke PSI' : 'Kirim ulang ke PSI' }}</button>
+                        <button class="tombol-primer" @disabled(! $penilaianFinal || ! $pushAktif) x-data @click="confirm('Kirim hasil ke aplikasi PSI sekarang?') || $event.preventDefault()">{{ $psi->kirim_status === 'BELUM' ? 'Kirim ke PSI' : 'Kirim ulang ke PSI' }}</button>
                     </form>
-                    @if (! $rekResmi)<span class="text-[12px] text-amber-800">Tetapkan rekomendasi FINAL terlebih dahulu.</span>@endif
+                    @if (! $penilaianFinal)<span class="text-[12px] text-amber-800">Finalisasi penilaian terlebih dahulu.</span>
+                    @elseif (! $rekResmi)<span class="text-[12px] text-slate-600">Rekomendasi FINAL belum ditetapkan: yang terkirim baru hasil penilaian dan keputusan pleno.</span>@endif
                 @endif
                 <details class="w-full"><summary class="cursor-pointer text-label text-aksen-700">Pratinjau data yang dikirim (JSON)</summary>
                     <pre class="mt-2 max-h-96 overflow-auto rounded-lg bg-slate-900 p-3 text-[11px] text-slate-100">{{ json_encode(app(\App\Services\PsiHasilService::class)->payloadSif($usulan), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre></details>
             </div>
         </section>
     @endif
+
+    {{-- Penetapan sebagai PSN: tautan usulan -> PSN (usulan_psn.psn_id); jalur kritis SIF menjadi critical path PSN. --}}
+    <section class="kartu col-span-12" aria-labelledby="h-tautan-psn">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="max-w-3xl">
+                <h3 id="h-tautan-psn" class="judul-panel">Tautan ke PSN</h3>
+                <p class="label font-normal text-slate-500">Setelah usulan ditetapkan menjadi PSN dan datanya ada di menu Profile, tautkan usulan ini ke PSN tersebut.
+                    Kegiatan jalur kritis dari SIF yang bertanda kritis otomatis menjadi butir <b>Critical Path</b> PSN (sumber SIF) dan tampil di Dashboard &rarr; Critical Path serta Detail PSN &rarr; KP/RO.
+                    Usulan yang ditautkan juga dikenali sebagai PSN lanjutan pada Pemutakhiran RKP.</p>
+            </div>
+            <div class="text-right text-isi">
+                @if ($psnTerkait)
+                    <span class="badge bg-emerald-100 text-emerald-900 ring-emerald-700/40">Tertaut</span>
+                    <p class="mt-1"><a href="{{ url('/proyek/'.$psnTerkait->id) }}" class="font-medium text-aksen-700 hover:underline">{{ $psnTerkait->kode_psn ? $psnTerkait->kode_psn.' · ' : '' }}{{ $psnTerkait->nama }}</a></p>
+                    <p class="label">{{ $cpSif }} butir critical path asal SIF · {{ $jkKritis }} kegiatan jalur kritis bertanda kritis</p>
+                @else
+                    <span class="badge bg-slate-100 text-slate-700 ring-slate-400/40">Belum ditautkan</span>
+                    <p class="label mt-1">{{ $jkKritis }} kegiatan jalur kritis bertanda kritis siap dipindahkan</p>
+                @endif
+            </div>
+        </div>
+        @if (isset($opsiPsn))
+            <form method="POST" action="{{ route('perencanaan.tautan-psn', $usulan) }}" class="mt-3 flex flex-wrap items-end gap-3">
+                @csrf @method('PUT')
+                <label class="block min-w-[20rem] flex-1"><span class="label">PSN hasil penetapan</span>
+                    <select name="psn_id" class="mt-1 w-full rounded-lg border-slate-300">
+                        <option value="">— Belum ditautkan —</option>
+                        @foreach ($opsiPsn as $p)
+                            <option value="{{ $p->id }}" @selected((int) old('psn_id', $usulan->psn_id) === $p->id)>{{ $p->nama }}{{ $p->kode_psn ? ' ('.$p->kode_psn.')' : '' }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <button class="tombol-primer" x-data @click="confirm('Simpan tautan PSN? Butir critical path asal SIF akan disesuaikan.') || $event.preventDefault()">Simpan tautan</button>
+                @if (! $rekResmi)<span class="text-[12px] text-amber-800">Rekomendasi FINAL belum ditetapkan; tautkan hanya bila usulan sudah resmi menjadi PSN.</span>@endif
+                @error('psn_id')<p class="w-full text-[12px] text-red-700" role="alert">{{ $message }}</p>@enderror
+            </form>
+        @endif
+    </section>
 </div>

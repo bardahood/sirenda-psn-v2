@@ -45,6 +45,10 @@ class UjiAkurasi
             ($thn = DB::table('psn')->whereNull('deleted_at')->whereNotNull('tahun_selesai')->groupBy('tahun_selesai')->orderByRaw('COUNT(*) DESC')->orderBy('tahun_selesai')->value('tahun_selesai'))
                 ? "thn={$thn}" : null,
             $kl && $thn ? "kl={$kl}&thn={$thn},".($thn + 1) : null,
+            // Tahun terbit (penetapan) PSN terbanyak, sendiri & bersama tahun selesai.
+            ($terbit = DB::table('psn')->whereNull('deleted_at')->whereNotNull('tahun_terbit')->groupBy('tahun_terbit')->orderByRaw('COUNT(*) DESC')->orderBy('tahun_terbit')->value('tahun_terbit'))
+                ? "terbit={$terbit}" : null,
+            $terbit && $thn ? "terbit={$terbit}&thn={$thn}" : null,
             // Sumber penetapan PSN (RKP / Permenko), sendiri & gabungan.
             'sumber=permenko',
             'sumber=rkp',

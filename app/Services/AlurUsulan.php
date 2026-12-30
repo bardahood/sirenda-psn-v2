@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\UsulanPsn;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -35,14 +36,31 @@ class AlurUsulan
     /** Ekspresi SQL tahap untuk query yang memuat usulan_psn (alias tabel) + left join usulan_psi (alias ps). */
     public static function sql(string $u = 'usulan_psn', string $ps = 'ps'): string
     {
+        // Pleno berulang: hanya penilaian/pleno/rekomendasi yang diperbarui sejak awal putaran berjalan yang dihitung.
+        $awal = "COALESCE({$ps}.putaran_mulai_at, '1000-01-01')";
+
         return "CASE
             WHEN {$ps}.status_psi = 'DITARIK' THEN 'DITARIK'
             WHEN {$ps}.kirim_status = 'TERKIRIM' THEN 'TERKIRIM'
-            WHEN EXISTS (SELECT 1 FROM usulan_rekomendasi r WHERE r.usulan_id = {$u}.id AND r.status = 'FINAL' AND r.deleted_at IS NULL) THEN 'REKOMENDASI'
-            WHEN EXISTS (SELECT 1 FROM pleno_usulan pu WHERE pu.usulan_id = {$u}.id AND pu.keputusan IS NOT NULL) THEN 'PLENO'
-            WHEN EXISTS (SELECT 1 FROM penilaian pn WHERE pn.usulan_id = {$u}.id AND pn.status = 'FINAL' AND pn.deleted_at IS NULL) THEN 'DINILAI'
-            WHEN EXISTS (SELECT 1 FROM penilaian pn WHERE pn.usulan_id = {$u}.id AND pn.deleted_at IS NULL) THEN 'PENILAIAN'
+            WHEN EXISTS (SELECT 1 FROM usulan_rekomendasi r WHERE r.usulan_id = {$u}.id AND r.status = 'FINAL' AND r.deleted_at IS NULL AND r.updated_at >= {$awal}) THEN 'REKOMENDASI'
+            WHEN EXISTS (SELECT 1 FROM pleno_usulan pu WHERE pu.usulan_id = {$u}.id AND pu.keputusan IS NOT NULL AND pu.updated_at >= {$awal}) THEN 'PLENO'
+            WHEN EXISTS (SELECT 1 FROM penilaian pn WHERE pn.usulan_id = {$u}.id AND pn.status = 'FINAL' AND pn.deleted_at IS NULL AND pn.updated_at >= {$awal}) THEN 'DINILAI'
+            WHEN EXISTS (SELECT 1 FROM penilaian pn WHERE pn.usulan_id = {$u}.id AND pn.deleted_at IS NULL AND pn.updated_at >= {$awal}) THEN 'PENILAIAN'
             ELSE 'DITERIMA' END";
+    }
+
+    /** Label tahap; putaran kedua dst. diberi keterangan (mis. "Diterima – putaran 2"). */
+    public static function label(string $tahap, ?int $putaran = null): string
+    {
+        $l = self::TAHAP[$tahap] ?? $tahap;
+
+        return $putaran && $putaran > 1 ? "{$l} – putaran {$putaran}" : $l;
+    }
+
+    /** Awal putaran berjalan usulan (null = putaran pertama / usulan non-PSI). */
+    public static function awalPutaran(UsulanPsn $u): ?Carbon
+    {
+        return $u->psi?->putaran_mulai_at;
     }
 
     public function tahap(UsulanPsn $u): string

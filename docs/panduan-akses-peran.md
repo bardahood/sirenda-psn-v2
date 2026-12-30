@@ -33,6 +33,7 @@ Catatan:
 |---|---|---|
 | **Super Admin** | Pengelola aplikasi | Semua PSN, semua menu termasuk Pengaturan |
 | **Pimpinan** | Pejabat pengambil keputusan | Semua PSN; hanya melihat dan mengunduh |
+| **Menteri** | Pimpinan tertinggi (tampilan ringkas) | Semua PSN; menu hanya **Dashboard** dan **Laporan**, halaman awal **Ringkasan Pimpinan** |
 | **Tim Koordinasi/PMO** | Tim koordinasi PSN | Semua PSN; mengelola Perencanaan & penilaian usulan |
 | **Direktorat Sektor** | Direktorat pengampu di Bappenas | Melihat semua PSN; mengisi dan **memverifikasi** PSN unitnya |
 | **Operator K/L** | Petugas pengisi di K/L | **Hanya PSN unitnya** (PSN unit lain tidak terlihat); mengisi dan mengajukan |
@@ -47,8 +48,8 @@ Arti simbol:
 | Menu / fungsi | URL | Super Admin | Pimpinan | PMO | Direktorat | Operator K/L |
 |---|---|:-:|:-:|:-:|:-:|:-:|
 | Dashboard | `/dashboard` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
-| Portofolio PSN | `/proyek` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
-| Detail proyek | `/proyek/{id}` (`?tab=profil\|kpro\|progres\|dokumen`) | ✓ | ✓ | ✓ | ✓ | ✓¹ |
+| Profile PSN | `/proyek` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
+| Detail proyek | `/proyek/{id}` (`?tab=profil\|perencanaan\|kpro\|progres\|risiko\|regulasi\|stakeholder\|dokumen`) | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Perencanaan (daftar & detail usulan) | `/perencanaan`, `/perencanaan/{id}` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Usulan baru | `/perencanaan/baru` | ✓ | ✗ | ✓ | ✓ | ✓ |
 | Sidang Pleno (lihat agenda & keputusan) | `/perencanaan/pleno`, `/perencanaan/pleno/{id}` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
@@ -56,6 +57,10 @@ Arti simbol:
 | Pengisian & Verifikasi | `/pengisian` | ✓ | ✗ | ✗ | ✓ | ✓¹ |
 | Formulir pengisian | `/pengisian/{YYYY-MM}/{id_psn}` | ✓ | ✗ | ✗ | ✓ (ubah ✓¹) | ✓¹ |
 | Risiko, Isu & Regulasi | `/risiko` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
+| Monitoring Lapangan (lihat) | `/monitoring-lapangan`, `/monitoring-lapangan/{id}` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
+| Catat kunjungan lapangan, jadikan temuan isu | `/monitoring-lapangan/baru` | ✓ | ✗ | ✓ | ✓¹ | ✓¹ |
+| Unggah/hapus bukti dokumen PSN | Detail proyek `?tab=dokumen`, halaman isu, halaman kunjungan | ✓ | ✗ | ✓ | ✓¹ | ✓¹ |
+| Buka berkas dokumen | `/dokumen/{id}` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Peta Sebaran | `/peta` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Kualitas Data | `/kualitas-data` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Laporan (arsip per cut-off) | `/laporan` | ✓ | ✓ | ✓ | ✓ | ✗ |
@@ -63,8 +68,9 @@ Arti simbol:
 | PDF Ringkasan Eksekutif | `/laporan/ringkasan.pdf?periode=YYYY-MM` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Excel Register Risiko | `/laporan/risiko.xlsx?periode=YYYY-MM` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Excel Rekap Pengisian | `/laporan/pengisian.xlsx?periode=YYYY-MM` | ✓ | ✓ | ✓ | ✓ | ✗ |
-| Excel Portofolio | `/api/v1/proyek?format=xlsx` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
+| Excel Profile PSN | `/api/v1/proyek?format=xlsx` | ✓ | ✓ | ✓ | ✓ | ✓¹ |
 | Kamus Indikator | `/kamus-indikator` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Panduan & SOP (menu nama pengguna) | `/panduan` (Panduan Administrator hanya Super Admin) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Pengaturan: Pengguna & Peran | `/pengaturan/pengguna` | ✓ | ✗ | ✗ | ✗ | ✗ |
 | Pengaturan: Cut-off & Snapshot | `/pengaturan/cutoff` | ✓ | ✗ | ✗ | ✗ | ✗ |
 | Pengaturan: Master Data | `/pengaturan/master` | ✓ | ✗ | ✗ | ✗ | ✗ |
@@ -88,8 +94,70 @@ Menu navigasi berada di **topbar** (bagian atas layar; pada layar kecil di balik
    - Klik batang, titik peta, atau irisan grafik untuk menambah filter.
    - Klik kartu KPI untuk membuka daftar PSN terkait.
 2. Unduh **PDF Ringkasan** dari tombol di dashboard. Hasilnya mengikuti filter yang sedang aktif.
-3. Arsip bulanan tersedia di `/laporan`: PDF, Excel portofolio, register risiko, dan rekap pengisian per cut-off.
+3. Arsip bulanan tersedia di `/laporan`: PDF, Excel profile PSN, register risiko, dan rekap pengisian per cut-off.
 4. Pimpinan hanya melihat; formulir ubah tidak ditampilkan.
+
+### 5.1a Tab menu Dashboard per peran
+Di **Pengaturan > Peran & Hak Akses**, baris **Dashboard & Peta** memuat kotak **Tab menu Dashboard**. Tab yang bisa dicentang: Ringkasan Pimpinan, Ikhtisar Profile, Pemantauan Pelaksanaan, Peringatan Dini, Critical Path, dan Manfaat & Dampak.
+
+Cara kerjanya:
+- Tab yang tidak dicentang disembunyikan dari bilah tab Dashboard.
+- Tab itu juga ditolak (403) bila dibuka lewat alamat langsung atau API khusus tab tersebut.
+- Endpoint bersama (KPI, status data, filter) tetap mengikuti izin Dashboard & Peta.
+- Menu **Dashboard** di topbar menuju Ikhtisar Profile bila dicentang. Bila tidak, menuju tab pertama yang dicentang.
+
+Aturan centang:
+- Minimal satu tab harus dicentang bila Dashboard & Peta dicentang.
+- Peran yang belum pernah diatur per tab tetap membuka semua tab, sesuai perilaku sebelumnya.
+- Super Admin selalu dapat membuka semua tab.
+- Izin disimpan sebagai `dashboard.{kode}`. Daftar tab ada di `config/psn_dashboard.php` → `rbac.tab_dashboard`.
+
+#### Panel (visual) per tab
+Di bawah tiap tab yang dicentang ada tautan **Panel ditampilkan: n/m**. Klik untuk memilih kartu angka utama dan panel grafik/tabel tab itu. Tombol **Semua** dan **Kosongkan** mencentang atau mengosongkan semua panel tab tersebut.
+
+Cara kerjanya:
+- Panel yang tidak dicentang tidak dirender sama sekali, sehingga tidak dapat dilihat atau diunduh (PNG/CSV) oleh peran itu.
+- Panel lain di baris yang sama melebar proporsional mengisi 24 kolom. Bila satu baris kosong, baris lain mengisi tinggi layar. Dashboard tetap muat satu layar pada ≥ 1536×864.
+- Layar tablet dan ponsel: panel ditumpuk 1–2 kolom dan halaman digulir vertikal. Bilah tab Dashboard digulir ke samping di dalam bilahnya sendiri.
+- Tab yang semua panelnya dikosongkan menampilkan pesan "Semua panel tab ini disembunyikan untuk peran Anda".
+
+Aturan centang:
+- Peran yang belum pernah diatur per panel tetap melihat semua panel, sesuai perilaku sebelumnya.
+- Pengguna dengan beberapa peran melihat gabungannya: cukup satu peran yang mengizinkan.
+- Super Admin selalu melihat semua panel.
+- Panel Ringkasan Pimpinan yang dimatikan di `config/psn_dashboard.php` → `ringkasan_pimpinan.panel` tetap tersembunyi untuk semua peran.
+- Izin disimpan sebagai `panel.{tab}.{kode}` (kode `KARTU` = kartu angka utama) dengan penanda `panel.diatur`. Susunan baris dan lebar asli panel ada di `rbac.panel_dashboard`.
+
+### 5.1b Akses menu Pengisian, Lapangan, Peta & Kamus per peran
+Di bawah tabel modul pada **Pengaturan > Peran & Hak Akses** terdapat kotak **Akses menu Pengisian, Lapangan, Peta & Kamus**. Empat menu dapat dicentang per peran:
+
+| Menu | Prasyarat modul yang tetap wajib |
+|---|---|
+| Pengisian & Verifikasi | Detail Proyek & Pengisian tingkat Input |
+| Monitoring Lapangan | Risiko, Isu & Regulasi tingkat Lihat (ubah/catat kunjungan tetap perlu tingkat Input) |
+| Peta Sebaran | Dashboard & Peta tingkat Lihat |
+| Kamus Indikator | Tanpa prasyarat |
+
+Cara kerjanya:
+- Menu yang tidak dicentang disembunyikan dari topbar dan ditolak (403) bila dibuka lewat alamat langsung, termasuk API peta (`/api/v1/peta`).
+- Tautan ke Monitoring Lapangan dan Pengisian di halaman Detail Proyek dan Isu ikut disembunyikan.
+- Ikon ⓘ definisi indikator pada panel tetap tampil walau menu Kamus Indikator tidak dicentang.
+- Menu yang dicentang tetapi modul prasyaratnya belum dicentang ditandai "belum dicentang: menu tidak tampil".
+
+Aturan penyimpanan:
+- Izin disimpan sebagai `menu.{kode}` (`pengisian`, `lapangan`, `peta`, `kamus`) beserta penanda `menu.diatur`.
+- Peran yang belum pernah disimpan dengan pengaturan ini (tanpa `menu.diatur`) tetap membuka keempat menu, sesuai perilaku sebelumnya.
+- Pengguna dengan beberapa peran boleh membuka menu bila salah satu perannya mengizinkan.
+- Super Admin selalu dapat membuka semua menu.
+- Daftar menu dan prasyaratnya ada di `config/psn_dashboard.php` → `rbac.menu_atur`.
+
+### 5.2a Menteri (pimpinan tertinggi)
+Tindak lanjut rapat serah terima 18 Des 2026: tampilan ringkas untuk pimpinan tertinggi.
+1. Setelah login langsung ke **Dashboard > Ringkasan Pimpinan** (`/dashboard/pimpinan`). Topbar hanya memuat **Dashboard** dan **Laporan**.
+2. Tab dashboard lain tetap dapat dibuka. Klik kartu atau nama PSN membuka Profile/Detail PSN (hanya lihat) tanpa memunculkan menunya.
+3. Laporan Presiden (PDF/Word) diunduh dari **Laporan** atau tombol di Ringkasan Pimpinan.
+4. Membuat akun: Super Admin membuka **Pengaturan > Pengguna > Tambah**, memilih peran **Menteri**. Kata sandi sementara tampil sekali di layar dan wajib diganti saat login pertama. Jangan kirim kata sandi lewat surel atau chat terbuka.
+5. Menu yang tampil diatur di `config/psn_dashboard.php` → `rbac.peran_menu_ringkas`; izin tetap diatur di **Pengaturan > Peran & Hak Akses** (hapus centang Profile/Detail bila klik telusur tidak diinginkan).
 
 ### 5.3 Tim Koordinasi/PMO
 1. Semua akses lihat seperti Pimpinan.
@@ -110,7 +178,7 @@ Menu navigasi berada di **topbar** (bagian atas layar; pada layar kecil di balik
 3. Laporan arsip di `/laporan`.
 
 ### 5.4 Direktorat Sektor
-1. Melihat semua PSN di Dashboard, Portofolio, Risiko, dan Peta.
+1. Melihat semua PSN di Dashboard, Profile PSN, Risiko, dan Peta.
 2. **Verifikasi pengisian bulanan:** buka `/pengisian`.
    - Secara default daftar menampilkan "Hanya PSN unit saya"; hapus centang untuk melihat semua PSN.
    - PSN berstatus **Diajukan** tampil di atas dengan tautan **Tinjau**.

@@ -21,6 +21,7 @@
                         $isuIsi = old('isu', $e && $e->isu->isNotEmpty() ? $e->isu->map(fn ($i) => ['uraian' => $i->uraian, 'tipologi' => $i->tipologi, 'jalur_kritis' => $i->jalur_kritis === null ? '' : (string) (int) $i->jalur_kritis, 'upaya' => $i->upaya, 'dukungan' => $i->dukungan])->all()
                             : collect($h['isu'])->map(fn ($i) => ['uraian' => $i['uraian'], 'tipologi' => $i['tipologi'], 'jalur_kritis' => $i['jalur_kritis'] === null ? '' : (string) (int) $i['jalur_kritis'], 'upaya' => $i['upaya'], 'dukungan' => $i['dukungan']])->all());
                         $msIsi = $e?->milestone->keyBy('kode') ?? collect();
+                        $msIsi->isEmpty() && $msIsi = $bekalMs ?? collect();
                         $fmt = fn ($v) => $v === null ? '' : rtrim(rtrim(number_format((float) $v, 2, '.', ''), '0'), '.');
     $a6Profil = $h['data']['tahun_terbit'] ?? null; // A6 dari profil SIRENDA (tahun_terbit)
     $d1Profil = $h['data']['d1_profil'] ?? null;      // D1 dari isian Kebutuhan Status PSN di SIRENDA
@@ -167,6 +168,9 @@
 
                             <div id="b3" class="scroll-mt-24">
                                 <span class="label block" x-text="jenis === 'NON_FISIK' ? 'B3.b Milestone persiapan program (wajib bila tahap Penyiapan/Transaksi; minimal 1)' : 'B3.a Milestone pra konstruksi (wajib bila tahap Penyiapan/Transaksi; minimal 1)'"></span>
+                                @if (($bekalMs ?? collect())->isNotEmpty())
+                                    <p class="mt-1 rounded-md bg-sky-50 p-2 text-label text-sky-900" role="status">Isian awal B3 diambil dari <b>jalur kritis tahap perencanaan</b> usulan PSN ini ({{ $bekalMs->count() }} titik). Periksa dan simpan untuk menetapkannya.</p>
+                                @endif
                                 @php($baris = 0)
                                 @foreach ($cfg['milestone'] as $jenisMs => $daftarMs)
                                     <fieldset x-show="(jenis || 'FISIK') === @js($jenisMs)" :disabled="(jenis || 'FISIK') !== @js($jenisMs)" class="mt-1 overflow-x-auto">

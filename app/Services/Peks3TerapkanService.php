@@ -59,6 +59,10 @@ class Peks3TerapkanService
                 $laporan = $importer->jalankan(array_values(array_diff(LegacyImporter::LANGKAH, ['usulan'])));
                 // Isian menu Pengisian yang belum kembali dari PEKS3 dipulihkan sebelum snapshot dibangun (§9).
                 $laporan['kiriman_balik'] = app(Peks3KeluarService::class)->pulihkan();
+                // Isian debottlenecking, isu buatan dashboard, dan tautan isu (aksi tindak lanjut, kunjungan, dokumen).
+                $laporan['milik_dashboard'] = $importer->pulihkanMilikDashboard();
+                // Critical path asal SIF (usulan yang sudah menjadi PSN) ikut terhapus oleh kosongkan(): bangun ulang.
+                $laporan['critical_path_sif'] = app(CriticalPathSifService::class)->terapkanSemua();
 
                 $snapshot = app(SnapshotService::class);
                 foreach (PeriodeCutoff::orderBy('kode')->get() as $p) {

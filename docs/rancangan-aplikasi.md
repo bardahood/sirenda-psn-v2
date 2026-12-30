@@ -58,7 +58,7 @@ Tujuan v2: **basis data terpadu yang ternormalisasi** sebagai fondasi dashboard 
 | Rilis | Rute | Halaman | Sumber data utama |
 |---|---|---|---|
 | v1 | `/dashboard` | Ringkasan Eksekutif | `snapshot_psn`, `snapshot_kegiatan` |
-| v1 | `/proyek` | Portofolio PSN | `v_psn_ringkas` (+ snapshot untuk status) |
+| v1 | `/proyek` | Profile PSN | `v_psn_ringkas` (+ snapshot untuk status) |
 | v1 | `/proyek/{id}` | Detail Proyek, 8 tab | Tabel inti |
 | v1 | `/perencanaan` | Penilaian Usulan PSN | `usulan_psn`, `penilaian`, `penilaian_skor`, `ref_kriteria` |
 | v2 (tersedia Fase 6) | `/risiko` | Risiko, Isu & Regulasi | `risiko`, `risiko_pemantauan`, `snapshot_risiko`, `isu`, `regulasi` |
@@ -79,7 +79,7 @@ Tab Detail Proyek dipetakan ke tabel sebagai berikut:
 | Risiko & Isu | `risiko`, `risiko_pemantauan`, `risiko_perlakuan`, `isu` |
 | Regulasi | `regulasi`, `regulasi_target_tahun` |
 | Stakeholder | `psn_stakeholder` (level 1–4) |
-| Dokumen & Riwayat | `psn_dokumen`, `audit_log` (`psn_id`) |
+| Dokumen, Lapangan & Riwayat | `psn_dokumen`, `kunjungan_lapangan`, `audit_log` (`psn_id`) |
 
 ## 4. Model data
 
@@ -168,7 +168,7 @@ erDiagram
 1. **Input dan pemutakhiran.** Operator K/L dan Direktorat mengisi profil, KP/RO, risiko, dan sebagainya. Setiap perubahan dicatat di `audit_log` oleh observer.
 2. **Pengajuan dan verifikasi per cut-off.** Status di `pengisian_psn` berjalan `DRAFT → DIAJUKAN → DIVERIFIKASI` (atau `DIKEMBALIKAN`). Setiap transisi dicatat di `pengisian_psn_riwayat` dan `audit_log`.
 3. **Penerbitan cut-off.** `php artisan psn:snapshot 2026-09` (bisa dijadwalkan) membekukan nilai ke `snapshot_*`, menandai `periode_cutoff.status = TERBIT`, lalu membatalkan cache dashboard.
-4. **Dashboard** membaca snapshot untuk angka per cut-off dan pembanding, serta view untuk data terkini (portofolio, detail).
+4. **Dashboard** membaca snapshot untuk angka per cut-off dan pembanding, serta view untuk data terkini (profile PSN, detail).
 5. **ETL masa transisi.** Selama aplikasi lama masih dipakai untuk input, `php artisan legacy:import --fresh` dijalankan sebelum setiap cut-off. ETL dihentikan setelah input dipindahkan ke v2.
 
 ## 6. Aturan bisnis (semua ambang di `config/psn_dashboard.php`)
@@ -189,7 +189,7 @@ Service: `StatusResolver` dan `SnapshotService` (termasuk perhitungan kelengkapa
 
 ## 7. Hak akses
 
-| Peran | Ringkasan | Portofolio | Detail | Perencanaan | Risiko | Kualitas | Pengaturan |
+| Peran | Ringkasan | Profile PSN | Detail | Perencanaan | Risiko | Kualitas | Pengaturan |
 |---|---|---|---|---|---|---|---|
 | Super Admin | K | K | K | K | K | K | K |
 | Pimpinan | L | L | L | L | L | L | – |
@@ -233,7 +233,7 @@ Parameter filter: `periode=2026-09`, `prov=31,32`, `klaster=3,7`, `dit=12`, `sta
 
 ### 8.2 Implementasi Fase 3
 
-- **Portofolio** (`/proyek`, `GET /api/v1/proyek`) dibaca dari `snapshot_psn` cut-off yang sama dengan dashboard. Akibatnya, jumlah baris untuk setiap kombinasi filter **identik dengan K1**. Hal ini diuji untuk 10 kombinasi filter. Filter JSON multi-nilai di SQL memakai `JSON_CONTAINS` (`FilterGlobal::terapkanSql`), padanan `FilterGlobal::cocok`.
+- **Profile PSN** (`/proyek`, `GET /api/v1/proyek`) dibaca dari `snapshot_psn` cut-off yang sama dengan dashboard. Akibatnya, jumlah baris untuk setiap kombinasi filter **identik dengan K1**. Hal ini diuji untuk 10 kombinasi filter. Filter JSON multi-nilai di SQL memakai `JSON_CONTAINS` (`FilterGlobal::terapkanSql`), padanan `FilterGlobal::cocok`.
   - Opsi tabel di luar filter global: `q` (nama/kode), `urut` (`nama|kode|klaster|investasi|progres|deviasi|status|kelengkapan|risiko`), `arah`, `kritis=1` (drill-down K4), `tahap`, `nonaktif=1`, `per_halaman` (10–100), `page`. `format=csv` mengunduh semua baris terfilter.
   - Kinerja: 18 ms per halaman tabel.
 - **Detail Proyek** (`/proyek/{id}`, `GET /api/v1/proyek/{id}`) dirender di server dan tidak di-cache (37 ms).
@@ -275,8 +275,8 @@ Parameter filter: `periode=2026-09`, `prov=31,32`, `klaster=3,7`, `dit=12`, `sta
 - **Butir sementara Lokasi (KL1) dan Trisula (KT1)**: satu butir per komponen sampai sub-kriteria resmi ditetapkan (Q-10). Butir ini dapat diganti lewat `ref_kriteria`.
 - **Ekspor**:
   - PDF Ringkasan Eksekutif (`/laporan/ringkasan.pdf?{filter}`, dompdf; angka sama dengan dashboard);
-  - Excel portofolio (`/api/v1/proyek?format=xlsx`, Laravel Excel);
-  - CSV portofolio;
+  - Excel profile PSN (`/api/v1/proyek?format=xlsx`, Laravel Excel);
+  - CSV profile PSN;
   - PNG/CSV per panel.
 - **Peta** (`/peta`, `GET /api/v1/peta`): Leaflet dibundel dan dimuat terpisah. Sementara memakai lingkaran proporsional di titik tengah 38 provinsi (`ref_wilayah.lat/lng`). Klik provinsi menambah filter global.
   - Bila berkas `public/geo/provinsi.geojson` (properti `kode` = kode provinsi) tersedia, peta **otomatis menjadi choropleth** (Q-12).
@@ -310,7 +310,7 @@ Parameter filter: `periode=2026-09`, `prov=31,32`, `klaster=3,7`, `dit=12`, `sta
   - Jejak: setiap baris data tercatat oleh `AuditObserver` (cast desimal mencegah perubahan semu); transisi status tercatat `SUBMIT`/`VERIFY`/`RETURN` di `audit_log` dan `pengisian_psn_riwayat`.
   - Snapshot membaca isian: progres memilih baris BULANAN terakhir s.d. cut-off (aturan lama); **realisasi anggaran** kini memakai Σ baris BULANAN yang dilaporkan bila ada, jika tidak nilai TAHUNAN/TRIWULAN lama (kamus P3 diperbarui). Uji akurasi tetap 0 selisih.
   - Snapshot tetap memakai isian apa pun statusnya (belum hanya yang terverifikasi) — lihat Q-15.
-- **Laporan** (`/laporan`, izin `laporan.lihat`): arsip per cut-off terbit dengan PDF Ringkasan Eksekutif, Excel Portofolio, Excel Register Risiko (`/laporan/risiko.xlsx`, urutan identik register /risiko), dan Excel Rekap Pengisian & Verifikasi (`/laporan/pengisian.xlsx`, termasuk ketepatan waktu terhadap batas pengisian).
+- **Laporan** (`/laporan`, izin `laporan.lihat`): arsip per cut-off terbit dengan PDF Ringkasan Eksekutif, Excel Profile PSN, Excel Register Risiko (`/laporan/risiko.xlsx`, urutan identik register /risiko), dan Excel Rekap Pengisian & Verifikasi (`/laporan/pengisian.xlsx`, termasuk ketepatan waktu terhadap batas pengisian).
 - **Content-Security-Policy** dipasang; atribut `on*` diganti Alpine. Lihat `docs/kinerja-keamanan.md`.
 - Perbaikan: kedipan tata letak sebelum Alpine aktif (lebar sidebar default statis); `PengisianPsn` tidak lagi memakai `HasJejak` (tabel tanpa kolom `created_by`).
 
@@ -395,8 +395,8 @@ Dit. PSI menyerahkan *Dokumen Integrasi API Usulan PSN untuk PMO* v1.3 dan *Tata
 ### 8.11 Filter Sumber PSN & K1 seluruh PSN
 
 - Kolom baru `snapshot_psn.sumber` (`RKP`/`PERMENKO`, migrasi `2026_11_13_100000`, diisi ulang dari `psn.sumber_input` untuk snapshot lama).
-- Filter global `sumber=rkp|permenko` (kotak **Sumber PSN**) berlaku di dashboard, portofolio, API, dan laporan. Di halaman dashboard kotak ini menggantikan pilihan Periode Data: dashboard selalu memakai cut-off terbit terakhir, ditampilkan sebagai "Data per …" di bawah judul. Pilihan periode tetap tersedia di halaman lain.
-- K1 kini menghitung seluruh PSN tercatat (RKP + Permenko, termasuk Keluar PSN), misalnya 380 = 377 aktif + 3 keluar pada cut-off Oktober 2026. Keterangan kartu menampilkan rincian aktif/keluar; klik kartu membuka Portofolio dengan `nonaktif=1`. Indikator lain dan persentase panel tetap berbasis PSN aktif.
+- Filter global `sumber=rkp|permenko` (kotak **Sumber PSN**) berlaku di dashboard, profile PSN, API, dan laporan. Di halaman dashboard kotak ini menggantikan pilihan Periode Data: dashboard selalu memakai cut-off terbit terakhir, ditampilkan sebagai "Data per …" di bawah judul. Pilihan periode tetap tersedia di halaman lain.
+- K1 kini menghitung seluruh PSN tercatat (RKP + Permenko, termasuk Keluar PSN), misalnya 380 = 377 aktif + 3 keluar pada cut-off Oktober 2026. Keterangan kartu menampilkan rincian aktif/keluar; klik kartu membuka Profile PSN dengan `nonaktif=1`. Indikator lain dan persentase panel tetap berbasis PSN aktif.
 - Uji akurasi menambah kombinasi `sumber=rkp`, `sumber=permenko`, dan `sumber=rkp&prov=…`.
 
 ### 8.12 Sinkron otomatis dari SIRENDA PEKS3
@@ -454,7 +454,7 @@ Dump HeidiSQL (MariaDB 10.11) dimuat ke basis data terpisah `sirendapsn_bappenas
 
 **Perubahan struktur dan temuan pada dump 28 Okt:**
 
-1. **`psn_kegiatan_cp` berganti format**: kolom per tahun 2026–2029 diganti `tahun`, `bulan_mulai/akhir`, dan tanda jadwal 0/1 `target_1..12`/`realisasi_1..11`. ETL kini membaca kedua format. Tanda jadwal bukan persentase progres, jadi dicatat di `kegiatan.keterangan` (Q-25). Saat ini tabel hanya berisi 1 baris uji ("test").
+1. **`psn_kegiatan_cp` berganti format**: kolom per tahun 2026–2029 diganti `tahun`, `bulan_mulai/akhir`, dan tanda jadwal 0/1 `target_1..12`/`realisasi_1..11`. ETL kini membaca kedua format. Tanda jadwal bukan persentase progres. Sejak 21 Des 2026 disimpan memanjang di `kegiatan_jadwal` dan menjadi dasar status critical path di Dashboard → Critical Path (`docs/critical-path-dashboard.md`); ringkasan tetap di `kegiatan.keterangan` (Q-25). Saat ini tabel hanya berisi 1 baris uji ("test").
 2. **Seluruh realisasi bulanan (`psn_kegiatan_detil`) bertahun 2029.** Baris ini dibuat pada Sep–Okt 2026 dan terisi sampai bulan berjalan, sehingga dibaca sebagai 2026 lewat `config('psn_dashboard.legacy.koreksi_tahun_kegiatan_detil')`. Setiap baris yang dikoreksi dicatat di laporan ETL (Q-26). Tanpa koreksi ini, hanya 1 PSN yang memiliki progres pada cut-off 2026.
 3. **Kode sumber dana baru `F` (Danantara, 6 PSN)** dipetakan ke skema Lainnya, setara BUMN (Q-03, Q-27).
 4. Tabel baru `psn_status`/`psn_status_log` masih kosong dan belum dipetakan.
@@ -482,7 +482,7 @@ Dump HeidiSQL (MariaDB 10.11) dimuat ke basis data terpisah `sirendapsn_bappenas
 | Q-16 | 90 risiko lama hanya berlabel level (tanpa skala 1–5) | Tidak dikonversi otomatis; tidak tampil di matriks 5×5 harapan; matriks aktual terisi setelah dinilai melalui Pengisian |
 | Q-17 – Q-23 | Integrasi PSI: format klaster/jenis instansi, akses berkas, push vs pull, hasil sementara, penentu direktorat pengampu | Lihat `docs/integrasi-psi.md` §8 |
 | Q-24 | Hierarki unit pengampu → kementerian/lembaga (`ref_unit_kerja.induk_id`) | Diturunkan dari nama unit + aturan di config (§8.9); sebaiknya dikurasi di master data |
-| Q-25 | Arti tanda jadwal bulanan `psn_kegiatan_cp` (format baru Okt 2026) dan cara memakainya untuk progres critical path | Disimpan sebagai keterangan, belum memengaruhi progres |
+| Q-25 | Arti tanda jadwal bulanan `psn_kegiatan_cp` (format baru Okt 2026) dan cara memakainya untuk progres critical path | Dibaca: target_n = bulan terjadwal, realisasi_n = bulan terealisasi; status jadwal (deviasi bulan) di `snapshot_critical_path`. Menunggu konfirmasi PEKS3 |
 | Q-26 | Tahun 2029 pada seluruh `psn_kegiatan_detil` lama: kekeliruan aplikasi lama atau memang 2029? | Dibaca sebagai 2026 (config `legacy.koreksi_tahun_kegiatan_detil`); konfirmasi ke pengelola aplikasi lama |
 | Q-27 | Skema dana untuk kode `F` Danantara | Lainnya |
 | Q-28 – Q-32 | Integrasi SIF: tahun RKP, `field_notes`, kunci publik server vs client, host & API key, rotasi kunci privat | Lihat `docs/integrasi-psi.md` §7 |
@@ -495,7 +495,7 @@ Dump HeidiSQL (MariaDB 10.11) dimuat ke basis data terpisah `sirendapsn_bappenas
 | 1a | Basis data baru, referensi, peran, ETL, uji akurasi impor, dokumen ini | **Selesai (repo ini)** |
 | 1b | `StatusResolver` + test, `psn:snapshot` + `SnapshotService`, observer audit, global scope RBAC + `PsnPolicy`, model Eloquent inti, `docs/kamus-indikator.md` lengkap | **Selesai** |
 | 2 | Ringkasan Eksekutif: endpoint dashboard, layout grid, filter global + URL, filter silang, tooltip ⓘ, bar status data, login & ganti kata sandi | **Selesai** |
-| 3 | Portofolio, Detail Proyek (Profil, KP/RO, Progres, Dokumen & Riwayat), Kualitas Data | **Selesai** |
+| 3 | Profile PSN, Detail Proyek (Profil, KP/RO, Progres, Dokumen & Riwayat), Kualitas Data | **Selesai** |
 | 4 | Perencanaan + `ScoringService`, Policy, ekspor PNG/CSV/PDF/Excel, peta provinsi | **Selesai** |
 | 5 | Feature test endpoint, uji akurasi K1–K4/P1–P7 terhadap query acuan, uji hak akses, profil kinerja | **Selesai**; lihat `docs/kriteria-selesai-v1.md` |
 | 6 | Pengaturan (pengguna & peran, cut-off & snapshot, master data), halaman Kamus Indikator, halaman Risiko, Isu & Regulasi | **Selesai** |

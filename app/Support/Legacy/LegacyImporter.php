@@ -9,6 +9,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -27,11 +28,11 @@ class LegacyImporter
 
     /** Tabel data (bukan referensi) yang dikosongkan oleh --fresh, urutan anak dulu. */
     public const TABEL_DATA = [
-        'snapshot_kelengkapan', 'snapshot_risiko', 'snapshot_kegiatan', 'snapshot_psn', 'pengisian_psn_riwayat', 'pengisian_psn',
+        'snapshot_critical_path', 'snapshot_kelengkapan', 'snapshot_risiko', 'snapshot_kegiatan', 'snapshot_psn', 'pengisian_psn_riwayat', 'pengisian_psn',
         'audit_log', 'login_log', 'penilaian_skor', 'penilaian', 'usulan_lokasi', 'usulan_psn',
         'monev_evaluasi', 'monev_dokumentasi', 'monev_regulasi', 'monev_risiko', 'monev_anggaran', 'monev_capaian', 'monev_kelembagaan', 'monev',
         'isu', 'regulasi_target_tahun', 'regulasi', 'risiko_pemantauan', 'risiko_perlakuan', 'risiko_tahun_perlakuan', 'risiko',
-        'kegiatan_target', 'kegiatan', 'trisula_target', 'trisula', 'penerima_manfaat_target', 'penerima_manfaat', 'indikator_target', 'indikator',
+        'kegiatan_jadwal', 'kegiatan_target', 'kegiatan', 'trisula_target', 'trisula', 'penerima_manfaat_target', 'penerima_manfaat', 'indikator_target', 'indikator',
         'psn_stakeholder', 'psn_dokumen', 'psn_evaluasi_status', 'psn_fasilitas', 'psn_dukungan', 'psn_target_tahunan', 'psn_profil_item',
         'psn_sdgs', 'psn_sumber_dana', 'psn_lokasi', 'psn_unit_pengampu', 'psn_kelembagaan', 'psn',
     ];
@@ -44,6 +45,18 @@ class LegacyImporter
 
     /** @var array<int,int> legacy psn.id -> psn.id v2 dari impor sebelumnya (diisi kosongkan()). */
     protected array $idPsnTetap = [];
+
+    /**
+     * Data milik dashboard pada tabel yang diimpor ulang (diisi kosongkan(), dipakai pulihkanMilikDashboard()):
+     * 'isu' = baris isu lama (id lama => baris), 'opIsu' = id isu lama => id operasi ISU_BARU peks3_keluar.
+     */
+    protected array $milikDashboard = ['isu' => [], 'opIsu' => []];
+
+    /** Kolom isu yang hanya diisi di dashboard (debottlenecking) dan tidak dikirim balik ke PEKS3. */
+    public const KOLOM_ISU_DASHBOARD = ['akar_masalah', 'dampak', 'rekomendasi', 'penyelesaian', 'pic_unit_kerja_id'];
+
+    /** Tabel yang menautkan ke isu.id dan dipetakan ulang setelah isu diimpor ulang. */
+    public const TAUTAN_ISU = ['isu_tindak_lanjut', 'kunjungan_lapangan', 'psn_dokumen'];
 
     /** @var array<string, array<string,int>> peta kode -> id per tabel referensi */
     protected array $ref = [];
@@ -88,16 +101,98 @@ class LegacyImporter
             // Usulan hasil impor (psn_2027): hapus dengan FK aktif agar penilaian/pleno terkait ikut terhapus (cascade).
             DB::table('usulan_psn')->whereNotNull('legacy_id')->delete();
         }
+        // Jejak aksi aplikasi pada isu & dokumen (debottlenecking, unggahan) dipertahankan; record_id isu dipetakan ulang.
         DB::table('audit_log')->where(fn ($q) => $q->where('sumber', 'IMPOR_LEGACY')
-            ->orWhereIn('tabel', array_diff(self::TABEL_DATA, self::TABEL_DIPERTAHANKAN)))->delete();
+            ->orWhereIn('tabel', array_diff(self::TABEL_DATA, self::TABEL_DIPERTAHANKAN, ['isu', 'psn_dokumen'])))->delete();
+
+        // Isu diimpor ulang dengan id baru: simpan baris lama agar isian debottlenecking, isu buatan dashboard,
+        // dan tautan (aksi tindak lanjut, kunjungan lapangan, bukti dokumen) dapat dipulihkan.
+        $this->milikDashboard = [
+            'isu' => DB::table('isu')->orderBy('id')->get()->mapWithKeys(fn ($r) => [(int) $r->id => (array) $r])->all(),
+            'opIsu' => Schema::hasTable('peks3_keluar')
+                ? DB::table('peks3_keluar')->where('jenis', 'ISU_BARU')->whereNotNull('v2_id')->pluck('id', 'v2_id')->map(fn ($v) => (int) $v)->all()
+                : [],
+        ];
 
         // Mode transaksional (sinkron PEKS3): DELETE alih-alih TRUNCATE (TRUNCATE memicu commit implisit),
         // sehingga pembaca tetap melihat data lama sampai seluruh impor & snapshot selesai di-commit.
         DB::statement('SET FOREIGN_KEY_CHECKS=0');
         foreach (array_diff(self::TABEL_DATA, self::TABEL_DIPERTAHANKAN) as $tabel) {
+            if ($tabel === 'psn_dokumen') {
+                // Hanya dokumen hasil impor (tanpa jenis); unggahan dashboard (berjenis) dipertahankan.
+                DB::table($tabel)->whereNull('jenis')->delete();
+
+                continue;
+            }
             $transaksional ? DB::table($tabel)->delete() : DB::table($tabel)->truncate();
         }
         DB::statement('SET FOREIGN_KEY_CHECKS=1');
+    }
+
+    /**
+     * Setelah impor ulang (dan pemulihan isian Pengisian oleh Peks3KeluarService::pulihkan()):
+     *  - isu hasil impor dicocokkan lewat legacy_id, isu baru dari menu Pengisian lewat operasi ISU_BARU;
+     *  - isu yang lahir di dashboard (mis. dari temuan kunjungan lapangan) dimasukkan kembali, dengan id lama bila masih bebas;
+     *  - kolom debottlenecking dipulihkan bila hasil impor mengosongkannya;
+     *  - tautan isu_id di aksi tindak lanjut, kunjungan lapangan, bukti dokumen, dan jejak audit dipetakan ke id baru.
+     * Isu yang sudah dihapus di PEKS3 tidak dipulihkan; tautannya di kunjungan & dokumen dikosongkan.
+     *
+     * @return array{dipetakan:int, dibuat_ulang:int, hilang:int}
+     */
+    public function pulihkanMilikDashboard(): array
+    {
+        $hasil = ['dipetakan' => 0, 'dibuat_ulang' => 0, 'hilang' => 0];
+        $peta = [];
+        $hilang = [];
+        foreach ($this->milikDashboard['isu'] as $lama => $baris) {
+            $baru = null;
+            if ($baris['legacy_id'] !== null) {
+                $baru = DB::table('isu')->where('legacy_id', $baris['legacy_id'])->value('id');
+            } elseif ($op = $this->milikDashboard['opIsu'][$lama] ?? null) {
+                $v2 = DB::table('peks3_keluar')->where('id', $op)->value('v2_id');
+                $baru = $v2 && DB::table('isu')->where('id', $v2)->exists() ? $v2 : null;
+            } elseif (DB::table('psn')->where('id', $baris['psn_id'])->exists()) {
+                // Isu buatan dashboard yang tidak dikirim ke PEKS3: masukkan kembali utuh.
+                $baru = DB::table('isu')->where('id', $lama)->exists()
+                    ? DB::table('isu')->insertGetId(array_diff_key($baris, ['id' => 1]))
+                    : DB::table('isu')->insertGetId($baris);
+                $hasil['dibuat_ulang']++;
+            }
+            if (! $baru) {
+                $hilang[] = $lama;
+
+                continue;
+            }
+            $baru = (int) $baru;
+            $isi = array_filter(array_intersect_key($baris, array_flip(self::KOLOM_ISU_DASHBOARD)), fn ($v) => $v !== null);
+            $kini = (array) DB::table('isu')->where('id', $baru)->first(self::KOLOM_ISU_DASHBOARD);
+            $isi = array_filter($isi, fn ($v, $k) => $kini[$k] === null, ARRAY_FILTER_USE_BOTH);
+            $isi && DB::table('isu')->where('id', $baru)->update($isi);
+            if ($baru !== $lama) {
+                $peta[$lama] = $baru;
+            }
+            $hasil['dipetakan']++;
+        }
+
+        // Satu UPDATE ... CASE per tabel (tanpa dipecah): setiap baris dibaca dari nilai lamanya, sehingga id lama
+        // & baru yang bertukar tempat tidak saling menimpa.
+        if ($peta) {
+            $kasus = 'CASE '.implode(' ', array_map(fn ($l, $b) => 'WHEN '.(int) $l.' THEN '.(int) $b, array_keys($peta), $peta)).' END';
+            $ids = array_keys($peta);
+            foreach (self::TAUTAN_ISU as $tabel) {
+                DB::table($tabel)->whereIn('isu_id', $ids)->update(['isu_id' => DB::raw(str_replace('CASE ', 'CASE isu_id ', $kasus))]);
+            }
+            DB::table('audit_log')->where('tabel', 'isu')->whereIn('record_id', $ids)->update(['record_id' => DB::raw(str_replace('CASE ', 'CASE record_id ', $kasus))]);
+        }
+        if ($hilang) {
+            DB::table('kunjungan_lapangan')->whereIn('isu_id', $hilang)->update(['isu_id' => null]);
+            DB::table('psn_dokumen')->whereIn('isu_id', $hilang)->update(['isu_id' => null]);
+            $this->peringatan('isu', count($hilang).' isu dashboard tidak ditemukan lagi di PEKS3; tautan kunjungan/dokumen dikosongkan, aksi tindak lanjutnya tidak tampil.');
+        }
+        $hasil['hilang'] = count($hilang);
+        $this->milikDashboard = ['isu' => [], 'opIsu' => []];
+
+        return $hasil;
     }
 
     /** @param string[] $langkah */
@@ -480,11 +575,10 @@ class LegacyImporter
                 $this->peringatan('kegiatan_cp', "cp#{$r->id}: induk psn_kegiatan#{$r->kegiatan_id} tidak ditemukan");
             }
             // Sejak Okt 2026 tabel lama memakai jadwal bulanan (tahun, bulan_mulai/akhir, target_1..12 & realisasi_1..11
-            // bertanda 0/1) menggantikan kolom per tahun. Tanda jadwal bukan persentase progres: dicatat di keterangan.
+            // bertanda 0/1) menggantikan kolom per tahun. Tanda jadwal bukan persentase progres: disimpan memanjang di
+            // kegiatan_jadwal (dasar status critical path di dashboard) dan ringkasannya di keterangan.
             $jadwal = property_exists($r, 'bulan_mulai') ? $this->jadwalCp($r) : null;
-            if ($jadwal) {
-                $this->peringatan('kegiatan_cp', "cp#{$r->id}: format jadwal bulanan; tanda bulan disimpan di keterangan, bukan sebagai progres");
-            }
+            [$mulai, $akhir] = property_exists($r, 'bulan_mulai') ? $this->batasJadwalCp($r) : [null, null];
             $id = DB::table('kegiatan')->insertGetId([
                 'legacy_ref' => "psn_kegiatan_cp:{$r->id}", 'psn_id' => $psn, 'parent_id' => $parent,
                 'nama' => $this->teks($r->kegiatan) ?? '(critical path tanpa nama)', 'lokasi' => $this->teks($r->lokasi ?? null),
@@ -492,9 +586,13 @@ class LegacyImporter
                 'is_critical_path' => true, 'sumber_dana_id' => $this->kode('ref_sumber_dana', $r->pendanaan ?? null),
                 'status_teks' => $this->potong($r->status ?? null, 100),
                 'keterangan' => implode("\n", array_filter([$this->teks($r->keterangan), $jadwal])) ?: null,
+                'jadwal_mulai' => $mulai, 'jadwal_akhir' => $akhir,
             ] + $this->jejak($r));
             $this->peta['kegiatan_cp'][$r->id] = $id;
             $this->hitung('kegiatan');
+            if (property_exists($r, 'bulan_mulai')) {
+                $this->bulanJadwalCp($id, $r);
+            }
             $this->targetKegiatanTahunan($id, $r);
         }
 
@@ -871,6 +969,57 @@ class LegacyImporter
 
         return sprintf('Jadwal %s: %s s.d. %s; rencana bulan %s; terealisasi bulan %s',
             $r->tahun ?: '?', $r->bulan_mulai ?: '?', $r->bulan_akhir ?: '?', $rencana ?: '-', $realisasi ?: '-');
+    }
+
+    /**
+     * Bulan mulai & akhir jadwal critical path sebagai tanggal 1. Menerima "YYYY-MM", "YYYY-MM-DD", atau nomor bulan
+     * (digabung dengan kolom tahun). Nilai tidak terbaca dicatat sebagai peringatan.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    protected function batasJadwalCp(object $r): array
+    {
+        $baca = function ($v) use ($r): ?string {
+            $v = trim((string) $v);
+            if ($v === '' || $v === '0') {
+                return null;
+            }
+            if (preg_match('/^(\d{4})-(\d{1,2})/', $v, $m) && (int) $m[2] >= 1 && (int) $m[2] <= 12) {
+                return sprintf('%04d-%02d-01', $m[1], $m[2]);
+            }
+            if (ctype_digit($v) && (int) $v >= 1 && (int) $v <= 12 && ($th = $this->tahun($r->tahun ?? null))) {
+                return sprintf('%04d-%02d-01', $th, $v);
+            }
+            $this->peringatan('kegiatan_cp', "cp#{$r->id}: bulan jadwal '{$v}' tidak terbaca");
+
+            return null;
+        };
+
+        return [$baca($r->bulan_mulai ?? null), $baca($r->bulan_akhir ?? null)];
+    }
+
+    /** Tanda jadwal bulanan (target_n / realisasi_n = 1) -> kegiatan_jadwal, satu baris per bulan bertanda. */
+    protected function bulanJadwalCp(int $kegiatanId, object $r): void
+    {
+        $th = $this->tahun($r->tahun ?? null);
+        $baris = [];
+        foreach (range(1, 12) as $m) {
+            $rencana = (int) ($r->{"target_{$m}"} ?? 0) === 1;
+            $realisasi = (int) ($r->{"realisasi_{$m}"} ?? 0) === 1;
+            if ($rencana || $realisasi) {
+                $baris[] = ['kegiatan_id' => $kegiatanId, 'tahun' => $th, 'bulan' => $m, 'is_rencana' => $rencana, 'is_realisasi' => $realisasi]
+                    + $this->jejak($r, false);
+            }
+        }
+        if ($baris && ! $th) {
+            $this->peringatan('kegiatan_cp', "cp#{$r->id}: tanda jadwal tanpa tahun, tidak disimpan");
+
+            return;
+        }
+        if ($baris) {
+            DB::table('kegiatan_jadwal')->insert($baris);
+            $this->hitung('kegiatan_jadwal', count($baris));
+        }
     }
 
     // ------------------------------------------------------------------ bantu: peta & referensi

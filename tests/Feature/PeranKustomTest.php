@@ -24,7 +24,7 @@ class PeranKustomTest extends TestCase
         $u = User::create(['username' => 'dit.ren', 'name' => 'Dit Perencanaan', 'email' => Str::random(8).'@uji.test', 'password' => 'rahasia-uji-123']);
         $u->assignRole('Dit Perencanaan');
 
-        $this->post('/login', ['login' => 'dit.ren', 'password' => 'rahasia-uji-123'])->assertRedirect(route('dashboard'));
+        $this->withSession(['captcha_jawaban' => 10])->post('/login', ['login' => 'dit.ren', 'password' => 'rahasia-uji-123', 'captcha' => '10'])->assertRedirect(route('dashboard'));
         foreach (['/dashboard', '/dashboard/pelaksanaan', '/peta', '/perencanaan', '/api/v1/filter-opsi', '/api/v1/dashboard/ikhtisar', '/api/v1/dashboard/kpi'] as $url) {
             $this->get($url)->assertOk();
         }
@@ -46,7 +46,7 @@ class PeranKustomTest extends TestCase
             $u = User::create(['username' => 'u'.Str::random(6), 'name' => $nama, 'email' => Str::random(8).'@uji.test', 'password' => 'rahasia-uji-123']);
             $u->assignRole($nama);
             auth()->logout();
-            $r = $this->post('/login', ['login' => $u->username, 'password' => 'rahasia-uji-123']);
+            $r = $this->withSession(['captcha_jawaban' => 10])->post('/login', ['login' => $u->username, 'password' => 'rahasia-uji-123', 'captcha' => '10']);
             $tujuan = $r->headers->get('Location');
             $halaman = $this->followingRedirects()->get($tujuan);
             if ($halaman->status() !== 200) {
@@ -74,7 +74,7 @@ class PeranKustomTest extends TestCase
         $u->assignRole('Dit Pengendalian');
 
         // Tanpa izin Dashboard: login dan "/" menuju menu pertama yang diizinkan.
-        $this->post('/login', ['login' => 'dit.dal', 'password' => 'rahasia-uji-123'])->assertRedirect('/proyek');
+        $this->withSession(['captcha_jawaban' => 10])->post('/login', ['login' => 'dit.dal', 'password' => 'rahasia-uji-123', 'captcha' => '10'])->assertRedirect('/proyek');
         $this->get('/')->assertRedirect('/proyek');
         $this->get('/dashboard')->assertForbidden()->assertSee('Akses ditolak')->assertSee('Dit Pengendalian')->assertSee('href="/proyek"', false);
     }

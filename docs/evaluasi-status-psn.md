@@ -2,7 +2,7 @@
 
 Modul ini memindahkan kertas kerja **"Input Form Pengendalian PSN 2026 v4"** ke dalam dashboard. Tujuannya menentukan apakah setiap PSN **dipertahankan** atau **dikeluarkan** dari daftar PSN pada RKP berikutnya (bawaan RKP 2027, `EVALUASI_TAHUN_RKP`).
 
-Menu: **Evaluasi** (`/evaluasi-status`), dengan tiga halaman: **Pemantauan**, **Kertas Kerja (Format Ringkas)** (`/evaluasi-status/kertas-kerja`), dan **Grafik Status Harian** (`/evaluasi-status/grafik`).
+Menu: **Evaluasi** (`/evaluasi-status`), dengan empat halaman: **Pemantauan**, **Gap Analisis & Trisula** (`/evaluasi-status/gap-analisis`, lihat `docs/gap-analisis.md`), **Kertas Kerja (Format Ringkas)** (`/evaluasi-status/kertas-kerja`), dan **Grafik Status Harian** (`/evaluasi-status/grafik`).
 
 ## 1. Dari kertas kerja ke aplikasi
 

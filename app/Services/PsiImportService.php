@@ -9,6 +9,7 @@ use App\Models\UsulanJalurKritis;
 use App\Models\UsulanPsi;
 use App\Models\UsulanPsn;
 use App\Models\UsulanSurat;
+use App\Models\UsulanTitik;
 use App\Support\HtmlAman;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,12 @@ class PsiImportService
             'versi' => ['required', 'integer', 'min:1'],
             'status' => ['nullable', Rule::in(['DIAJUKAN', 'DIREVISI'])],
             'diajukan_at' => ['nullable', 'date'],
+            'status_sif' => ['nullable', 'string', 'max:20'],
+            'sudah_dinilai_sif' => ['nullable', 'boolean'],
+            'profil_psn' => ['nullable', 'array'],
+            'titik_lokasi' => ['nullable', 'array', 'max:200'],
+            'infomemo' => ['nullable', 'array'],
+            'infomemo.*' => ['nullable', 'string', 'max:20000'],
             'tahun_rkp' => ['required', 'integer', 'min:2024', 'max:2100'],
             'surat' => ['nullable', 'array'],
             'surat.psi_surat_id' => ['required_with:surat', 'string', 'max:64'],
@@ -77,6 +84,11 @@ class PsiImportService
             'kesiapan.jalur_kritis.*.sebelumnya' => ['nullable', 'array'],
             'kesiapan.jalur_kritis.*.sebelumnya.*' => ['string', 'max:30'],
             'kesiapan.jalur_kritis.*.jalur_kritis' => ['nullable', 'boolean'],
+            'kesiapan.jalur_kritis.*.durasi_bulan' => ['nullable', 'numeric', 'min:0', 'max:9999'],
+            'kesiapan.jalur_kritis.*.strategi' => ['nullable', 'string', 'max:5000'],
+            'kesiapan.jalur_kritis.*.kanvas' => ['nullable', 'array'],
+            'kesiapan.anotasi' => ['nullable', 'array', 'max:300'],
+            'kesiapan.struktur_kelembagaan' => ['nullable', 'array'],
             'kesiapan.penjelasan_html' => ['nullable', 'string', 'max:2000000'],
             'kesiapan.diagram_url' => ['nullable', 'url:https,http', 'max:1000'],
             'kesiapan.bagian_lain' => ['nullable', 'array', 'max:50'],
@@ -89,6 +101,8 @@ class PsiImportService
             'dokumen.*.url' => ['required', 'url:https,http', 'max:1000'],
             'dokumen.*.ukuran' => ['nullable', 'integer', 'min:0'],
             'dokumen.*.sha256' => ['nullable', 'string', 'size:64'],
+            'dokumen.*.sif_lampiran_id' => ['nullable', 'integer', 'min:1'],
+            'dokumen.*.review_status_sif' => ['nullable', Rule::in(['pending', 'sesuai', 'perlu_perbaikan'])],
         ];
     }
 
@@ -164,6 +178,17 @@ class PsiImportService
                 $usulan->lokasi()->create(['provinsi_kode' => $prov, 'kabupaten_kode' => $kab]);
             }
 
+            // Titik koordinat lokasi dari SIF (catatan 29 Des butir 8): baris sumber SIF diganti; baris MANUAL dipertahankan.
+            // titik_lokasi kosong/tidak dikirim (SIF belum mendukung) = baris SIF yang ada tidak diubah.
+            if (($d['titik_lokasi'] ?? null) !== null) {
+                $titik = UsulanTitik::dariSif($d['titik_lokasi']);
+                $peringatan = [...$peringatan, ...$titik['peringatan']];
+                UsulanTitik::where('usulan_id', $usulan->id)->where('sumber', 'SIF')->forceDelete();
+                foreach ($titik['baris'] as $b) {
+                    UsulanTitik::create($b + ['usulan_id' => $usulan->id, 'sumber' => 'SIF']);
+                }
+            }
+
             $surat = null;
             if (! empty($d['surat'])) {
                 $s = $d['surat'];
@@ -177,6 +202,8 @@ class PsiImportService
             $bagian = fn (?array $daftar) => $daftar ? array_values(array_map(fn ($b) => ['judul' => $b['judul'], 'isi_html' => HtmlAman::bersihkan($b['isi_html'] ?? null)], $daftar)) : null;
             $penilaianFinal = $usulan->penilaian()->where('status', 'FINAL')->exists();
 
+            // Pleno berulang: diajukan ulang setelah hasil terkirim -> putaran baru (tahap kembali ke Diterima).
+            $putaranBaru = $psi && $psi->mulaiPutaranBaruBila($d['status_sif'] ?? null, $d['diajukan_at'] ?? null);
             $psi ??= new UsulanPsi(['usulan_id' => $usulan->id, 'psi_id' => $d['psi_id'], 'diterima_at' => now()]);
             $psi->fill([
                 'surat_id' => $surat?->id,
@@ -197,10 +224,20 @@ class PsiImportService
                 'rincian_lain' => $bagian($d['rincian']['bagian_lain'] ?? null),
                 'penjelasan_jalur_kritis_html' => HtmlAman::bersihkan($d['kesiapan']['penjelasan_html'] ?? null),
                 'diagram_jalur_kritis_url' => $d['kesiapan']['diagram_url'] ?? null,
+                'diagram_jalur_kritis' => $d['kesiapan']['anotasi'] ?? null,
+                'struktur_kelembagaan' => $d['kesiapan']['struktur_kelembagaan'] ?? null,
+                'profil_psn' => $d['profil_psn'] ?? null,
+                'infomemo' => $d['infomemo'] ?? null,
                 'kesiapan_lain' => $bagian($d['kesiapan']['bagian_lain'] ?? null),
                 'peringatan_impor' => $peringatan ?: null,
                 'payload_terakhir' => $payload,
             ]);
+            if (array_key_exists('status_sif', $d)) {
+                $psi->status_sif = $d['status_sif'];
+            }
+            if (array_key_exists('sudah_dinilai_sif', $d)) {
+                $psi->sudah_dinilai_sif = $d['sudah_dinilai_sif'];
+            }
             if ($psi->trashed()) {
                 $psi->restore();
             }
@@ -215,20 +252,24 @@ class PsiImportService
                     $peringatan[] = "Langkah jalur kritis {$j['kode']} merujuk kegiatan sebelumnya yang tidak ada.";
                 }
                 UsulanJalurKritis::create(['usulan_id' => $usulan->id, 'urutan' => $i + 1, 'kode' => $j['kode'], 'kegiatan' => $j['kegiatan'],
-                    'target_selesai' => $j['target_selesai'] ?? null, 'sebelumnya' => $pendahulu, 'is_jalur_kritis' => (bool) ($j['jalur_kritis'] ?? false)]);
+                    'target_selesai' => $j['target_selesai'] ?? null, 'sebelumnya' => $pendahulu, 'is_jalur_kritis' => (bool) ($j['jalur_kritis'] ?? false),
+                    'durasi_bulan' => $j['durasi_bulan'] ?? null, 'strategi' => $j['strategi'] ?? null, 'kanvas' => $j['kanvas'] ?? null]);
             }
             UsulanDokumen::where('usulan_id', $usulan->id)->delete();
             foreach ($d['dokumen'] ?? [] as $dok) {
-                UsulanDokumen::create(['usulan_id' => $usulan->id] + array_intersect_key($dok, array_flip(['jenis', 'judul', 'nama_berkas', 'url', 'ukuran', 'sha256'])));
+                UsulanDokumen::create(['usulan_id' => $usulan->id] + array_intersect_key($dok, array_flip(['jenis', 'judul', 'nama_berkas', 'url', 'ukuran', 'sha256', 'sif_lampiran_id', 'review_status_sif'])));
             }
             if ($peringatan !== ($psi->peringatan_impor ?? [])) {
                 $psi->forceFill(['peringatan_impor' => $peringatan ?: null])->saveQuietly();
             }
 
+            // Usulan yang sudah menjadi PSN: jalur kritis terbaru diteruskan ke critical path PSN (sumber_cp = SIF).
+            app(CriticalPathSifService::class)->terapkan($usulan);
+
             AuditLog::create(['user_label' => 'integrasi-psi', 'tabel' => 'usulan_psn', 'record_id' => $usulan->id, 'aksi' => $baru ? 'CREATE' : 'UPDATE',
                 'nilai_baru' => ['psi_id' => $d['psi_id'], 'versi' => $d['versi'], 'nama' => $du['nama']], 'sumber' => 'INTEGRASI_PSI', 'ip_address' => $ip]);
             $this->log('USULAN', $d['psi_id'], $usulan->id, $baru ? 201 : 200, true,
-                ($baru ? 'Usulan baru diterima' : "Usulan diperbarui ke versi {$d['versi']}").($peringatan ? '; '.count($peringatan).' peringatan pemetaan' : '').'.', $payload, $ip);
+                ($baru ? 'Usulan baru diterima' : "Usulan diperbarui ke versi {$d['versi']}").($putaranBaru ? "; diajukan ulang, putaran {$psi->putaran}" : '').($peringatan ? '; '.count($peringatan).' peringatan pemetaan' : '').'.', $payload, $ip);
 
             return ['usulan' => $usulan, 'baru' => $baru, 'diabaikan' => false, 'peringatan' => $peringatan];
         }));

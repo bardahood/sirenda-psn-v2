@@ -24,8 +24,8 @@
     .lp .badge { display: inline-block; padding: 0 4px; border-radius: 7px; font-size: 7.5px; font-weight: bold; border: 1px solid; white-space: nowrap; line-height: 11px; }
     .lp .titik { display: inline-block; width: 6px; height: 6px; border-radius: 3px; margin-right: 3px; }
     .lp .b-ON_TRACK { background: #f0fdf4; color: #166534; border-color: #86c49c; } .lp .b-ON_TRACK .titik { background: #16a34a; }
-    .lp .b-BERISIKO { background: #fffbeb; color: #78350f; border-color: #e0b45a; } .lp .b-BERISIKO .titik { background: #d97706; }
-    .lp .b-TERLAMBAT { background: #fef2f2; color: #991b1b; border-color: #e59a9a; } .lp .b-TERLAMBAT .titik { background: #dc2626; }
+    .lp .b-BERISIKO { background: #fefce8; color: #713f12; border-color: #e6cf5a; } .lp .b-BERISIKO .titik { background: #eab308; }
+    .lp .b-TERLAMBAT { background: #fff7ed; color: #9a3412; border-color: #f5b98a; } .lp .b-TERLAMBAT .titik { background: #ea580c; }
     .lp .b-TANPA_DATA { background: #f1f5f9; color: #334155; border-color: #a5b1c2; } .lp .b-TANPA_DATA .titik { background: #64748b; }
     .lp .b-PENANDA { background: #fff; color: #0e2747; border-color: #94a3b8; }
     .lp .b-MERAH { background: #fef2f2; color: #991b1b; border-color: #e59a9a; }

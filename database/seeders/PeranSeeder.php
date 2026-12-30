@@ -20,8 +20,11 @@ class PeranSeeder extends Seeder
     public const MATRIKS = [
         'Super Admin' => ['*' => 'kelola'],
         'Pimpinan' => ['ringkasan' => 'lihat', 'portofolio' => 'lihat', 'detail' => 'lihat', 'perencanaan' => 'lihat', 'risiko' => 'lihat', 'kualitas' => 'lihat', 'laporan' => 'lihat', 'evaluasi' => 'lihat', 'info' => 'lihat'],
-        'Tim Koordinasi/PMO' => ['ringkasan' => 'lihat', 'portofolio' => 'lihat', 'detail' => 'lihat', 'perencanaan' => 'kelola', 'risiko' => 'lihat', 'kualitas' => 'lihat', 'laporan' => 'kelola', 'evaluasi' => 'kelola', 'info' => 'kelola'],
+        'Tim Koordinasi/PMO' => ['ringkasan' => 'lihat', 'portofolio' => 'lihat', 'detail' => 'lihat', 'perencanaan' => 'kelola', 'risiko' => 'input', 'kualitas' => 'lihat', 'laporan' => 'kelola', 'evaluasi' => 'kelola', 'info' => 'kelola'],
         'Direktorat Sektor' => ['ringkasan' => 'lihat', 'portofolio' => 'lihat', 'detail' => 'verifikasi', 'perencanaan' => 'verifikasi', 'risiko' => 'input', 'kualitas' => 'lihat', 'laporan' => 'lihat', 'evaluasi' => 'verifikasi', 'info' => 'lihat'],
+        // Pimpinan tertinggi (Menteri): ringkasan + laporan; Profile/Detail lihat hanya untuk klik telusur (menu disembunyikan,
+        // lihat config psn_dashboard.rbac.peran_menu_ringkas).
+        'Menteri' => ['ringkasan' => 'lihat', 'portofolio' => 'lihat', 'detail' => 'lihat', 'laporan' => 'lihat'],
         'Operator K/L' => ['ringkasan' => 'lihat', 'portofolio' => 'lihat', 'detail' => 'input', 'perencanaan' => 'input', 'risiko' => 'input', 'kualitas' => 'lihat', 'evaluasi' => 'input', 'info' => 'lihat'],
     ];
 

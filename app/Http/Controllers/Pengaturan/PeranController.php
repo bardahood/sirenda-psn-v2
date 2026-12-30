@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Pengaturan;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Support\AksesMenu;
+use App\Support\PanelDashboard;
+use App\Support\TabDashboard;
 use Database\Seeders\PeranSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,6 +34,12 @@ class PeranController extends Controller
             'peran' => $peran,
             'pilih' => $pilih,
             'tingkat' => $pilih ? $this->tingkatPeran($pilih) : [],
+            'tabDashboard' => TabDashboard::daftar(),
+            'tabDipilih' => $pilih ? $this->tabPeran($pilih) : [],
+            'panelTab' => collect(TabDashboard::daftar())->mapWithKeys(fn ($t, $k) => [$k => PanelDashboard::panel($k)])->all(),
+            'panelDipilih' => $pilih ? ($pilih->name === self::PERAN_TETAP ? PanelDashboard::semua() : PanelDashboard::dipilihPeran($pilih)) : [],
+            'menuAtur' => AksesMenu::daftar(),
+            'menuDipilih' => $pilih ? ($pilih->name === self::PERAN_TETAP ? array_keys(AksesMenu::daftar()) : AksesMenu::dipilihPeran($pilih)) : [],
             'modul' => $this->modul(),
             'bawaan' => array_keys(PeranSeeder::MATRIKS),
         ]);
@@ -48,7 +57,8 @@ class PeranController extends Controller
         $izin = match (true) {
             $sumber === null => [],
             // Super Admin mendapat akses lewat Gate::before, bukan izin tersimpan: salin sebagai akses penuh.
-            $sumber->name === self::PERAN_TETAP => $this->izinDari(array_map(fn ($m) => array_key_last($m['aksi']), $this->modul())),
+            $sumber->name === self::PERAN_TETAP => [...$this->izinDari(array_map(fn ($m) => array_key_last($m['aksi']), $this->modul())),
+                ...array_map([TabDashboard::class, 'izin'], array_keys(TabDashboard::daftar())), ...AksesMenu::izinPenuh(), ...PanelDashboard::izinPenuh()],
             default => $sumber->permissions->pluck('name')->all(),
         };
         $role->syncPermissions($izin);
@@ -67,10 +77,38 @@ class PeranController extends Controller
         foreach ($modul as $kode => $m) {
             $aturan["hak.{$kode}"] = ['nullable', Rule::in(array_keys($m['aksi']))];
         }
-        $hak = $r->validate($aturan)['hak'] ?? [];
+        $aturan['tab'] = ['nullable', 'array'];
+        $aturan['tab.*'] = [Rule::in(array_keys(TabDashboard::daftar()))];
+        $aturan['menu'] = ['nullable', 'array'];
+        $aturan['menu.*'] = [Rule::in(array_keys(AksesMenu::daftar()))];
+        $aturan['panel'] = ['nullable', 'array'];
+        $aturan['panel.*'] = [Rule::in(PanelDashboard::semua())];
+        $data = $r->validate($aturan);
+        $hak = $data['hak'] ?? [];
+        // Tab menu Dashboard hanya berarti bila modul Dashboard (ringkasan) dicentang; minimal satu tab.
+        // Formulir tanpa penanda tab_diatur (klien lama) mempertahankan tab yang sudah tersimpan.
+        $tabLama = array_values(array_intersect(array_keys(TabDashboard::daftar()), $role->permissions->pluck('name')->map(fn ($n) => substr($n, 10))->all()));
+        $tab = ! empty($hak['ringkasan']) ? array_values(array_unique($r->boolean('tab_diatur') ? ($data['tab'] ?? []) : $tabLama)) : [];
+        $tab = ! $r->boolean('tab_diatur') && ! empty($hak['ringkasan']) && $tab === [] ? null : $tab;
+        if ($tab === [] && ! empty($hak['ringkasan'])) {
+            return back()->withInput()->withErrors(['tab' => 'Pilih minimal satu tab menu Dashboard, atau hapus centang Dashboard & Peta.']);
+        }
 
         $lama = $role->permissions->pluck('name')->sort()->values()->all();
-        $baru = $this->izinDari($hak);
+        $baru = [...$this->izinDari($hak), ...array_map([TabDashboard::class, 'izin'], $tab ?? [])];
+        // Menu Pengisian/Lapangan/Peta/Kamus: formulir dengan penanda menu_diatur menyimpan pilihan + menu.diatur;
+        // formulir lama tanpa penanda mempertahankan izin menu.* yang sudah ada.
+        // Panel per tab Dashboard: sama dengan menu (penanda panel_diatur; formulir lama mempertahankan izin panel.*).
+        if ($r->boolean('panel_diatur')) {
+            $baru = [...$baru, PanelDashboard::PENANDA, ...array_map(fn ($tk) => 'panel.'.$tk, array_values(array_unique($data['panel'] ?? [])))];
+        } else {
+            $baru = [...$baru, ...array_values(array_filter($role->permissions->pluck('name')->all(), fn ($n) => str_starts_with($n, 'panel.')))];
+        }
+        if ($r->boolean('menu_diatur')) {
+            $baru = [...$baru, AksesMenu::PENANDA, ...array_map([AksesMenu::class, 'izin'], array_unique($data['menu'] ?? []))];
+        } else {
+            $baru = [...$baru, ...array_values(array_filter($role->permissions->pluck('name')->all(), fn ($n) => str_starts_with($n, 'menu.')))];
+        }
         // Pertahankan tingkat di atas yang ditampilkan (cadangan, belum dipakai aplikasi) bila tingkat tertinggi tetap dicentang.
         foreach ($modul as $kode => $m) {
             if (($hak[$kode] ?? null) === array_key_last($m['aksi'])) {
@@ -129,6 +167,19 @@ class PeranController extends Controller
         }
 
         return $hasil;
+    }
+
+    /** Tab Dashboard yang tercentang; peran yang belum pernah diatur per tab = semua tab (perilaku lama). */
+    protected function tabPeran(Role $role): array
+    {
+        $semua = array_keys(TabDashboard::daftar());
+        if ($role->name === self::PERAN_TETAP) {
+            return $semua;
+        }
+        $punya = $role->permissions->pluck('name')->flip();
+        $dipilih = array_values(array_filter($semua, fn ($k) => isset($punya[TabDashboard::izin($k)])));
+
+        return $dipilih ?: $semua;
     }
 
     /** Izin kumulatif dari tingkat tertinggi per modul. */

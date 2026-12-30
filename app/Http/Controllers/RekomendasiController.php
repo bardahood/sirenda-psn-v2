@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Rekomendasi;
 use App\Models\UsulanPsn;
 use App\Models\UsulanRekomendasi;
+use App\Services\AlurUsulan;
 use App\Services\PsiHasilService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -35,9 +36,11 @@ class RekomendasiController extends Controller
         if (! $final) {
             return back()->withErrors(['rekomendasi' => 'Rekomendasi resmi memerlukan penilaian berstatus FINAL.']);
         }
-        $pleno = $usulan->plenoUsulan()->whereNotNull('keputusan')->first();
+        // Keputusan pleno terbaru pada putaran berjalan (pleno dapat berulang; putaran lama tidak dipakai).
+        $awal = AlurUsulan::awalPutaran($usulan);
+        $pleno = $usulan->plenoUsulan()->whereNotNull('keputusan')->when($awal, fn ($q) => $q->where('updated_at', '>=', $awal))->latest('id')->first();
         if (config('psn_dashboard.psi.wajib_pleno_sebelum_rekomendasi') && ! $pleno) {
-            return back()->withErrors(['rekomendasi' => 'Keputusan pleno untuk usulan ini belum dicatat.']);
+            return back()->withErrors(['rekomendasi' => 'Keputusan pleno untuk usulan ini (putaran berjalan) belum dicatat.']);
         }
 
         $tetapkan = $r->boolean('tetapkan');
@@ -61,11 +64,12 @@ class RekomendasiController extends Controller
     {
         Gate::authorize('kelola', UsulanPsn::class);
         try {
-            $hasil->kirim($usulan->load('psi', 'rekomendasiFinal'));
+            $p = $hasil->kirim($usulan->load('psi', 'rekomendasiFinal'));
         } catch (RuntimeException $e) {
             return back()->withErrors(['kirim' => $e->getMessage()]);
         }
+        $bagian = array_filter(['hasil penilaian', $p['pleno'] ? count($p['pleno']).' keputusan pleno' : null, $p['rekomendasi'] ? 'rekomendasi resmi' : null]);
 
-        return back()->with('status', 'Hasil penilaian, catatan pleno, dan rekomendasi berhasil dikirim ke aplikasi PSI.');
+        return back()->with('status', 'Terkirim ke aplikasi PSI (SIF): '.implode(', ', $bagian).'.'.($p['rekomendasi'] ? '' : ' Rekomendasi resmi dikirim setelah ditetapkan FINAL.'));
     }
 }

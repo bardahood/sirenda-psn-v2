@@ -109,7 +109,7 @@
                                                 @if ($op->status === 'KONFLIK')<input type="hidden" name="timpa" value="1"><button class="tombol-garis py-1 text-label">Timpa PEKS3</button>
                                                 @else<button class="tombol-garis py-1 text-label">Kirim ulang</button>@endif
                                             </form>
-                                            <form method="POST" action="{{ route('pengaturan.integrasi.balik-abaikan', $op->id) }}" class="inline" onsubmit="return confirm('Pakai data SIRENDA PEKS3 dan buang isian dashboard ini?')">@csrf
+                                            <form method="POST" action="{{ route('pengaturan.integrasi.balik-abaikan', $op->id) }}" class="inline" x-data @submit="confirm('Pakai data SIRENDA PEKS3 dan buang isian dashboard ini?') || $event.preventDefault()">@csrf
                                                 <button class="tombol-garis py-1 text-label">Ikuti PEKS3</button>
                                             </form>
                                         </td>

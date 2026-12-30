@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\EvaluasiPsn;
 use App\Models\Psn;
 use App\Services\EvaluasiStatusService;
+use App\Services\JalurKritisPerencanaanService;
 use App\Services\KertasKerjaIsianService;
 use App\Services\KertasKerjaUnggahService;
 use App\Support\Evaluasi\FormatRingkas;
@@ -59,7 +60,9 @@ class EvaluasiStatusController extends Controller
 
         return view('evaluasi.show', ['psn' => $psn, 'h' => $hasil, 'e' => $e, 'cfg' => config('psn_dashboard.evaluasi_status'),
             'tahun' => $this->layanan->tahun(), 'cutoff' => $this->layanan->cutoff(), 'riwayat' => $e?->riwayat()->with('user:id,name')->get() ?? collect(),
-            'a8Profil' => app(FormatRingkas::class)->profilA([$psn->id])[$psn->id]['a8'] ?? null]);
+            'a8Profil' => app(FormatRingkas::class)->profilA([$psn->id])[$psn->id]['a8'] ?? null,
+            // B3 awal dari jalur kritis tahap perencanaan usulan yang menjadi PSN ini (bila B3 belum pernah diisi).
+            'bekalMs' => $e && $e->milestone->isNotEmpty() ? collect() : app(JalurKritisPerencanaanService::class)->bekalEvaluasi($psn->id)]);
     }
 
     public function terima(Request $r, Psn $psn)

@@ -29,8 +29,12 @@
                     </dl>
                 </div>
                 <div class="text-right">
-                    <span class="badge-ALUR_{{ $tahap }}"><span class="titik-ALUR_{{ $tahap }}"></span>{{ AlurUsulan::TAHAP[$tahap] }}</span>
-                    @if ($rekResmi)<p class="mt-1"><span class="{{ $rekResmi->enum()->badge() }}">Rekomendasi: {{ $rekResmi->enum()->label() }}</span></p>@endif
+                    <span class="badge-ALUR_{{ $tahap }}"><span class="titik-ALUR_{{ $tahap }}"></span>{{ AlurUsulan::label($tahap, $psi?->putaran) }}</span>
+                    @if ($rekResmi)<p class="mt-1"><span class="{{ $rekResmi->enum()->badge() }}">Rekomendasi: {{ $rekResmi->enum()->label() }}</span>@if ($psi?->putaran_mulai_at && $rekResmi->updated_at < $psi->putaran_mulai_at) <span class="label">(putaran sebelumnya)</span>@endif</p>@endif
+                    @if (($psi?->putaran ?? 1) > 1)
+                        {{-- Pleno berulang (catatan 29 Des butir 3) --}}
+                        <p class="mt-1 max-w-xs text-[11px] leading-4 text-slate-500">Diajukan ulang dari SIF {{ $psi->putaran_mulai_at?->translatedFormat('j M Y H:i') }} (putaran {{ $psi->putaran }}). Penilaian, pleno, dan rekomendasi putaran sebelumnya tetap tersimpan sebagai riwayat; tahap dihitung dari putaran berjalan.</p>
+                    @endif
                 </div>
             </div>
 
@@ -51,6 +55,27 @@
                 @endforeach
             </ol>
         </section>
+
+        {{-- Titik koordinat lokasi wajib sejak pengusulan (catatan 29 Des butir 8): peringatan, tidak memblokir. --}}
+        @if ($usulan->titik->isEmpty())
+            <div class="flex flex-wrap items-center gap-2 rounded-kartu border border-amber-200 bg-amber-50 p-3 text-amber-900" role="status">
+                <span class="badge bg-amber-100 text-amber-900 ring-amber-600/40">Tanpa koordinat</span>
+                <span>Usulan ini belum memiliki titik koordinat lokasi. Koordinat harus ditetapkan pada tahap pengusulan{{ $dariPsi ? ' (diisi pengusul di SIF)' : '' }}.</span>
+                <a href="{{ route('perencanaan.show', [$usulan, 'tab' => 'lokasi']) }}#h-titik" class="font-semibold underline">Lihat Lokasi &amp; Koordinat</a>
+            </div>
+        @endif
+
+        {{-- Fasilitas kemudahan yang dapat diperoleh bila ditetapkan PSN (catatan 29 Des butir 2; PP 42/2021, daftar sama dengan Evaluasi D2). --}}
+        <details class="kartu !py-2.5" aria-labelledby="h-fasilitas">
+            <summary class="cursor-pointer"><span id="h-fasilitas" class="judul-panel inline">Fasilitas kemudahan bila ditetapkan PSN</span>
+                <span class="label ml-1">{{ count(config('psn_dashboard.evaluasi_status.d2_fasilitas')) }} fasilitas menurut PP 42/2021 · klik untuk melihat</span></summary>
+            <p class="label mt-2">Bila usulan ini ditetapkan sebagai Proyek Strategis Nasional, pemrakarsa dapat memperoleh fasilitas kemudahan berikut sesuai kebutuhan proyek:</p>
+            <ol class="mt-2 grid list-inside list-decimal gap-x-6 gap-y-1 text-isi sm:grid-cols-2 lg:grid-cols-3">
+                @foreach (config('psn_dashboard.evaluasi_status.d2_fasilitas') as $namaFasilitas)
+                    <li>{{ $namaFasilitas }}</li>
+                @endforeach
+            </ol>
+        </details>
 
         {{-- Tab --}}
         <nav class="flex gap-1 overflow-x-auto border-b border-slate-200" aria-label="Bagian usulan">

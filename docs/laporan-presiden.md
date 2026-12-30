@@ -2,7 +2,7 @@
 
 Menu **Laporan** menampilkan Laporan Perkembangan PSN untuk Presiden per cut-off. Laporan dapat dipratinjau di layar,
 diunduh sebagai PDF (siap kirim), atau Word (.docx, dapat disunting sebelum dikirim). Arsip unduhan lama
-(Ringkasan Eksekutif, Excel Portofolio, Register Risiko, Rekap Pengisian) tetap tersedia di **Arsip & data pendukung**.
+(Ringkasan Eksekutif, Excel Profile PSN, Register Risiko, Rekap Pengisian) tetap tersedia di **Arsip & data pendukung**.
 
 Angka dibaca dari snapshot cut-off terbit (sama dengan dashboard) dan mengikuti filter global
 (cut-off, klaster, K/L, provinsi, status, dan seterusnya). Aturan pemilihan ada di `config/psn_dashboard.php` bagian `laporan_presiden`.

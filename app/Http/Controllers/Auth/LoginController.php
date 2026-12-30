@@ -16,15 +16,19 @@ use Illuminate\Validation\ValidationException;
 
 class LoginController extends Controller
 {
-    public function create()
+    public function create(Request $request)
     {
-        return view('auth.login');
+        return view('auth.login', ['captcha' => $this->buatCaptcha($request)]);
     }
 
     public function store(Request $request)
     {
-        $data = $request->validate(['login' => ['required', 'string', 'max:255'], 'password' => ['required', 'string']],
-            [], ['login' => 'nama pengguna atau email', 'password' => 'kata sandi']);
+        $data = $request->validate(['login' => ['required', 'string', 'max:255'], 'password' => ['required', 'string'], 'captcha' => ['required', 'string']],
+            [], ['login' => 'nama pengguna atau email', 'password' => 'kata sandi', 'captcha' => 'jawaban captcha']);
+
+        if (! $this->captchaBenar($request, $data['captcha'])) {
+            throw ValidationException::withMessages(['captcha' => 'Jawaban captcha salah. Silakan coba lagi.']);
+        }
 
         // Batas 5 percobaan per menit per (login, IP).
         $kunci = Str::lower($data['login']).'|'.$request->ip();
@@ -85,5 +89,30 @@ class LoginController extends Controller
     protected function log(?int $userId, string $username, string $aktivitas, Request $request): void
     {
         DB::table('login_log')->insert(['user_id' => $userId, 'username' => Str::limit($username, 250), 'aktivitas' => $aktivitas, 'ip_address' => $request->ip(), 'created_at' => now()]);
+    }
+
+    /** Soal captcha sederhana (penjumlahan/pengurangan dua angka 1-9); jawaban disimpan di sesi. */
+    protected function buatCaptcha(Request $request): array
+    {
+        $a = rand(1, 9);
+        $b = rand(1, 9);
+        $operator = rand(0, 1) === 0 ? '+' : '-';
+
+        if ($operator === '-' && $b > $a) {
+            [$a, $b] = [$b, $a];
+        }
+
+        $jawaban = $operator === '+' ? $a + $b : $a - $b;
+        $request->session()->put('captcha_jawaban', $jawaban);
+
+        return ['a' => $a, 'b' => $b, 'operator' => $operator];
+    }
+
+    /** Captcha sekali pakai: jawaban dihapus dari sesi setelah diperiksa, benar atau salah. */
+    protected function captchaBenar(Request $request, string $jawaban): bool
+    {
+        $diharapkan = $request->session()->pull('captcha_jawaban');
+
+        return $diharapkan !== null && (int) trim($jawaban) === (int) $diharapkan;
     }
 }

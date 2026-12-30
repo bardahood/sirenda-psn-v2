@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\PeriodeCutoff;
+use App\Models\RkpPemutakhiran;
 use App\Models\SnapshotPsn;
 use App\Models\User;
 use App\Support\Dashboard\FilterGlobal;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Dashboard "Ikhtisar Portofolio": angka gaya paparan Bahan Rapat Tim Koordinasi PSN (16 Nov 2026).
+ * Dashboard "Ikhtisar Profile": angka gaya paparan Bahan Rapat Tim Koordinasi PSN (16 Nov 2026).
  *  - Perjalanan daftar PSN dalam RKP (slide 4): tahap bersejarah dari config, dua tahap terakhir dari basis data.
  *  - PKPN, sebaran per wilayah, porsi skema pendanaan 3 kelompok (slide 6).
  *  - PSN Kumulatif Selesai menurut kebutuhan status, status & target selesai terhadap 2029 (slide 13, 21, 25-31).
@@ -269,6 +270,33 @@ class IkhtisarPortofolioService
             $t['live'] = $live !== null;
 
             return $t;
-        })->all();
+        })->merge($this->tahapPemutakhiranFinal($user instanceof User && $user->lihatTerbatas()))
+            // Panel memuat paling banyak N tahap (muat satu layar); tahap tertua disembunyikan bila ada daftar final baru.
+            ->slice(-max(1, (int) config('psn_dashboard.ikhtisar.riwayat_rkp_maks', 5)))->values()->all();
+    }
+
+    /**
+     * Daftar Pemutakhiran RKP berstatus FINAL (Perencanaan > Pemutakhiran RKP) ditambahkan sebagai tahap terakhir,
+     * sehingga angka tidak lagi ditulis tangan di config. Tahap config dengan tahun & judul sama tidak digandakan.
+     */
+    protected function tahapPemutakhiranFinal(bool $sembunyikanNama): array
+    {
+        $kodeConfig = collect(config('psn_dashboard.ikhtisar.riwayat_rkp'))->pluck('kode');
+
+        return RkpPemutakhiran::where('status', 'FINAL')->orderBy('tahun_rkp')->orderBy('id')->get()
+            ->reject(fn ($p) => $kodeConfig->contains('PEMUTAKHIRAN_RKP_'.$p->tahun_rkp))
+            ->map(function (RkpPemutakhiran $p) use ($sembunyikanNama) {
+                $item = $p->item()->get(['sumber', 'dimasukkan', 'nama']);
+                $baru = $item->where('dimasukkan', true)->where('sumber', 'USULAN_BARU');
+                $keluar = $item->where('dimasukkan', false)->where('sumber', 'CARRY_OVER');
+                $nama = fn ($c) => $sembunyikanNama ? null : ($c->pluck('nama')->sort()->take(8)->implode('; ') ?: null);
+
+                return ['kode' => 'PEMUTAKHIRAN_RKP_'.$p->tahun_rkp, 'dasar' => $p->dasar_hukum ?: 'Daftar final SIRENDA', 'judul' => $p->judul,
+                    'jumlah' => $item->where('dimasukkan', true)->count(), 'catatan' => $item->where('dimasukkan', true)->where('sumber', 'CARRY_OVER')->count().' PSN carry over',
+                    'perubahan' => [
+                        ['arah' => '+', 'jumlah' => $baru->count(), 'label' => 'Usulan PSN baru', 'rincian' => $nama($baru)],
+                        ['arah' => '-', 'jumlah' => $keluar->count(), 'label' => 'PSN tidak dilanjutkan', 'rincian' => $nama($keluar)],
+                    ], 'live' => true];
+            })->values()->all();
     }
 }
