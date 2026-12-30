@@ -9,6 +9,7 @@ use App\Models\UsulanJalurKritis;
 use App\Models\UsulanPsi;
 use App\Models\UsulanPsn;
 use App\Models\UsulanSurat;
+use App\Models\UsulanTitik;
 use App\Support\HtmlAman;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,7 @@ class PsiImportService
             'status_sif' => ['nullable', 'string', 'max:20'],
             'sudah_dinilai_sif' => ['nullable', 'boolean'],
             'profil_psn' => ['nullable', 'array'],
+            'titik_lokasi' => ['nullable', 'array', 'max:200'],
             'infomemo' => ['nullable', 'array'],
             'infomemo.*' => ['nullable', 'string', 'max:20000'],
             'tahun_rkp' => ['required', 'integer', 'min:2024', 'max:2100'],
@@ -174,6 +176,17 @@ class PsiImportService
                     $kab = null;
                 }
                 $usulan->lokasi()->create(['provinsi_kode' => $prov, 'kabupaten_kode' => $kab]);
+            }
+
+            // Titik koordinat lokasi dari SIF (catatan 29 Des butir 8): baris sumber SIF diganti; baris MANUAL dipertahankan.
+            // titik_lokasi kosong/tidak dikirim (SIF belum mendukung) = baris SIF yang ada tidak diubah.
+            if (($d['titik_lokasi'] ?? null) !== null) {
+                $titik = UsulanTitik::dariSif($d['titik_lokasi']);
+                $peringatan = [...$peringatan, ...$titik['peringatan']];
+                UsulanTitik::where('usulan_id', $usulan->id)->where('sumber', 'SIF')->forceDelete();
+                foreach ($titik['baris'] as $b) {
+                    UsulanTitik::create($b + ['usulan_id' => $usulan->id, 'sumber' => 'SIF']);
+                }
             }
 
             $surat = null;

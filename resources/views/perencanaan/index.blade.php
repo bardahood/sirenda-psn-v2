@@ -98,6 +98,17 @@
             @if ($rekap['DITARIK'] ?? 0)
                 <p class="mt-2 text-label"><a href="{{ $tautanFilter(['tahap' => 'DITARIK', 'page' => null]) }}" class="text-red-700 hover:underline">{{ $rekap['DITARIK'] }} usulan ditarik pengusul</a></p>
             @endif
+            @if ($tanpaKoordinat)
+                <p class="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-1.5 text-amber-900" role="status">
+                    <span class="badge bg-amber-100 text-amber-900 ring-amber-600/40">Tanpa koordinat</span>
+                    <span>{{ number_format($tanpaKoordinat, 0, ',', '.') }} usulan belum memiliki titik koordinat lokasi.</span>
+                    @if (($filter['koordinat'] ?? null) === 'belum')
+                        <a href="{{ $tautanFilter(['koordinat' => null, 'page' => null]) }}" class="font-semibold underline">Tampilkan semua</a>
+                    @else
+                        <a href="{{ $tautanFilter(['koordinat' => 'belum', 'page' => null]) }}" class="font-semibold underline">Tampilkan usulan tanpa koordinat</a>
+                    @endif
+                </p>
+            @endif
         </section>
 
         {{-- Jalur kritis tahap perencanaan (notulensi serah terima butir 10) --}}
@@ -158,6 +169,7 @@
                                     <a href="{{ route('perencanaan.show', $u) }}" class="font-medium text-aksen-700 hover:underline">{{ $u->nama }}</a>
                                     @if ($u->psn_id)<a href="{{ url('/proyek/'.$u->psn_id) }}" class="badge ml-1 bg-emerald-50 text-emerald-900 ring-emerald-700/40 hover:opacity-80" title="Usulan sudah ditautkan ke PSN; buka profile PSN">PSN</a>@endif
                                     @if ($u->perlu_tinjau_ulang)<span class="badge ml-1 bg-amber-50 text-amber-900 ring-amber-600/40" title="PSI mengirim versi baru setelah penilaian FINAL">Versi baru dari PSI</span>@endif
+                                    @if (! $u->jml_titik)<a href="{{ route('perencanaan.show', [$u, 'tab' => 'lokasi']) }}#h-titik" class="badge ml-1 bg-amber-50 text-amber-900 ring-amber-600/40 hover:opacity-80" title="Titik koordinat lokasi belum ditetapkan">Tanpa koordinat</a>@endif
                                 </td>
                                 <td class="whitespace-nowrap py-2 pr-3">
                                     @if ($u->psi_id)<span class="badge bg-aksen-50 text-aksen-700 ring-aksen/30" title="ID PSI: {{ $u->psi_id }}">PSI</span>

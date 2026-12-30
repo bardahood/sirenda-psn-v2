@@ -34,6 +34,7 @@ use App\Http\Controllers\ProyekController;
 use App\Http\Controllers\PsnTitikController;
 use App\Http\Controllers\RekomendasiController;
 use App\Http\Controllers\TinjauanSifController;
+use App\Http\Controllers\UsulanTitikController;
 use App\Support\MenuAplikasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -189,6 +190,10 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
         Route::put('/{pleno}/keputusan', 'keputusan')->whereNumber('pleno')->name('keputusan');
         Route::post('/{pleno}/selesai', 'selesai')->whereNumber('pleno')->name('selesai');
     });
+    // Titik koordinat lokasi usulan (catatan 29 Des butir 8).
+    Route::post('/perencanaan/{usulan}/titik', [UsulanTitikController::class, 'simpan'])->whereNumber('usulan')->name('perencanaan.titik.store');
+    Route::put('/perencanaan/{usulan}/titik/{titik}', [UsulanTitikController::class, 'simpan'])->whereNumber(['usulan', 'titik'])->name('perencanaan.titik.update');
+    Route::delete('/perencanaan/{usulan}/titik/{titik}', [UsulanTitikController::class, 'hapus'])->whereNumber(['usulan', 'titik'])->name('perencanaan.titik.destroy');
     Route::post('/perencanaan/{usulan}/rekomendasi', [RekomendasiController::class, 'simpan'])->whereNumber('usulan')->name('perencanaan.rekomendasi');
     Route::post('/perencanaan/{usulan}/kirim-psi', [RekomendasiController::class, 'kirim'])->whereNumber('usulan')->name('perencanaan.kirim-psi');
     Route::put('/perencanaan/{usulan}/catatan-isian', [TinjauanSifController::class, 'catatan'])->whereNumber('usulan')->name('perencanaan.catatan-isian');

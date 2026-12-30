@@ -52,6 +52,7 @@ class PerencanaanController extends Controller
             'mca' => ['nullable', Rule::in(['SELESAI'])],
             'ku' => ['nullable', Rule::in(['GAGAL'])],
             'kunjungan' => ['nullable', Rule::in(['1'])],
+            'koordinat' => ['nullable', Rule::in(['belum'])],
             // Status jalur kritis tahap perencanaan.
             'jalur' => ['nullable', Rule::in(array_keys(config('psn_dashboard.jalur_kritis_perencanaan.status_usulan')))],
         ]);
@@ -72,6 +73,8 @@ class PerencanaanController extends Controller
                 'um.nilai_mca_persen as mon_mca', 'um.kriteria_utama as mon_ku', 'um.status_mca as mon_status_mca', 'jk.n as jk_n', 'jk.sisa as jk_sisa')
             ->selectRaw(AlurUsulan::sql().' AS tahap')
             ->selectRaw($this->jalur->sqlStatus().' AS jkp')
+            // Titik koordinat lokasi (catatan 29 Des butir 8): usulan tanpa koordinat diberi peringatan.
+            ->selectRaw('(SELECT COUNT(*) FROM usulan_titik ut WHERE ut.usulan_id = usulan_psn.id AND ut.deleted_at IS NULL) AS jml_titik')
             ->when($f['instansi'] ?? null, fn ($q, $v) => $q->where('usulan_psn.pengusul_instansi_id', $v))
             ->when($f['klaster'] ?? null, fn ($q, $v) => $q->where('usulan_psn.klaster_id', $v))
             ->when($f['tahun'] ?? null, fn ($q, $v) => $q->where('usulan_psn.tahun_rkp', $v))
@@ -90,8 +93,10 @@ class PerencanaanController extends Controller
         // Rekap per tahap alur dihitung sebelum filter tahap, agar kartu alur tetap menunjukkan seluruh sebaran.
         $rekap = $this->alur->rekap($dasar);
         $rekapJalur = $this->rekapJalur($dasar);
+        $tanpaKoordinat = (clone $dasar)->whereRaw('NOT EXISTS (SELECT 1 FROM usulan_titik ut WHERE ut.usulan_id = usulan_psn.id AND ut.deleted_at IS NULL)')->count();
         $usulan = $dasar->when($f['tahap'] ?? null, fn ($q, $v) => $q->whereRaw(AlurUsulan::sql().' = ?', [$v]))
             ->when($f['jalur'] ?? null, fn ($q, $v) => $q->whereRaw($this->jalur->sqlStatus().' = ?', [$v]))
+            ->when($f['koordinat'] ?? null, fn ($q) => $q->whereRaw('NOT EXISTS (SELECT 1 FROM usulan_titik ut WHERE ut.usulan_id = usulan_psn.id AND ut.deleted_at IS NULL)'))
             ->orderByRaw('p.nilai_akhir IS NULL')->orderByDesc('p.nilai_akhir')
             // Usulan dari Lembar Monitoring: urutan lembar (usulan baru lalu pending, nomor urut).
             ->orderByRaw('um.id IS NULL')->orderByRaw("um.kelompok = 'PENDING'")->orderBy('um.no_urut')->orderBy('usulan_psn.nama')
@@ -100,6 +105,7 @@ class PerencanaanController extends Controller
         return view('perencanaan.index', [
             'usulan' => $usulan,
             'rekap' => $rekap,
+            'tanpaKoordinat' => $tanpaKoordinat,
             'rekapJalur' => $rekapJalur,
             'jumlahPsi' => UsulanPsn::query()->whereHas('psi')->count(),
             'filter' => $f,
@@ -182,13 +188,13 @@ class PerencanaanController extends Controller
         return redirect()->route('perencanaan.show', $usulan)->with('status', 'Usulan berhasil ditambahkan.');
     }
 
-    public const TAB = ['surat' => 'Surat Pengusulan', 'umum' => 'Data Umum', 'rincian' => 'Rincian Usulan', 'jalur' => 'Jalur Kritis', 'kesiapan' => 'Kesiapan Proyek',
+    public const TAB = ['surat' => 'Surat Pengusulan', 'umum' => 'Data Umum', 'lokasi' => 'Lokasi & Koordinat', 'rincian' => 'Rincian Usulan', 'jalur' => 'Jalur Kritis', 'kesiapan' => 'Kesiapan Proyek',
         'dokumen' => 'PDF & Lampiran', 'monitoring' => 'Lembar Monitoring', 'penilaian' => 'Penilaian', 'pleno' => 'Pleno', 'rekomendasi' => 'Rekomendasi & Kirim', 'riwayat' => 'Riwayat'];
 
     public function show(Request $r, UsulanPsn $usulan)
     {
         Gate::authorize('view', $usulan);
-        $usulan->load(['klaster', 'unitKerja', 'pengusulInstansi', 'lokasi.provinsi', 'lokasi.kabupaten', 'psi.surat', 'jalurKritis', 'tonggakKritis', 'dokumen',
+        $usulan->load(['klaster', 'unitKerja', 'pengusulInstansi', 'lokasi.provinsi', 'lokasi.kabupaten', 'titik', 'psi.surat', 'jalurKritis', 'tonggakKritis', 'dokumen',
             'plenoUsulan.pleno', 'plenoUsulan.penilaian', 'rekomendasiResmi.penetap', 'rekomendasiFinal', 'monitoring.klasterPkpn',
             'penilaian' => fn ($q) => $q->latest('id')->with('penilai')]);
 

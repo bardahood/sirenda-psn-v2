@@ -1814,6 +1814,24 @@
 | `created_at` | timestamp | ya |  |  |
 | `updated_at` | timestamp | ya |  |  |
 
+## `usulan_titik`
+
+| Kolom | Tipe | Null | Relasi | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint(20) unsigned |  | PK |  |
+| `usulan_id` | bigint(20) unsigned |  | → `usulan_psn.id` |  |
+| `jenis` | varchar(10) |  |  | TITIK\|GARIS |
+| `nama` | varchar(255) |  |  | Nama lokasi, mis. Bendung utama, Seksi 1 Ruas A-B |
+| `koordinat` | longtext |  |  | larik [lintang, bujur]; TITIK = 1 pasang, GARIS >= 2 pasang berurutan |
+| `keterangan` | varchar(500) | ya |  |  |
+| `sumber` | varchar(10) |  |  | SIF\|MANUAL |
+| `created_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `updated_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `created_at` | timestamp | ya |  |  |
+| `updated_at` | timestamp | ya |  |  |
+| `deleted_by` | bigint(20) unsigned | ya | → `users.id` |  |
+| `deleted_at` | timestamp | ya |  |  |
+
 ## `usulan_tonggak_kritis`
 
 | Kolom | Tipe | Null | Relasi | Keterangan |

@@ -114,6 +114,8 @@ class SifSinkronService
             'status_sif' => $this->statusSif($d['status'] ?? null),
             'profil_psn' => $profilPsn ?: null,
             'infomemo' => $this->infomemo($du['infomemo'] ?? null),
+            // Titik koordinat lokasi (catatan 29 Des butir 8; usulan field profil_psn.titik_lokasi[] ke Dit. PSI, Q-40).
+            'titik_lokasi' => $this->titikLokasi($this->larik($d['profil_psn'] ?? [])['titik_lokasi'] ?? $du['titik_lokasi'] ?? null),
             'diajukan_at' => $submitted?->toIso8601String(),
             'tahun_rkp' => (int) (config('psn_dashboard.psi.sif.tahun_rkp') ?: ($submitted ?? now())->year + 1),
             'surat' => array_filter([
@@ -196,6 +198,19 @@ class SifSinkronService
             'nilai_investasi_miliar' => $nilai !== null && $nilai >= 0 ? round($nilai, 2) : null,
             'provinsi' => $prov ?: null,
         ], fn ($v) => $v !== null);
+    }
+
+    /** profil_psn.titik_lokasi: larik objek (atau string JSON) diteruskan apa adanya; dibaca UsulanTitik::dariSif. */
+    protected function titikLokasi($v): ?array
+    {
+        if (is_string($v) && ($j = json_decode($v, true)) !== null) {
+            $v = $j;
+        }
+        if (is_array($v) && ($v['type'] ?? null) === 'FeatureCollection') {
+            $v = $v['features'] ?? [];
+        }
+
+        return is_array($v) && $v ? array_values(array_filter($v, 'is_array')) : null;
     }
 
     protected function investasi($miliar): ?string

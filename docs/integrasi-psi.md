@@ -91,6 +91,7 @@ Variabel lingkungan (`.env`):
 | `profil_psn.{pemrakarsa, penanggung_jawab, sumber_pembiayaan, nilai_investasi_miliar, provinsi[]}` | `usulan_psi.profil_psn`; kartu **Profil PSN (SIF)** di tab Data Umum | Fallback `data_umum.psn_*`. Kode `sumber_pembiayaan` ditampilkan apa adanya sampai labelnya dikonfirmasi (`psi.sif.sumber_pembiayaan`) |
 | `profil_psn.nilai_investasi_miliar` | Nilai investasi (× 10⁹ Rupiah) | Prioritas pertama; bila kosong dipakai `rincian_tambahan.capex` |
 | `profil_psn.provinsi[]` | Lokasi provinsi | Prioritas pertama; bila kosong dipakai teks lokasi proyek |
+| `profil_psn.titik_lokasi[]` *(usulan, belum ada di SIF — Q-40)* | `usulan_titik` (sumber `SIF`); tab **Lokasi & Koordinat** | Titik atau garis. Format diterima: `{nama, lat, lng}`, `{nama, jenis: "garis", koordinat: [[lat, lng], ...]}`, atau GeoJSON `Point`/`LineString`/`Feature`/`FeatureCollection` (urutan GeoJSON `[bujur, lintang]`). Baris SIF diganti tiap sinkron; baris yang dilengkapi PMO (`MANUAL`) dipertahankan. Koordinat di luar wilayah Indonesia = peringatan |
 | `data_umum.infomemo.{subjudul … hal_yang_diperhatikan}` (19 isian) | `usulan_psi.infomemo`; kartu **Profil Proyek (Infomemo)** | Hanya kunci yang dikenal (`psi.sif.infomemo`) yang disimpan |
 | `rincian_tambahan.capex` | Nilai investasi (cadangan) | Teks seperti "Rp 12.500.000.000.000" atau "12,5 triliun" diurai; bila gagal dibiarkan kosong (teks asli tetap tampil) |
 | `rincian_usulan.profil_proyek.lokasi`, `proyek.lokasi` | Lokasi provinsi | Nama provinsi yang disebut di teks dicocokkan ke `ref_wilayah` |
@@ -242,6 +243,11 @@ Tes otomatis memakai server SIF tiruan yang benar-benar mendekripsi dan mengenkr
 | Q-37 | Apakah ada pemberitahuan (webhook) atau filter `updated_since` agar perubahan dokumen terdeteksi tanpa menarik seluruh daftar? | Tarik berkala (tombol/sinkron otomatis) dengan pembanding sidik isi |
 | Q-38 | Setelah usulan `approved` (tidak lagi tampil di API PMO), dapatkah SIF menyediakan kode/dasar penetapan PSN agar tautan usulan → PSN otomatis? | PMO menautkan manual di tab Rekomendasi & Kirim → Tautan ke PSN |
 | Q-39 | Ketersediaan server SIF: 21 Des 2026 penarikan gagal `HTTP 530, error code: 1033` (Cloudflare Tunnel SIF tidak tersambung); alamat uji coba & produksi yang berlaku | Dashboard menampilkan pesan "Server SIF tidak dapat dijangkau" (galat 52x dari Cloudflare) |
+| Q-40 | Koordinat lokasi usulan wajib sejak pengusulan (catatan 29 Des 2026 butir 8): dapatkah SIF menambah isian `profil_psn.titik_lokasi[]` (wajib, minimal satu) berupa titik atau garis (jalan tol, rel, pipa), dengan pemilih peta? | Dashboard sudah menerima `profil_psn.titik_lokasi[]` (§3.1); selama SIF belum mengirim, PMO melengkapi di tab Lokasi & Koordinat dan usulan diberi peringatan **Tanpa koordinat** |
+| Q-41 | Format koordinat yang dipakai SIF: GeoJSON (`[bujur, lintang]`, WGS 84 / EPSG:4326) atau pasangan `{lat, lng}`; presisi desimal | GeoJSON dan `{lat, lng}` sama-sama diterima; disimpan 7 desimal, WGS 84 |
+| Q-42 | Validasi di SIF: batas wilayah Indonesia, kecocokan titik dengan provinsi/kabupaten lokasi, jumlah maksimum titik/simpul garis per usulan | Dashboard menolak koordinat di luar lintang −11,5 s.d. 6,5 dan bujur 94 s.d. 141,5 (`peta.titik`); maks. 50 lokasi per usulan |
+| Q-43 | Proyek memanjang yang panjang (ratusan km): apakah garis dikirim sebagai satu `LineString` per seksi/ruas, atau sebagai berkas (KML/SHP/GeoJSON) di lampiran? | Satu garis per seksi/ruas, simpul secukupnya; berkas KML/SHP tetap sebagai lampiran biasa |
+| Q-44 | Bila pengusul mengubah koordinat saat revisi, apakah perubahan menaikkan versi/putaran usulan dan tercatat di riwayat SIF? | Perubahan ikut versi usulan berikutnya; dashboard mengganti baris sumber SIF |
 
 ## Lampiran A. API masuk SIRENDA (opsional, tidak dipakai SIF)
 
@@ -339,6 +345,7 @@ Contoh lengkap: [`docs/contoh/psi-usulan.json`](contoh/psi-usulan.json).
 | | `sektor`, `jenis_psn` | | Disimpan sebagai teks. `jenis_psn` yang ada di `jenis_psn_infrastruktur` mengaktifkan sub-kriteria KK3–KK4. |
 | | `nilai_investasi_rp` | | Rupiah penuh |
 | | `lokasi[].provinsi_kode`, `kabupaten_kode` | | Kode wilayah BPS (`GET /referensi`). Kode tidak dikenal = peringatan. |
+| — | `titik_lokasi[]` | | Titik/garis koordinat lokasi (format sama dengan `profil_psn.titik_lokasi[]` di §3.1). Tidak dikirim = baris SIF yang ada tidak berubah. |
 | `rincian` | `tujuan`, `sasaran` | | Teks |
 | | `lingkup_pekerjaan_html` | | Rich text (disaring) |
 | | `bagian_lain[]{judul, isi_html}` | | Bagian Profil Proyek lain |

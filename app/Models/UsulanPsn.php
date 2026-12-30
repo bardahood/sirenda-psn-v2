@@ -59,6 +59,12 @@ class UsulanPsn extends Model
         return $this->hasMany(UsulanLokasi::class, 'usulan_id');
     }
 
+    /** Titik/garis koordinat lokasi usulan (catatan 29 Des butir 8). */
+    public function titik(): HasMany
+    {
+        return $this->hasMany(UsulanTitik::class, 'usulan_id')->orderBy('id');
+    }
+
     public function penilaian(): HasMany
     {
         return $this->hasMany(Penilaian::class, 'usulan_id');

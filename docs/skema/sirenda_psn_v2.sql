@@ -2699,6 +2699,33 @@ CREATE TABLE `usulan_surat` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `usulan_titik` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `usulan_id` bigint(20) unsigned NOT NULL,
+  `jenis` varchar(10) NOT NULL DEFAULT 'TITIK' COMMENT 'TITIK|GARIS',
+  `nama` varchar(255) NOT NULL COMMENT 'Nama lokasi, mis. Bendung utama, Seksi 1 Ruas A-B',
+  `koordinat` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT 'larik [lintang, bujur]; TITIK = 1 pasang, GARIS >= 2 pasang berurutan' CHECK (json_valid(`koordinat`)),
+  `keterangan` varchar(500) DEFAULT NULL,
+  `sumber` varchar(10) NOT NULL DEFAULT 'MANUAL' COMMENT 'SIF|MANUAL',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `usulan_titik_created_by_foreign` (`created_by`),
+  KEY `usulan_titik_updated_by_foreign` (`updated_by`),
+  KEY `usulan_titik_deleted_by_foreign` (`deleted_by`),
+  KEY `usulan_titik_usulan_id_index` (`usulan_id`),
+  CONSTRAINT `usulan_titik_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `usulan_titik_deleted_by_foreign` FOREIGN KEY (`deleted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `usulan_titik_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `usulan_titik_usulan_id_foreign` FOREIGN KEY (`usulan_id`) REFERENCES `usulan_psn` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `usulan_tinjauan_lampiran` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `usulan_id` bigint(20) unsigned NOT NULL,
